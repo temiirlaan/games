@@ -951,7 +951,7 @@ const T = {guard: .3, shield: 14, side: .35, sideRage: .8, rocket: .45, pay: [.3
 /* пули бьют сквозь ворота и баррикады, поэтому боссы крепче */
 for (let L = 4; L <= 20; L++) T.boss[L] = Math.round(T.boss[L] * 1);
 for (let L = 21; L <= LAST; L++) T.boss[L] = Math.round(115000 * 1.03 ** (L - 21) * (LV[L].boss.length > 1 ? .55 : 1) * ({22: .65, 31: .85, 43: .65, 46: .85, 49: .65, 50: .5}[L] || 1));
-Object.assign(T.crowd, {4: .92, 5: .98, 6: 1, 10: .53, 12: .78, 13: .62, 17: .95, 30: .95, 43: .9, 44: .95, 46: .7, 48: .8, 49: .68, 50: .78});
+Object.assign(T.crowd, {4: .92, 5: .98, 6: 1, 10: .53, 12: .78, 13: .62, 17: .95, 26: .97, 30: .95, 43: .9, 44: .95, 46: .7, 48: .8, 49: .68, 50: .78});
 /* после десятого уровня числа растут медленнее: дальше трудно из-за приёмов, а не из-за брони */
 const steep = (g, L) => g ** (Math.min(L, 10) - 1) * T.late ** clamp(L - 10, 0, 10) * T.end ** Math.max(0, L - 20);
 const zombieHp = L => T.hp * steep(T.grow, L);
@@ -1339,6 +1339,8 @@ function land(o) {
   bite(n, o.part, o.min);
   if (o.pool || o.web) hz.push({k: 'zone', x: o.x, r: o.web ? 2.1 : 1.7, t: 0, live: o.pool || o.web, web: o.web, color: o.color, tick: .5});
   if (o.frost && n && !saved && !S.over && !S.grab) { S.grab = {t: 1.1, x: S.x}; burst(S.x, 1, 0, '#bfeaff', 20, 4); pop('Заморозка!'); }
+  /* паутина Розы: прямое попадание держит на месте, щит спасает */
+  if (o.stun && n && !saved && !S.over && !S.grab) { S.grab = {t: o.stun, x: S.x}; burst(S.x, 1, 0, '#f2f0ff', 20, 4); pop('Оцепенение!'); }
 }
 const strip = (x, w, warn, live, o = {}) => hz.push({k: 'strip', x, w, warn, live, t: 0, tick: 0, v: 0, part: .1, color: '#ff2a2a', ...o});
 const roll = (x, z, vz, r, skin, warn, o = {}) => hz.push({k: 'roll', x, z, vx: 0, vz, r, skin, warn, t: 0, ...o});
@@ -1393,7 +1395,7 @@ const TRICK = {
   leap(b) { dash(b, 'leap'); }, charge(b) { dash(b, 'charge'); }, dive(b) { dash(b, 'dive'); }, burrow(b) { burst(b.x, .3, b.z, '#c9a06a', 30, 6); dash(b, 'burrow'); },
   /* три рога — три полосы, между ними можно встать */
   ram() { for (const k of [-1, 0, 1]) strip(S.x + k * 3.5, .7, 1.1, .35, {part: .13, color: '#ff7a2a'}); sfx('growl', 1, .9); },
-  web(b) { for (const x of [S.x, S.x + (S.x > 0 ? -3.6 : 3.6)]) lob(b, x, {web: 5, r: 1.9, part: .08, min: 1, color: '#f2f0ff'}); },
+  web(b) { for (const x of [S.x, S.x + (S.x > 0 ? -3.6 : 3.6)]) lob(b, x, {web: 5, stun: BOSS[b.kind].act.includes('web') && 1.5, r: 1.9, part: .08, min: 1, color: '#f2f0ff'}); },
   boulder(b) { lob(b, S.x, {long: 1.9, r: 2.9, part: .34, color: '#8a7f78'}); },
   /* трясёт то левую, то правую половину дороги */
   quake() { let s = S.x > 0 ? 1 : -1; for (let q = 0; q < 3; q++) { strip(s * W.half / 2, W.half / 2 - .15, 1.15, .3, {t: -q * 1.4, part: .18, color: '#ffa03a'}); s = -s; } sfx('rumble'); },
