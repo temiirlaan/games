@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Зомби из рекламы</title>
-<meta name="claude:search" content="Браузерная 3D-игра по мотивам рекламы, где стрелок бежит по пустынному шоссе с двумя полосами. Слева синие ворота с плюсами и ящики с оружием, справа толпы зомби и великан с полоской здоровья. Игрок водит отряд влево и вправо, отряд стреляет сам. Двадцать уровней на двух, трёх и четырёх полосах: пустыня, зима, руины, пляж, болото, кладбище, ночной город. У каждого босса свой уникальный приём, за жетоны покупаются улучшения. Раннер-шутер, zombie lane shooter, Three.js.">
+<meta name="claude:search" content="Браузерная 3D-игра по мотивам рекламы, где стрелок бежит по пустынному шоссе с двумя полосами. Слева синие ворота с плюсами и ящики с оружием, справа толпы зомби и великан с полоской здоровья. Игрок водит отряд влево и вправо, отряд стреляет сам. Пятьдесят уровней на двух, трёх и четырёх полосах: пустыня, зима, руины, пляж, болото, кладбище, ночной город, джунгли, Египет, вулкан. Боссы — зомби, динозавры, драконы и чудища, в финале Змей Горыныч. У каждого босса свой уникальный приём, за жетоны покупаются улучшения. Раннер-шутер, zombie lane shooter, Three.js.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&family=Russo+One&display=swap">
 <style>
 :root{color-scheme:dark;--tar:#26252c;--gold:#ffd04a;--blue:#1684f2;--red:#e23636;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
@@ -39,6 +39,7 @@ h1{clear:both;margin:0;padding-top:8px;font:400 clamp(32px,9vw,50px)/1.05 "Russo
 #pick button{padding:0;font-size:22px}
 #pick small{display:block;font-weight:500;font-size:14px;color:#c9c5d3;white-space:pre-line}
 #fx{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;box-shadow:inset 0 0 70px 26px var(--c,#9a4dff)}
+#ink{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(circle at 28% 34%,#120a1e 0 15%,transparent 17%),radial-gradient(circle at 74% 26%,#120a1e 0 12%,transparent 14%),radial-gradient(circle at 58% 52%,#120a1e 0 13%,transparent 15%),radial-gradient(circle at 16% 62%,#120a1e 0 9%,transparent 11%),radial-gradient(circle at 86% 58%,#120a1e 0 10%,transparent 12%)}
 #go{height:58px;font:400 23px/1 "Russo One",Rubik,sans-serif;background:#ffb81f;color:#3b1d00;box-shadow:0 5px 0 #a85f00}
 #shop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #shop button{height:auto;padding:9px 4px;display:grid;gap:5px;justify-items:center;background:#3a3943;box-shadow:none;font-size:15px;line-height:1.15}
@@ -54,6 +55,7 @@ h1{clear:both;margin:0;padding-top:8px;font:400 clamp(32px,9vw,50px)/1.05 "Russo
 <div id="vig"></div>
 <div id="hud" hidden><div>Отряд <b id="men">1</b></div><div>Жетоны <b id="tok">0</b></div><button id="pause" aria-label="Пауза">II</button></div>
 <div id="way" hidden><i></i></div>
+<div id="ink"></div>
 <div id="fx"></div>
 <div class="boss" hidden><span></span><div><i></i></div></div>
 <div class="boss" hidden><span></span><div><i></i></div></div>
@@ -98,6 +100,11 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
   return min(color, vec3(.66)) + .34 * (1. - exp(-max(color - .66, 0.) / .34)); }`);
 THREE.ShaderLib.phong.fragmentShader = THREE.ShaderLib.phong.fragmentShader.replace('#include <envmap_fragment>', `#if !defined(FLAT) && NUM_HEMI_LIGHTS > 0
   float rim = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 2.6);
+  #ifdef USE_ENVMAP
+    /* размытое HDR-небо подсвечивает предмет со всех сторон, а у краёв отражается */
+    outgoingLight += diffuseColor.rgb * textureCube(envMap, inverseTransformDirection(normal, viewMatrix), 4.5).rgb * .3;
+    specularStrength *= .05 + rim * .5;
+  #endif
   outgoingLight += rim * (diffuseColor.rgb * .8 + .05) * hemisphereLights[0].skyColor;
 #endif
 #include <envmap_fragment>`);
@@ -111,6 +118,89 @@ Object.assign(sun.shadow.camera, {left: -24, right: 24, top: 19, bottom: -17, ne
 sun.target.position.set(0, 0, -14);
 scene.add(sun, sun.target);
 
+/* ---------- HDR-небо: панорама считается на видеокарте, яркость солнца в ней выше белого ---------- */
+const skyU = {haze: {value: new THREE.Color()}, top: {value: new THREE.Color()}, ridge: {value: new THREE.Color()}, low: {value: new THREE.Color()}, sunCol: {value: new THREE.Color()}, sunDir: {value: sun.position.clone().normalize()}, style: {value: 0}, cloud: {value: 1}, star: {value: 0}, time: {value: 0}};
+const skyMat = hdr => new THREE.ShaderMaterial({uniforms: skyU, side: THREE.BackSide, depthWrite: false, toneMapped: false, defines: hdr ? {HDR: ''} : {},
+  vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `varying vec3 vD; uniform vec3 haze, top, ridge, low, sunCol, sunDir; uniform float style, cloud, star, time;
+  float h2(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + 1.), f.x), f.y); }
+  float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a * ns(p); p = p * 2.03 + 7.1; a *= .5; } return s; }
+  float line(float a, float k){
+    if (style < .5) return .03 + .13 * pow(1. - abs(2. * fbm(vec2(a * 3.4 + k * 9., k)) - 1.), 2.2);
+    if (style < 1.5) return .035 + .035 * sin(a * 4. + k * 3.) * sin(a * 2.3 + k) + .02 * ns(vec2(a * 5., k));
+    if (style < 2.5) return .02 + .11 * h2(vec2(floor(a * 34. + k * 7.), k)) * (.4 + .6 * ns(vec2(a * 6., k)));
+    if (style < 3.5) return max(.03 + .06 * fbm(vec2(a * 6. + k * 5., k)), min(.15, .23 - abs(a - .3 + k * 1.1) * .62));
+    if (style < 4.5) return .055 + .03 * ns(vec2(a * 9., k)) + .02 * abs(sin(a * 46. + k * 2. + 3. * ns(vec2(a * 20., k))));
+    return max(.025 + .012 * sin(a * 5. + k), max(.15 - abs(a + .34 - k * .75) * .55, .1 - abs(a - .4 + k * .35) * .55));
+  }
+  void main(){
+    vec3 d = normalize(vD); float h = d.y + .072, a = atan(d.x, -d.z);
+    vec3 c = mix(haze, top, pow(clamp(h / .62, 0., 1.), .62));
+    if (star > 0.) { vec2 g = vec2(a * 70., d.y * 95.), i = floor(g); float s = h2(i); c += star * step(.955, s) * smoothstep(.32, .05, length(fract(g) - .5)) * (.6 + .4 * sin(time * 2. + s * 90.)) * smoothstep(.02, .14, h); }
+    float f = smoothstep(.42, .78, fbm(vec2(a * 3.2 + time * .012, h * 17.))) * cloud * smoothstep(.0, .09, h);
+    c = mix(c, mix(haze, sunCol, .65) * 1.04, f * .8);
+    for (int i = 1; i >= 0; i--) {
+      float k = float(i), r = line(a, k) * (1. + k * .35), m = smoothstep(r + .0016, r - .0016, h);
+      vec3 q = mix(haze, ridge, (.78 - k * .36) * smoothstep(-.02, .05, h));
+      if (style > .5 || style < .5) q = mix(q, mix(haze, sunCol, .5), style < .5 ? .5 * smoothstep(r * .62, r * .8, h + .012 * ns(vec2(a * 60., k))) : 0.);
+      if (style > 1.5 && style < 2.5 && star > 0.) { vec2 w = vec2(a * 110., h * 120.); q += vec3(1., .75, .35) * step(.84, h2(floor(w))) * step(.3, fract(w.x)) * step(.35, fract(w.y)) * smoothstep(.01, .03, h) * .8; }
+      if (style > 2.5 && style < 3.5 && i == 0) q += vec3(1., .32, .06) * smoothstep(.03, .15, h) * smoothstep(.05, .0, abs(a - .3 + .03 * sin(h * 90.)));
+      c = mix(c, q, m);
+    }
+    if (style > 2.5 && style < 3.5) c += vec3(1., .3, .08) * exp(-length(vec2((a - .3) * 1.1, h - .16)) * 9.) * .9 * smoothstep(.0, .07, h);
+    #ifdef HDR
+      c = pow(c, vec3(2.2)); c = mix(c, low, smoothstep(.02, -.25, d.y)); float s = max(dot(d, sunDir), 0.);
+      gl_FragColor = vec4(c + sunCol * (26. * smoothstep(.985, .995, s) + 1.2 * pow(s, 20.)), 1.);
+    #else
+      gl_FragColor = vec4(c + (h2(gl_FragCoord.xy) - .5) / 200., 1.);
+    #endif
+  }`});
+const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), skyMat(false)); dome.scale.setScalar(150); dome.frustumCulled = false; dome.renderOrder = 9; scene.add(dome);
+const hdrOk = renderer.capabilities.isWebGL2 && !!(renderer.extensions.get('EXT_color_buffer_float') || renderer.extensions.get('EXT_color_buffer_half_float'));
+const env = new THREE.WebGLCubeRenderTarget(64, {type: hdrOk ? THREE.HalfFloatType : THREE.UnsignedByteType, format: THREE.RGBAFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter});
+const skyScene = new THREE.Scene(), skyCam = new THREE.CubeCamera(.1, 10, env); skyScene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), skyMat(true)));
+const SKYLIT = {envMap: env.texture, combine: THREE.AddOperation, reflectivity: .6};
+function setSky(a, [top, ridge, style, cloud, star]) {
+  skyU.haze.value.set(a.sky); skyU.top.value.set(top); skyU.ridge.value.set(ridge); skyU.low.value.copy(lin(a.hemi[1])); skyU.sunCol.value.set(a.sun[0]);
+  skyU.style.value = style; skyU.cloud.value = cloud; skyU.star.value = star; skyCam.update(renderer, skyScene);
+}
+/* ---------- Ambient occlusion: по глубине кадра затемняет щели, углы и места, где предметы касаются земли ---------- */
+const AO = renderer.capabilities.isWebGL2 && (() => {
+  const depth = new THREE.WebGLRenderTarget(4, 4, {minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter}), out = new THREE.WebGLRenderTarget(4, 4, {depthBuffer: false});
+  depth.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
+  const vert = 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }', flatOne = new THREE.MeshBasicMaterial({color: 0, fog: false, toneMapped: false}); flatOne.colorWrite = false;
+  const calc = new THREE.ShaderMaterial({depthTest: false, depthWrite: false, toneMapped: false, defines: {N: phone ? 9 : 16}, uniforms: {t: {value: depth.depthTexture}, px: {value: new THREE.Vector2()}, p: {value: new THREE.Vector4()}}, vertexShader: vert, fragmentShader: `
+    varying vec2 u; uniform highp sampler2D t; uniform vec2 px; uniform vec4 p; /* p: ближняя и дальняя плоскость, тангенсы половин угла */
+    float far(vec2 q){ float z = texture2D(t, q).x * 2. - 1.; return 2. * p.x * p.y / (p.y + p.x - z * (p.y - p.x)); }
+    vec3 at(vec2 q){ float z = far(q); return vec3((q * 2. - 1.) * p.zw * z, -z); }
+    void main(){
+      vec3 c = at(u); if (-c.z > 70.) { gl_FragColor = vec4(1.); return; }
+      vec3 r = at(u + vec2(px.x, 0.)) - c, l = c - at(u - vec2(px.x, 0.)), e = at(u + vec2(0., px.y)) - c, b = c - at(u - vec2(0., px.y));
+      vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(e.z) < abs(b.z) ? e : b));
+      float spin = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832, R = 1.5, s = 0.;
+      vec2 k = R / (p.zw * -c.z * 2.);
+      for (int i = 0; i < N; i++) { float q = (float(i) + .5) / float(N), w = spin + float(i) * 2.39996; vec3 v = at(u + vec2(cos(w), sin(w)) * sqrt(q) * k) - c; float d = dot(v, v); s += max(0., dot(v, n) - .012 - .0008 * -c.z) * max(0., 1. - d / (R * R)) / (d + .06); }
+      gl_FragColor = vec4(vec3(mix(clamp(1. - s * 4.2 / float(N), .3, 1.), 1., smoothstep(38., 68., -c.z))), 1.);
+    }`});
+  const mix = new THREE.ShaderMaterial({depthTest: false, depthWrite: false, transparent: true, toneMapped: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, uniforms: {t: {value: out.texture}, px: calc.uniforms.px}, vertexShader: vert,
+    fragmentShader: 'varying vec2 u; uniform sampler2D t; uniform vec2 px; void main(){ float s = 0.; for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) s += texture2D(t, u + (vec2(float(x), float(y)) - 1.5) * px).r; gl_FragColor = vec4(vec3(s / 16.), 1.); }'});
+  const quad = new THREE.Mesh(new THREE.PlaneBufferGeometry(2, 2), calc), one = new THREE.Scene(), eye = new THREE.Camera(), v = new THREE.Vector2(); quad.frustumCulled = false; one.add(quad);
+  let tick = 0;
+  return {on: true, size() { renderer.getDrawingBufferSize(v); const w = Math.max(2, v.x >> 1), h = Math.max(2, v.y >> 1); depth.setSize(w, h); out.setSize(w, h); calc.uniforms.px.value.set(1 / w, 1 / h); },
+    draw() {
+      /* в расчёт идут только непрозрачные предметы: они на втором слое */
+      if (tick++ % 20 === 0) scene.traverse(o => { if (!o.isMesh || o.userData.seen) return; o.userData.seen = 1; if (o !== dome && ![].concat(o.material)[0].transparent) o.layers.enable(1); });
+      const ty = Math.tan(cam.fov * Math.PI / 360), bg = scene.background; calc.uniforms.p.value.set(cam.near, cam.far, ty * cam.aspect, ty);
+      /* у r128 одна краска не умеет и цветные копии, и бесцветные: на время расчёта цвета снимаем */
+      const dyed = scene.children.filter(o => o.instanceColor).map(o => [o, o.instanceColor]); dyed.forEach(q => q[0].instanceColor = null);
+      renderer.shadowMap.autoUpdate = false; scene.background = null; scene.overrideMaterial = flatOne; cam.layers.set(1); renderer.setRenderTarget(depth); renderer.clear(); renderer.render(scene, cam);
+      cam.layers.set(0); scene.overrideMaterial = null; scene.background = bg; renderer.shadowMap.autoUpdate = true; dyed.forEach(q => q[0].instanceColor = q[1]);
+      quad.material = calc; renderer.setRenderTarget(out); renderer.render(one, eye); renderer.setRenderTarget(null);
+      renderer.autoClear = false; quad.material = mix; renderer.render(one, eye); renderer.autoClear = true;
+    }};
+})();
+
 function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
@@ -118,7 +208,7 @@ function canvasTex(w, h, draw) {
   return t;
 }
 const SHINE = {specular: lin('#55525c'), shininess: 28};
-const mat = (color, o = {}) => new THREE.MeshPhongMaterial({color: lin(color), ...SHINE, ...o});
+const mat = (color, o = {}) => new THREE.MeshPhongMaterial({color: lin(color), ...SHINE, ...SKYLIT, ...o});
 const glow = (color, o = {}) => new THREE.MeshBasicMaterial({color: lin(color), toneMapped: false, ...o});
 const softTex = canvasTex(64, 64, (g, w) => {
   const s = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -157,7 +247,7 @@ function model(parts) {
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   return g;
 }
-const paint = new THREE.MeshPhongMaterial({vertexColors: true, ...SHINE});
+const paint = new THREE.MeshPhongMaterial({vertexColors: true, ...SHINE, ...SKYLIT});
 const solid = parts => { const m = new THREE.Mesh(model(parts), paint); m.castShadow = true; return m; };
 const smooth = parts => solid(parts.map(([g, ...rest]) => [FINE.get(g) || g, ...rest]));
 /* пятно света под фонарём, неоном или костром */
@@ -175,7 +265,23 @@ const LV = [null,
   {lanes: 'BZZ', land: 'grave', boss: [13], mod: 'graves'}, {lanes: 'ZBBZ', land: 'city', boss: [11], mod: 'cars'},
   {lanes: 'BZB', land: 'city', boss: [16], mod: 'rocks'}, {lanes: 'BZBZ', land: 'grave', boss: [12], mod: 'graves'},
   {lanes: 'BZZB', land: 'beach', boss: [17], mod: 'wind'}, {lanes: 'ZBZB', land: 'swamp', boss: [3, 14], mod: 'fog'},
-  {lanes: 'BZZB', land: 'city', boss: [11, 8], mod: 'cars'}, {lanes: 'BZBZ', land: 'fire', boss: [10], mod: 'rocks'}];
+  {lanes: 'BZZB', land: 'city', boss: [11, 8], mod: 'cars'}, {lanes: 'BZBZ', land: 'fire', boss: [10], mod: 'rocks'},
+  /* 21–50: динозавры, драконы и чудища */
+  {lanes: 'BZB', land: 'jungle', boss: [18]}, {lanes: 'ZBZ', land: 'jungle', boss: [19], mod: 'rocks'},
+  {lanes: 'BZZ', land: 'beach', boss: [20], mod: 'wind'}, {lanes: 'ZBBZ', land: 'egypt', boss: [21], mod: 'wind'},
+  {lanes: 'BZB', land: 'egypt', boss: [29]}, {lanes: 'ZBZB', land: 'jungle', boss: [22], mod: 'fog'},
+  {lanes: 'BZZB', land: 'ruins', boss: [23], mod: 'rocks'}, {lanes: 'ZBZ', land: 'desert', boss: [18, 19], mod: 'cars'},
+  {lanes: 'BZBZ', land: 'grave', boss: [25], mod: 'graves'}, {lanes: 'BZZB', land: 'volcano', boss: [24], mod: 'rocks'},
+  {lanes: 'BZB', land: 'swamp', boss: [26], mod: 'fog'}, {lanes: 'ZBZB', land: 'blizzard', boss: [3, 2], mod: 'snow'},
+  {lanes: 'BZZ', land: 'beach', boss: [27], mod: 'wind'}, {lanes: 'ZBBZ', land: 'city', boss: [32], mod: 'cars'},
+  {lanes: 'BZZB', land: 'volcano', boss: [28]}, {lanes: 'BZB', land: 'egypt', boss: [29, 21], mod: 'wind'},
+  {lanes: 'ZBZB', land: 'jungle', boss: [20, 22], mod: 'fog'}, {lanes: 'BZBZ', land: 'grave', boss: [13, 12], mod: 'graves'},
+  {lanes: 'BZZB', land: 'blizzard', boss: [31], mod: 'ice'}, {lanes: 'ZBBZ', land: 'volcano', boss: [30], mod: 'rocks'},
+  {lanes: 'BZB', land: 'city', boss: [11, 17], mod: 'cars'}, {lanes: 'ZBZB', land: 'ruins', boss: [23, 24], mod: 'rocks'},
+  {lanes: 'BZZB', land: 'swamp', boss: [26, 14], mod: 'fog'}, {lanes: 'BZBZ', land: 'night', boss: [15, 27], mod: 'wind'},
+  {lanes: 'ZBBZ', land: 'volcano', boss: [33], mod: 'rocks'}, {lanes: 'BZZB', land: 'jungle', boss: [18, 32], mod: 'rocks'},
+  {lanes: 'ZBZB', land: 'grave', boss: [25, 28], mod: 'graves'}, {lanes: 'BZBZ', land: 'blizzard', boss: [31, 9], mod: 'ice'},
+  {lanes: 'BZZB', land: 'fire', boss: [33, 30], mod: 'rocks'}, {lanes: 'ZBBZ', land: 'volcano', boss: [34], mod: 'rocks'}];
 const LAST = LV.length - 1;
 const LAND = {
   desert: {name: 'пустыня', set: 'desert', sky: '#efc58c', sand: ['#e2b071', 'rgba(255,226,170,.5)', 'rgba(176,122,66,.28)'], road: '#4a4850', hemi: ['#ffe9d6', '#c08a6a', .6], sun: ['#ffe2ae', .86], fall: ['#fff0c8', .25]},
@@ -187,8 +293,14 @@ const LAND = {
   beach: {name: 'пляж', set: 'beach', sky: '#8fdcf0', sand: ['#f3dca4', 'rgba(255,246,214,.6)', 'rgba(205,165,105,.3)'], road: '#5b5964', hemi: ['#e8f7ff', '#d8bf9c', .64], sun: ['#fff0c4', .78]},
   swamp: {name: 'болото', set: 'swamp', sky: '#93a878', sand: ['#5f6f3d', 'rgba(130,150,80,.45)', 'rgba(30,45,30,.35)'], road: '#4b4d44', hemi: ['#e2ffce', '#4a6248', .72], sun: ['#f4ffb8', .66], fall: ['#d6f58a', -.5]},
   grave: {name: 'кладбище', set: 'grave', sky: '#48507a', sand: ['#565f52', 'rgba(120,135,115,.4)', 'rgba(25,28,35,.35)'], road: '#40404c', hemi: ['#aebcff', '#5a5a78', .78], sun: ['#dbe3ff', .66], fall: ['#9fb0d8', .8]},
-  city: {name: 'ночной город', set: 'city', sky: '#3a2768', sand: ['#4a4560', 'rgba(140,120,190,.25)', 'rgba(20,16,36,.35)'], road: '#2f2d3c', hemi: ['#c4b0ff', '#6a4a90', .8], sun: ['#ffbdec', .6]}
+  city: {name: 'ночной город', set: 'city', sky: '#3a2768', sand: ['#4a4560', 'rgba(140,120,190,.25)', 'rgba(20,16,36,.35)'], road: '#2f2d3c', hemi: ['#c4b0ff', '#6a4a90', .8], sun: ['#ffbdec', .6]},
+  jungle: {name: 'джунгли', set: 'jungle', sky: '#a9d6a2', sand: ['#5d8a3c', 'rgba(150,190,80,.4)', 'rgba(28,60,34,.35)'], road: '#4f4c42', hemi: ['#eaffd6', '#4f7a3e', .7], sun: ['#fff0b4', .78], fall: ['#e6ffa0', .35]},
+  egypt: {name: 'Египет', set: 'egypt', sky: '#f3cf8e', sand: ['#e6bd74', 'rgba(255,232,170,.5)', 'rgba(170,112,50,.3)'], road: '#5a5148', hemi: ['#fff0d4', '#c89458', .62], sun: ['#ffe0a0', .88], fall: ['#fff0c0', .3]},
+  volcano: {name: 'вулкан', set: 'volcano', sky: '#7a2c2c', sand: ['#3d3238', 'rgba(255,110,40,.3)', 'rgba(12,6,10,.45)'], road: '#2e2a30', hemi: ['#ffab88', '#8a3a34', .78], sun: ['#ff9a5c', .84], fall: ['#ff9030', -2.2]}
 };
+/* небо: цвет в зените, цвет гор, что на горизонте (0 горы, 1 барханы, 2 город, 3 вулкан, 4 лес), облака, звёзды */
+const SKY = {desert: ['#5fa3dc', '#b9764a', 1, .7, 0], night: ['#0c0e34', '#26264e', 1, .25, 1], winter: ['#5b9be0', '#8fb0d6', 0, .8, 0], blizzard: ['#3c5290', '#566a9e', 0, .9, 0], ruins: ['#6f7690', '#6d6263', 2, .9, 0], fire: ['#2c0f24', '#4a1a22', 2, .8, 0], beach: ['#2f8fe0', '#5fb0c4', 1, .9, 0],
+  swamp: ['#4f6e5a', '#4a6244', 4, .7, 0], grave: ['#12173c', '#2b3258', 4, .5, 1], city: ['#120a34', '#2a1c54', 2, .3, 1], jungle: ['#4aa0c8', '#3f7a48', 4, .8, 0], egypt: ['#4f9fdc', '#c28a4c', 5, .5, 0], volcano: ['#1c0a1c', '#38161e', 3, .8, 0]};
 const FAR = 120, SPEED = 5, START = -9; /* START: здесь кончаются отбойники между полосами */
 const W = {n: 2, w: 5.4, half: 5.4, at: [-2.7, 2.7], z: [1], b: [0], key: ''};
 const texes = {};
@@ -313,6 +425,16 @@ const tower = () => {
   return solid(p);
 };
 const neon = () => pool0(solid([[G.cyl, '#5b5870', [0, 1.6, 0], [.08, 3.2, .08]], [G.box, '#1c1830', [0, 3.3, 0], [1.9, 1.1, .16]], [G.box, '*#3ff0e0', [0, 3.6, .1], [1.5, .14, .06]], [G.box, '*#ff4fb0', [0, 3.3, .1], [1.1, .14, .06]], [G.box, '*#ffe27a', [0, 3, .1], [1.4, .14, .06]]]), '#ff4fc0', 2.6, 0, .8, .42);
+const fern = () => solid(ringOf(9, (a, i) => [G.cone, i % 2 ? '#4f9a3c' : '#3c7f34', [Math.sin(a) * .55, .55, Math.cos(a) * .55], [.17, 1.5, .06], [Math.cos(a) * 1, 0, -Math.sin(a) * 1]]));
+const bigTree = () => solid([[G.cyl, '#6b4b30', [0, 2.2, 0], [.42, 4.4, .42]], [G.cone, '#5a3d28', [0, .5, 0], [.9, 1.4, .9]], ...ringOf(5, (a, i) => [G.ball, i % 2 ? '#3f8a3e' : '#5aa844', [Math.sin(a) * 1.2, 4.6 + i % 3 * .4, Math.cos(a) * 1.2], [1.4, .9, 1.4]]), [G.ball, '#6fbc50', [0, 5.6, 0], [1.4, .9, 1.4]], ...ringOf(4, a => [G.cyl, '#4f8f3a', [Math.sin(a + .4) * 1.5, 3.4, Math.cos(a + .4) * 1.5], [.035, 2, .035]])]);
+const bones = () => solid([...[0, 1, 2, 3].flatMap(i => [-1, 1].map(s => [G.cyl, '#efe6cf', [s * .5, .75, i * .55 - .8], [.06, 1.5 - i * .12, .06], [0, 0, s * .35]])), [G.cyl, '#e2d7bb', [0, 1.4, 0], [.1, 2.6, .1], [1.57, 0, 0]], [G.ball, '#efe6cf', [0, .5, 1.7], [.5, .42, .7]], [G.dot, '#2b272e', [.25, .65, 2.1], [.13, .13, .13]], [G.dot, '#2b272e', [-.25, .65, 2.1], [.13, .13, .13]]]);
+const G4 = new THREE.CylinderGeometry(0, 1, 1, 4, 1);
+const pyramid = () => solid([[G4, '#d9a95c', [0, 2.6, 0], [4, 5.2, 4], [0, .785, 0]], [G4, '#ffdf8c', [0, 4.75, 0], [.85, 1.1, .85], [0, .785, 0]], [G.slab, '#7a5530', [0, .7, 2.5], [.9, 1.4, .9]]]);
+const obelisk = () => solid([[G.slab, '#c9a067', [0, .3, 0], [1.3, .6, 1.3]], [G.slab, '#dcb679', [0, 2.6, 0], [.7, 4.4, .7]], [G4, '#ffcf5a', [0, 5.1, 0], [.5, .7, .5], [0, .785, 0]], ...[1.3, 2.2, 3.1, 4].map((y, i) => [G.slab, i % 2 ? '#2f7f9a' : '#a5482c', [0, y, .36], [.34, .34, .03]])]);
+const column = () => solid([[G.cyl, '#d8b070', [0, .2, 0], [.8, .4, .8]], ...[0, 1, 2].map(i => [G.cyl, i % 2 ? '#e2c088' : '#d2a868', [i * .04, .9 + i, 0], [.5, 1, .5]]), [G.box, '#a5482c', [.1, 3.5, 0], [1.3, .3, 1.3]]]);
+const lava = () => pool0(solid([[G.dot, '#3a3036', [0, .3, 0], [1.1, .8, .9]], [G.dot, '#4b3c42', [.8, .2, .4], [.6, .5, .6]], [G.dot, '*#ff7a1f', [-.3, .62, .5], [.35, .22, .35]], [G.dot, '*#ffb02e', [.5, .5, .62], [.18, .12, .18]]]), '#ff5a1a', 2.4, 0, .6, .5);
+const crater = () => pool0(solid([[G.taper, '#46363c', [0, 1.3, 0], [2, 2.6, 2]], [G.cyl, '*#ff6a1a', [0, 2.62, 0], [1.3, .06, 1.3]], ...ringOf(5, a => [G.box, '*#ff8a2a', [Math.sin(a) * 1.65, 1.5, Math.cos(a) * 1.65], [.16, 1.9, .16], [-Math.cos(a) * .21, 0, Math.sin(a) * .21]])]), '#ff5a1a', 3.4, 0, 0, .5);
+const spike = () => solid([[G.cone, '#2c242c', [0, 1.5, 0], [.8, 3, .7], [0, 0, .12]], [G.cone, '#40343c', [.7, .9, .3], [.5, 1.8, .5], [0, 0, -.2]], [G.cone, '#352a32', [-.6, .7, .4], [.45, 1.4, .4], [0, 0, .3]]]);
 /* [что, самое близкое и самое дальнее место от края дороги] */
 const SETS = {
   desert: [[cactus, 2, 11], [bush, 2, 11], [stone, 2, 11], [bush, 2, 11], [cactus, 2, 11], [car, 2.8, 4.5]],
@@ -321,6 +443,9 @@ const SETS = {
   swamp: [[deadTree, 2, 7], [reeds, 1.4, 5], [shroom, 1.8, 5], [deadTree, 4, 11], [reeds, 1.6, 8], [shroom, 3, 9]],
   grave: [[tomb, 1.8, 4], [cross, 1.8, 7], [tomb, 2, 9], [deadTree, 3, 9], [lamp(false), 1.5, 2], [tomb, 1.8, 6]],
   city: [[tower, 4.6, 7], [neon, 1.8, 2.6], [tower, 5, 9], [lamp(true), 1.4, 1.4], [car, 2.8, 4], [tower, 9, 13]],
+  jungle: [[bigTree, 3, 6], [fern, 1.6, 5], [palm, 2.4, 7], [bigTree, 6, 12], [fern, 2, 8], [bones, 2.6, 5]],
+  egypt: [[pyramid, 6.5, 12], [column, 1.8, 3.5], [palm, 2.2, 7], [obelisk, 2.2, 5], [bush, 2, 9], [stone, 2, 9], [pyramid, 8, 14]],
+  volcano: [[spike, 2.2, 6], [lava, 1.8, 6], [crater, 4.5, 9], [spike, 5, 12], [deadTree, 2.4, 6], [lava, 3, 10]],
   ruins: [[house, 4, 6.5], [rubble, 1.8, 4], [house, 4.5, 8], [barrel, 1.6, 2.4], [wreck, 2.6, 4], [lamp(false), 1.6, 2], [house, 9, 12]]
 };
 const scenery = {};
@@ -336,7 +461,7 @@ let props = [];
 /* мелочь на обочине: трава, камушки, комья снега. Одна сетка на всю местность */
 const tuft = (a, b, h = .5) => model(Array.from({length: 5}, (_, i) => [G.cone, i % 2 ? a : b, [Math.sin(i * 1.26) * .1, h / 2, Math.cos(i * 1.26) * .1], [.045, h * (.8 + i % 3 * .2), .045], [Math.cos(i * 1.26) * .5, 0, -Math.sin(i * 1.26) * .5]]));
 const lumps = (a, b) => model([[G.dot, a, [0, .06, 0], [.24, .15, .2]], [G.dot, b, [.26, .04, .12], [.13, .09, .12]]]);
-const SMALL = {desert: () => tuft('#b98d4c', '#94703a'), beach: () => tuft('#5fa852', '#86bd5a', .55), winter: () => lumps('#ffffff', '#e2ecfb'), ruins: () => lumps('#8d837b', '#645c62'), swamp: () => tuft('#7f9c3e', '#4f7032', .75), grave: () => tuft('#6b7d62', '#4d5f50', .6), city: () => lumps('#5b5478', '#3c3654')};
+const SMALL = {desert: () => tuft('#b98d4c', '#94703a'), beach: () => tuft('#5fa852', '#86bd5a', .55), winter: () => lumps('#ffffff', '#e2ecfb'), ruins: () => lumps('#8d837b', '#645c62'), swamp: () => tuft('#7f9c3e', '#4f7032', .75), grave: () => tuft('#6b7d62', '#4d5f50', .6), city: () => lumps('#5b5478', '#3c3654'), jungle: () => tuft('#5fae40', '#3f8a38', .75), egypt: () => tuft('#c79c55', '#a67c40', .4), volcano: () => lumps('#4a3b42', '#ff6a1f')};
 const LITTER = 150, small = {}, litterAt = Array.from({length: LITTER}, (_, i) => ({s: i % 2 ? 1 : -1, off: .5 + Math.random() ** 1.6 * 11, z: 12 - i / LITTER * 84, k: rnd(.7, 1.6), r: rnd(0, 6)}));
 const litter = new THREE.InstancedMesh(new THREE.BufferGeometry(), paint, LITTER); litter.frustumCulled = false; litter.receiveShadow = false; scene.add(litter);
 /* снег, пепел или искры в воздухе */
@@ -345,14 +470,15 @@ const fallGeo = new THREE.BufferGeometry(); fallGeo.setAttribute('position', new
 const falling = new THREE.Points(fallGeo, new THREE.PointsMaterial({size: .26, transparent: true, opacity: .9, map: softTex, depthWrite: false, toneMapped: false})); falling.frustumCulled = false; scene.add(falling);
 function world(L) {
   const lv = LV[L], a = LAND[lv.land], key = lv.lanes + lv.land;
-  scene.fog.near = lv.mod === 'fog' ? 24 : 48; scene.fog.far = lv.mod === 'fog' ? 52 : 92;
+  W.fog = lv.mod === 'fog' ? [24, 52] : [48, 92]; [scene.fog.near, scene.fog.far] = W.fog;
   if (W.key === key) return;
   const n = lv.lanes.length;
   Object.assign(W, {key, n, land: lv.land, w: [0, 0, 5.4, 4.2, 3.6][n]}); W.half = W.w * n / 2;
   W.at = [...lv.lanes].map((_, i) => -W.half + W.w * (i + .5));
   W.z = [...lv.lanes].flatMap((c, i) => c === 'Z' ? [i] : []); W.b = [...lv.lanes].flatMap((c, i) => c === 'B' ? [i] : []);
   scene.background = new THREE.Color(a.sky); scene.fog.color.set(a.sky); litter.geometry = small[a.set] = small[a.set] || SMALL[a.set]();
-  hemi.color.set(a.hemi[0]); hemi.groundColor.set(a.hemi[1]); hemi.intensity = a.hemi[2]; sun.color.set(a.sun[0]); sun.intensity = a.sun[1];
+  setSky(a, SKY[lv.land]);
+  hemi.color.set(a.hemi[0]); hemi.groundColor.set(a.hemi[1]); hemi.intensity = a.hemi[2] * .88; sun.color.set(a.sun[0]); sun.intensity = a.sun[1];
   sand.material.map = sandTex(lv.land); road.material.map = roadTex(lv.land, n);
   for (const [t, x, y] of [[sand.material.map, 11, 10], [road.material.map, 1, 8]]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(x, FAR / y); }
   road.scale.x = W.half * 2 + .2;
@@ -370,7 +496,7 @@ const herd = (geo, max, m = paint, shadow = true) => {
   o.frustumCulled = false; o.castShadow = shadow; o.count = 0; scene.add(o);
   return o;
 };
-const MEN = 36, HORDE = 170, SHOTS = 320, BITS = 220;
+const MEN = 36, HORDE = 300, SHOTS = 320, BITS = 220;
 const manBody = model([[G.taper, '#7a5a3c', [0, 1.12, 0], [.3, .62, .22]], [G.box, '#5f432b', [0, 1.05, .2], [.4, .42, .12]], [G.ball, '#d9a076', [0, 1.6, 0], [.18, .2, .19]],
   [G.ball, '#5b4630', [0, 1.67, .02], [.2, .16, .21]], [G.box, '#5b4630', [0, 1.66, -.2], [.24, .04, .16]],
   [G.cyl, '#dd7f2c', [-.27, 1.2, -.14], [.085, .46, .085], [1.1, 0, .25]], [G.cyl, '#dd7f2c', [.27, 1.2, -.14], [.085, .46, .085], [1.1, 0, -.35]],
@@ -379,7 +505,8 @@ const manBody = model([[G.taper, '#7a5a3c', [0, 1.12, 0], [.3, .62, .22]], [G.bo
   [G.box, '#3f2c1f', [-.13, 1.18, -.2], [.07, .5, .05]], [G.box, '#3f2c1f', [.13, 1.18, -.2], [.07, .5, .05]], [G.box, '#4c5a34', [-.14, .92, -.21], [.12, .13, .08]], [G.box, '#4c5a34', [.14, .92, -.21], [.12, .13, .08]]]);
 const leg = (c, shoe, back) => model([[G.cyl, c, [0, -.36, 0], [.115, .72, .125]], [G.box, shoe, [0, -.74, back * .07], [.17, .13, .32]]]);
 const SKIN = '#8fae7a';
-const zomBody = model([[G.taper, '#6d8296', [0, 1.1, .04], [.3, .66, .22], [.18, 0, 0]], [G.ball, SKIN, [0, 1.6, .16], [.2, .23, .2]], [G.ball, '#3d3a30', [0, 1.7, .1], [.21, .16, .2]],
+/* зомби на экране сотни, поэтому головы у них из формы попроще */
+const zomBody = model([[G.taper, '#6d8296', [0, 1.1, .04], [.3, .66, .22], [.18, 0, 0]], [G.dot, SKIN, [0, 1.6, .16], [.2, .23, .2]], [G.dot, '#3d3a30', [0, 1.7, .1], [.21, .16, .2]],
   [G.dot, '*#ffd21f', [-.075, 1.62, .34], [.05, .05, .03]], [G.dot, '*#ffd21f', [.075, 1.62, .34], [.05, .05, .03]], [G.dot, SKIN, [-.2, 1.6, .16], [.05, .08, .05]], [G.dot, SKIN, [.2, 1.6, .16], [.05, .08, .05]], [G.box, '#55687a', [0, 1.42, .1], [.3, .08, .26]], [G.box, '#3a3340', [0, .8, .02], [.42, .08, .32]], [G.box, '#4a1f22', [0, 1.49, .33], [.14, .06, .05]],
   [G.cyl, SKIN, [-.3, 1.3, .36], [.07, .66, .07], [1.45, 0, 0]], [G.cyl, SKIN, [.3, 1.2, .34], [.07, .62, .07], [1.75, 0, 0]], [G.cyl, '#6d8296', [-.3, 1.31, .12], [.1, .26, .1], [1.45, 0, 0]], [G.cyl, '#6d8296', [.3, 1.24, .12], [.1, .26, .1], [1.75, 0, 0]],
   [G.box, '#8c2f2f', [.08, 1.12, .27], [.14, .2, .04], [.18, 0, .3]]]);
@@ -441,7 +568,24 @@ const BOSS = [
   {name: 'Жаба Клава', sk: 'прыжок на голову', skin: '#78b842', dark: '#5c9430', cloth: '#86c84e', leg: '#5c9430', shoe: '#e8d24a', act: ['leap', 'throw'], cd: 1.8, v: .9, s: 1.15, ball: '#b6f04a'},
   {name: 'Капитан Краб', sk: 'волна сносит отряд', skin: '#ee5f40', dark: '#c8432a', cloth: '#2a55b0', leg: '#ee5f40', shoe: '#c8432a', act: ['tide', 'throw'], cd: 2.3, v: 1, s: 1.18, ball: '#5a4a45'},
   {name: 'Доктор Укол', sk: 'санитары его лечат', skin: '#a9c49a', dark: '#85a077', cloth: '#ffffff', leg: '#5fb0a8', shoe: '#ffffff', act: ['medics', 'fan', 'throw'], cd: 2.2, v: 1, s: 1.2, ball: '#6cf06a'},
-  {name: 'Фокусник', sk: 'лево и право наоборот', skin: '#b19ccc', dark: '#8d78aa', cloth: '#2f2450', leg: '#2f2450', shoe: '#1f1833', act: ['flip', 'fan', 'throw'], cd: 2, v: 1, s: 1.2, ball: '#ffcf3f'}
+  {name: 'Фокусник', sk: 'лево и право наоборот', skin: '#b19ccc', dark: '#8d78aa', cloth: '#2f2450', leg: '#2f2450', shoe: '#1f1833', act: ['flip', 'fan', 'throw'], cd: 2, v: 1, s: 1.2, ball: '#ffcf3f'},
+  {name: 'Тираннозавр Рекс', sk: 'рывок с укусом', beast: 'rex', skin: '#7d9a3e', dark: '#566f2a', belly: '#dccf8e', stripe: '#46591f', act: ['charge', 'throw', 'charge', 'summon'], cd: 2, v: 1.1, s: 1.12, ball: '#8a7a5a'},
+  {name: 'Трицератопс', sk: 'удар тремя рогами', beast: 'tric', skin: '#6f8fa8', dark: '#4d6a82', belly: '#c9d2c8', stripe: '#d2703a', act: ['ram', 'throw', 'ram', 'rush'], cd: 2, v: 1, s: 1.12, ball: '#8a7a5a'},
+  {name: 'Птеродактиль', sk: 'пикирует с неба', beast: 'ptero', skin: '#b5653a', dark: '#8a4526', belly: '#f0c48a', stripe: '#ffcf3f', act: ['dive', 'fan', 'throw'], cd: 1.8, v: 1.1, s: 1.12, ball: '#e8d8b0'},
+  {name: 'Песчаный червь', sk: 'нападает из-под земли', beast: 'worm', skin: '#c98f5a', dark: '#96623a', belly: '#e8c08a', stripe: '#7a4a2c', act: ['burrow', 'throw', 'burrow', 'summon'], cd: 1.8, v: .95, s: 1.12, ball: '#c9a06a'},
+  {name: 'Паучиха Роза', sk: 'липкая паутина', beast: 'spider', skin: '#3b3048', dark: '#2a2036', belly: '#5a4668', stripe: '#ff3a6a', act: ['web', 'throw', 'summon', 'fan'], cd: 1.8, v: 1.05, s: 1.15, ball: '#c06bff'},
+  {name: 'Циклоп', sk: 'огромный валун', eye: 0, skin: '#c98f6a', dark: '#a36d4c', cloth: '#7a5a3c', leg: '#c98f6a', shoe: '#6b4a2c', act: ['boulder', 'throw', 'boulder', 'rush'], cd: 1.9, v: 1, s: 1.32, ball: '#8a7f78'},
+  {name: 'Лавовый голем', sk: 'землетрясение', eye: 0, skin: '#5a4c52', dark: '#463a40', cloth: '#54464c', leg: '#463a40', arm: '#5a4c52', shoe: '#3a3036', act: ['quake', 'throw', 'boulder'], cd: 2.4, v: .9, s: 1.32, ball: '#ff6a1f'},
+  {name: 'Медуза Горгона', sk: 'превращает в камень', skin: '#8fbf8a', dark: '#6c9c6a', cloth: '#d8b04a', shoe: '#8fbf8a', act: ['stone', 'fan', 'throw'], cd: 2, v: 1, s: 1.22, ball: '#7bd05f'},
+  {name: 'Гидра', sk: 'ядовитые лужи', beast: 'hydra', skin: '#3f9a78', dark: '#2b7258', belly: '#c4e08a', stripe: '#1f5a48', act: ['venom', 'fan', 'throw'], cd: 2.2, v: .95, s: 1.15, ball: '#8be03a'},
+  {name: 'Кракен', sk: 'чернила на весь экран', beast: 'kraken', skin: '#c8486a', dark: '#96304e', belly: '#f0a0a8', stripe: '#ffd6c0', act: ['ink', 'tide', 'fan', 'throw'], cd: 2.1, v: .95, s: 1.15, ball: '#3a2450'},
+  {name: 'Цербер', sk: 'огонь по полосам', beast: 'dog', skin: '#75658a', dark: '#4e4262', belly: '#a08fae', stripe: '#ff6a1f', act: ['flames', 'throw', 'charge'], cd: 1.9, v: 1.1, s: 1.15, ball: '#ff7a2a'},
+  {name: 'Фараон', sk: 'песчаная буря', skin: '#cdbd92', dark: '#a5946a', cloth: '#efe4c4', leg: '#efe4c4', arm: '#efe4c4', shoe: '#ffcf3f', act: ['sand', 'fan', 'graves'], cd: 2.1, v: 1, s: 1.25, ball: '#ffcf3f'},
+  {name: 'Феникс', sk: 'восстаёт из пепла', reborn: 1, beast: 'phoenix', skin: '#ff7a1f', dark: '#d2381a', belly: '#ffd04a', stripe: '#ffe88a', act: ['flames', 'dive', 'fan'], cd: 1.9, v: 1.05, s: 1.15, ball: '#ff9a2a'},
+  {name: 'Ледяной дракон', sk: 'замораживает отряд', beast: 'dragon', skin: '#6fb4e8', dark: '#4684c4', belly: '#eaf8ff', stripe: '#d4f4ff', act: ['frost', 'hail', 'throw', 'ice'], cd: 2.1, v: 1, s: 1.15, ball: '#9fe8ff'},
+  {name: 'Мехазавр', sk: 'ракетный залп', beast: 'rex', metal: 1, skin: '#8c98a8', dark: '#5a6474', belly: '#c4ccd8', stripe: '#ff3a2a', act: ['salvo', 'laser', 'charge'], cd: 2.1, v: 1, s: 1.18, ball: '#ffb02e'},
+  {name: 'Огненный дракон', sk: 'струя пламени', beast: 'dragon', skin: '#d2381f', dark: '#8c1f1a', belly: '#ffc45a', stripe: '#3a1a1e', act: ['breath', 'flames', 'throw', 'dive'], cd: 2.1, v: 1, s: 1.2, ball: '#ff7a1f'},
+  {name: 'Змей Горыныч', sk: 'три головы и все приёмы', beast: 'dragon', heads: 3, skin: '#4f9a35', dark: '#33701f', belly: '#e6d67a', stripe: '#c8341f', act: ['copy', 'copy', 'breath', 'summon'], cd: 1.8, v: 1, s: 1.3, ball: '#ff8a1f'}
 ];
 const ringOf = (n, f) => Array.from({length: n}, (_, i) => f(i / n * 6.283, i));
 const BODY = {
@@ -462,6 +606,10 @@ const BODY = {
   15: [[G.ball, '#ee5f40', [0, 2.35, 0], [1.35, .66, .95]], ...[-1, 1].flatMap(s => [0, 1, 2].map(i => [G.cone, '#c8432a', [s * (1.35 + i * .05), 2.5 - i * .28, -.1], [.13, .9, .13], [0, 0, -s * (1.9 + i * .2)]])), ...[2.7, 3.1, 3.5].flatMap(y => [-.3, .3].map(x => [G.dot, '#ffcf3f', [x, y, .9], [.1, .1, .07]]))],
   16: [[G.box, '#fff', [0, 2.2, 0], [1.7, .9, 1.4]], [G.box, '#e23636', [0, 3.15, .9], [.62, .2, .08]], [G.box, '#e23636', [0, 3.15, .9], [.2, .62, .08]], [G.dot, '#6cf06a', [.6, 2.5, .8], [.22, .16, .06]]],
   17: [[G.ball, '#fff', [0, 3.1, .3], [.62, .85, .66]], [G.ball, '#2f2450', [0, 2.3, 0], [1.08, .72, .88]], [G.cone, '#e23636', [-.24, 3.75, .82], [.17, .36, .1], [0, 0, 1.57]], [G.cone, '#e23636', [.24, 3.75, .82], [.17, .36, .1], [0, 0, -1.57]], [G.box, '#c01e48', [0, 2.6, -.85], [2.5, 3, .12], [.14, 0, 0]]],
+  23: [[G.ball, '#7a5a3c', [0, 2.35, 0], [1.15, .8, .92]], [G.ball, '#c98f6a', [.2, 3.35, .32], [.95, .75, .68]], [G.box, '#5b432c', [-.35, 3.3, .3], [.4, 2, 1.5], [0, 0, .6]], [G.cyl, '#caa04a', [0, 2.55, .95], [.3, .1, .3], [1.57, 0, 0]]],
+  24: [[G.box, '#5a4c52', [0, 3.2, 0], [2.7, 1.6, 1.7], [0, 0, .05]], [G.box, '#463a40', [0, 2.2, 0], [1.8, .9, 1.3]], [G.dot, '*#ff7a1f', [0, 3.2, .86], [.42, .5, .1]], ...[[-.7, 3.6, .6], [.75, 2.9, -.5], [-.5, 2.6, .9], [.6, 3.75, -.7]].map(([x, y, r]) => [G.box, '*#ff8a2a', [x, y, .87], [.7, .09, .05], [0, 0, r]]), [G.box, '#6e5e64', [-1.25, 4, 0], [1, .8, 1.2], [0, 0, .3]], [G.box, '#6e5e64', [1.25, 4, 0], [1, .8, 1.2], [0, 0, -.3]]],
+  25: [[G.cyl, '#b8902f', [0, 1.62, 0], [1.8, .14, 1.8]], [G.box, '#ffcf3f', [0, 2.95, .6], [1.6, .22, .5]], ...ringOf(8, a => [G.dot, '#3fae8a', [Math.sin(a) * .8, 3.95, Math.cos(a) * .6], [.16, .14, .16]])],
+  29: [[G.ball, '#efe4c4', [0, 2.35, 0], [1.1, .76, .9]], ...[2.2, 2.55, 3.2, 3.55].map((y, i) => [G.cyl, i % 2 ? '#d2c49a' : '#c4b488', [0, y, .04], [1.12 - Math.abs(y - 2.9) * .12, .08, .92], [.05, 0, i % 2 ? .1 : -.1]]), [G.cyl, '#ffcf3f', [0, 3.88, .1], [1, .2, .85]], [G.cyl, '#2f7fb8', [0, 3.74, .12], [1.08, .12, .92]], [G.box, '#ffcf3f', [0, 1.9, .92], [.5, 1.2, .08]]],
   10: [[G.ball, '#4a2378', [0, 2.35, 0], [1.12, .8, .9]], [G.box, '#ffcf3f', [0, 2.75, .82], [1.3, .24, .16]], [G.ball, '#f4efe2', [0, 4.02, 0], [1.05, .32, .85]], [G.box, '#a5182c', [0, 2.5, -.85], [2.3, 3.2, .12], [.12, 0, 0]]]
 };
 const HAT = {
@@ -482,23 +630,92 @@ const HAT = {
   15: [[G.cyl, '#fff', [0, 1.12, 0], [.74, .36, .74]], [G.box, '#1c2a50', [0, .95, .6], [1, .08, .5]], [G.cyl, '#1c2a50', [0, .98, 0], [.7, .14, .7]], [G.dot, '#ffcf3f', [0, 1.16, .72], [.16, .16, .06]], [G.ball, '#fff', [0, .05, .4], [.46, .32, .3]]],
   16: [[G.box, '#bfeee8', [0, .26, .62], [.72, .42, .2]], [G.cyl, '#fff', [0, 1.02, 0], [.64, .3, .62]], [G.box, '#e23636', [0, 1.04, .62], [.3, .1, .06]], [G.box, '#e23636', [0, 1.04, .62], [.1, .28, .06]], [G.cyl, '#d5dde6', [.4, .95, .55], [.18, .06, .18], [1.57, 0, 0]]],
   17: [[G.cyl, '#1f1833', [0, 1, 0], [.95, .08, .95]], [G.cyl, '#1f1833', [0, 1.55, 0], [.58, 1.1, .58]], [G.cyl, '#e23636', [0, 1.14, 0], [.6, .18, .6]], [G.cone, '#2c2433', [-.24, .42, .7], [.08, .5, .08], [0, 0, 1.2]], [G.cone, '#2c2433', [.24, .42, .7], [.08, .5, .08], [0, 0, -1.2]]],
+  23: [[G.ball, '#fff6e0', [0, .68, .42], [.36, .34, .28]], [G.dot, '*#5fd04a', [0, .68, .68], [.17, .17, .06]], [G.dot, '#1b1a1f', [0, .68, .73], [.07, .13, .04]], [G.box, '#5b3a26', [0, 1.03, .52], [.8, .12, .16], [.2, 0, 0]], [G.cone, '#efe6cf', [0, 1.45, .1], [.2, .8, .2], [.25, 0, 0]], [G.cone, '#f3ecc8', [-.2, .42, .66], [.07, .3, .07]], [G.cone, '#f3ecc8', [.2, .42, .66], [.07, .3, .07]]],
+  24: [[G.box, '#5a4c52', [0, .6, 0], [1.2, 1, 1.05]], [G.box, '#463a40', [0, 1.1, .1], [1.35, .28, 1.2]], [G.box, '*#ffb02e', [-.27, .75, .54], [.3, .15, .06], [0, 0, -.25]], [G.box, '*#ffb02e', [.27, .75, .54], [.3, .15, .06], [0, 0, .25]], [G.box, '*#ff6a1f', [0, .32, .54], [.6, .12, .06]], [G.cone, '#6e5e64', [-.4, 1.45, 0], [.22, .6, .22], [0, 0, .3]], [G.cone, '#6e5e64', [.4, 1.5, 0], [.22, .7, .22], [0, 0, -.3]]],
+  25: [[G.ball, '#3f8a5a', [0, .85, -.12], [.66, .5, .6]], ...ringOf(11, (a, i) => { const x = Math.sin(a), z = Math.cos(a) * .7, y = 1.15 + i % 3 * .22; return [[G.cyl, i % 2 ? '#4fae6a' : '#3f8a5a', [x * .62, y, z * .6 - .1], [.09, .75, .09], [z * .7, 0, -x * .9]], [G.dot, '#6fd07a', [x * .95, y + .32, z * .85 - .1], [.16, .13, .2]], [G.dot, '*#ff4a3a', [x * .98, y + .36, z * .85 + .06], [.05, .05, .05]]]; }).flat(), [G.box, '#ffcf3f', [0, 1.02, .5], [.8, .14, .1]], [G.dot, '*#8dff6a', [-.23, .68, .56], [.12, .1, .06]], [G.dot, '*#8dff6a', [.23, .68, .56], [.12, .1, .06]]],
+  29: [[G.ball, '#2f7fb8', [0, .75, -.18], [.86, .74, .62]], ...[-1, 1].flatMap(s => [[G.box, '#ffcf3f', [s * .72, .1, .1], [.34, 1.1, .3], [0, 0, s * .12]], [G.box, '#2f7fb8', [s * .72, .3, .14], [.36, .16, .32], [0, 0, s * .12]], [G.box, '#2f7fb8', [s * .74, -.1, .14], [.36, .16, .32], [0, 0, s * .12]]]), [G.cyl, '#ffcf3f', [0, 1.08, .02], [.7, .16, .6]], [G.cone, '#ffcf3f', [0, 1.45, .5], [.13, .6, .13]], [G.box, '#2f7fb8', [0, -.22, .6], [.18, .6, .16]]],
   10: [[G.cyl, '#ffcf3f', [0, 1.15, 0], [.56, .3, .56]], ...ringOf(7, a => [G.cone, '#ffcf3f', [Math.sin(a) * .5, 1.45, Math.cos(a) * .5], [.13, .42, .13]]), [G.dot, '#e23636', [0, 1.15, .56], [.1, .1, .06]]]
 };
+/* ---------- Звери: тело, головы, лапы и то, что качается само (хвост, крылья, щупальца) ---------- */
+G.wing = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(.36, .6); s.lineTo(1, .46); s.quadraticCurveTo(.84, .26, .84, -.06); s.quadraticCurveTo(.66, .1, .56, -.26); s.quadraticCurveTo(.4, -.02, .16, -.36); s.closePath(); return new THREE.ExtrudeGeometry(s, {depth: .03, bevelEnabled: false, curveSegments: 6}); })();
+const eyes = (x, y, z, r = .14, c = '*#ffd21f') => [-1, 1].flatMap(s => [[G.dot, c, [s * x, y, z], [r, r, r * .7]], [G.dot, '#14101c', [s * x, y, z + r * .5], [r * .35, r * .8, r * .32]]]);
+const fangs = (n, w, y, z, len, up) => Array.from({length: n}, (_, i) => { const q = n > 1 ? i / (n - 1) * 2 - 1 : 0; return [G.cone, '#f6efd2', [q * w, y, z - q * q * .3], [.075, len, .075], [up ? 0 : 3.14, 0, 0]]; });
+const chain = (n, f) => Array.from({length: n}, (_, i) => f(i / (n - 1), i)).flat();
+const claws = (c, r, y, z) => [[G.ball, c, [0, y, z], [r, r * .6, r * 1.35]], ...[-.5, 0, .5].map(q => [G.cone, '#efe6cf', [q * r * 1.2, y - .06, z + r * 1.35], [.1, .4, .1], [1.57, 0, 0]])];
+const wing = (s, c, bone, w, h) => [[G.wing, c, [0, 0, 0], [w, h, 1], [0, s > 0 ? 0 : Math.PI, 0]], [G.cyl, bone, [s * w * .18, h * .3, 0], [.1, Math.hypot(w * .36, h * .6), .1], [0, 0, -s * Math.atan2(w * .36, h * .6)]], [G.cyl, bone, [s * w * .68, h * .53, 0], [.08, w * .66, .08], [0, 0, 1.57 + s * .1]], [G.cone, '#efe6cf', [s * w * .36, h * .66, 0], [.09, .4, .09]]];
+const tail = (c, dark, n, len, r, tip = []) => chain(n, (q, i) => [[G.ball, c, [0, -q * .9 + q * q * .7, -q * len], [r * (1 - q * .82), r * (1 - q * .82), len / n * .95]], ...(i % 2 ? [] : [[G.cone, dark, [0, -q * .9 + q * q * .7 + r * (1 - q * .8), -q * len], [.13, .45 * (1 - q * .5), .13]]])]).concat(tip);
+const dragonHead = c => [[G.ball, c.skin, [0, .2, 0], [.56, .5, .62]], [G.ball, c.skin, [0, .12, .78], [.4, .3, .62]], [G.ball, c.belly, [0, -.24, .6], [.34, .15, .64]], [G.box, c.dark, [-.34, .56, .34], [.34, .12, .42], [0, 0, -.45]], [G.box, c.dark, [.34, .56, .34], [.34, .12, .42], [0, 0, .45]],
+  ...[-1, 1].flatMap(s => [[G.cone, c.stripe, [s * .36, .8, -.45], [.13, 1.05, .13], [-.9, 0, -s * .3]], [G.cone, c.stripe, [s * .56, .3, -.3], [.1, .6, .1], [-.6, 0, -s * 1.2]], [G.dot, '*#ff8a2a', [s * .17, .3, 1.3], [.07, .06, .06]]]), ...fangs(5, .3, -.04, 1.28, .26), ...eyes(.36, .42, .42, .14)];
+const BEAST = {
+  rex: c => ({still: [[G.ball, c.skin, [0, 2.9, -.5], [1.12, 1.25, 1.7]], [G.ball, c.belly, [0, 2.7, .25], [.86, 1.05, 1.15]], [G.ball, c.skin, [0, 3.85, .6], [.72, .95, .8], [.4, 0, 0]],
+      ...[0, 1, 2, 3, 4].map(i => [G.cone, c.stripe, [0, 4.5 - i * .22, .2 - i * .55], [.15, .55, .15], [-.4, 0, 0]]), ...[-1, 1].flatMap(s => [0, 1, 2].map(i => [G.box, c.stripe, [s * 1.02, 3.3 - i * .1, -.1 - i * .55], [.16, .9, .16], [0, 0, s * .3]])),
+      ...(c.metal ? [-1, 1].flatMap(s => [[G.box, '#3b4048', [s * 1.35, 4, -.6], [.7, .6, 1.3]], ...[-.16, .16].flatMap(x => [3.86, 4.14].map(y => [G.cone, '*#ff5a2a', [s * 1.35 + x, y, .15], [.11, .3, .11], [1.57, 0, 0]]))]) : [])],
+    head: [[0, 4.5, 1.1], [[G.ball, c.skin, [0, .35, .15], [.72, .62, .85]], [G.ball, c.skin, [0, .25, 1.05], [.54, .4, .85]], [G.ball, c.belly, [0, -.28, .8], [.46, .17, .95], [.12, 0, 0]], [G.ball, '#7a2f3a', [0, -.08, .9], [.4, .12, .8]], ...fangs(7, .42, -.06, 1.72, .34), ...fangs(5, .34, -.06, 1.55, .24, 1), ...eyes(.46, .66, .6, .16, c.metal ? '*#ff3a2a' : '*#ffd21f'),
+      [G.box, c.dark, [-.46, .86, .5], [.4, .14, .5], [0, 0, -.35]], [G.box, c.dark, [.46, .86, .5], [.4, .14, .5], [0, 0, .35]], [G.dot, '#1b1a1f', [-.17, .5, 1.8], [.07, .05, .05]], [G.dot, '#1b1a1f', [.17, .5, 1.8], [.07, .05, .05]]]],
+    legs: [-1, 1].map(s => [[s * .85, 2.3, -.4], [[G.ball, c.skin, [0, -.3, .05], [.55, .95, .75]], [G.cyl, c.dark, [0, -1.35, -.05], [.27, 1.2, .27], [.2, 0, 0]], ...claws(c.dark, .42, -2.05, .2)]]),
+    arms: [-1, 1].map(s => [[s * .8, 3.2, 1], [[G.cyl, c.skin, [0, -.3, .15], [.15, .7, .15], [-.5, 0, 0]], [G.cone, '#efe6cf', [-.08, -.7, .4], [.07, .3, .07], [2.4, 0, 0]], [G.cone, '#efe6cf', [.08, -.7, .4], [.07, .3, .07], [2.4, 0, 0]]]]),
+    wag: [[[0, 3, -1.9], tail(c.skin, c.stripe, 6, 3.4, .75), 'y', .3, 2.4]]}),
+  tric: c => ({still: [[G.ball, c.skin, [0, 2.5, -1], [1.55, 1.35, 2.1]], [G.ball, c.belly, [0, 2.05, -.9], [1.3, 1.05, 1.9]], ...[0, 1, 2, 3].map(i => [G.dot, c.dark, [0, 3.72 - i * .1, -.2 - i * .6], [.5, .22, .34]])],
+    head: [[0, 2.9, 1.1], [[G.cyl, c.stripe, [0, .85, -.25], [1.65, .2, 1.5], [1.2, 0, 0]], [G.cyl, c.skin, [0, .82, -.14], [1.35, .2, 1.22], [1.2, 0, 0]], ...ringOf(12, (a, i) => i > 3 && i < 9 ? null : [G.cone, '#efe6cf', [Math.sin(a) * 1.65, .85 + Math.cos(a) * 1.4, -.3 - Math.cos(a) * .5], [.15, .45, .15], [-.35, 0, -a]]).filter(Boolean),
+      [G.ball, c.skin, [0, .15, .5], [.78, .7, 1]], [G.ball, c.dark, [0, -.18, 1.35], [.4, .42, .42]], [G.cone, '#d8cba4', [0, -.35, 1.72], [.22, .5, .2], [2.6, 0, 0]], [G.cone, '#f3ecc8', [0, .62, 1.4], [.17, .75, .17], [.6, 0, 0]], ...[-1, 1].map(s => [G.cone, '#f3ecc8', [s * .45, 1.15, 1.25], [.2, 2.1, .2], [1, 0, -s * .12]]), ...eyes(.6, .38, .98, .15)]],
+    legs: [[-1, .1], [1, .1], [1, -2], [-1, -2]].map(([x, z]) => [[x, 1.9, z], [[G.cyl, c.skin, [0, -.75, 0], [.46, 1.6, .46]], ...claws(c.dark, .48, -1.65, .1)]]), wag: [[[0, 2.6, -2.8], tail(c.skin, c.dark, 5, 2, .7), 'y', .3, 2]]}),
+  ptero: c => ({still: [[G.ball, c.skin, [0, 3.3, -.3], [.78, .8, 1.35]], [G.ball, c.belly, [0, 3.15, .1], [.62, .66, 1]], [G.ball, c.skin, [0, 4, .7], [.36, .75, .4], [.5, 0, 0]], [G.cone, c.dark, [0, 3.1, -2], [.35, 1.4, .2], [-1.57, 0, 0]]],
+    head: [[0, 4.6, 1], [[G.ball, c.skin, [0, .15, 0], [.42, .4, .55]], [G.cone, '#e8c07a', [0, .1, 1.3], [.24, 2, .2], [1.57, 0, 0]], [G.cone, '#d2a05a', [0, -.12, 1.1], [.18, 1.5, .1], [1.7, 0, 0]], [G.cone, c.stripe, [0, .62, -.7], [.18, 1.6, .3], [-1, 0, 0]], ...eyes(.33, .3, .35, .13)]],
+    legs: [-1, 1].map(s => [[s * .4, 2.6, -.7], [[G.cyl, c.dark, [0, -.5, 0], [.12, 1, .12]], ...claws(c.dark, .24, -1.05, .1)]]),
+    wag: [-1, 1].map(s => [[s * .55, 3.5, -.2], wing(s, c.skin, c.dark, 4, 2.6), 'z', s * .4, 5, 0, s * .1])}),
+  worm: c => ({still: [[G.ball, '#b08050', [0, .1, 0], [2.1, .5, 2]], ...chain(3, (q, i) => [[G.ball, i % 2 ? c.dark : c.skin, [0, .7 + i * .9, -.25], [1.35 - i * .06, .72, 1.3 - i * .06]]])],
+    head: [[0, 3.2, -.2], [...chain(3, (q, i) => [[G.ball, i % 2 ? c.dark : c.skin, [0, i * .75, i * .28], [1.18, .68, 1.12]]]), [G.ball, c.belly, [0, 1.8, 1.05], [1.16, 1.1, .6]], [G.ball, '#5a1420', [0, 1.8, 1.42], [.9, .86, .3]], [G.dot, '#1b0a12', [0, 1.8, 1.6], [.5, .5, .16]], ...ringOf(12, a => [G.cone, '#f6efd2', [Math.sin(a) * .78, 1.8 + Math.cos(a) * .74, 1.68], [.11, .52, .11], [Math.cos(a) * -1.9 + .0, 0, Math.PI - a]]),
+      ...ringOf(6, a => [G.cone, c.stripe, [Math.sin(a) * 1.25, 1.8 + Math.cos(a) * 1.2, .8], [.2, .7, .2], [0, 0, -a]]), ...eyes(.7, 2.75, 1.1, .16, '*#ff5a2a')]],
+    legs: [], wag: []}),
+  spider: c => ({still: [[G.ball, c.skin, [0, 2.9, -1.9], [1.6, 1.45, 1.8]], [G.ball, c.belly, [0, 2.3, -.1], [.95, .75, 1.05]], [G.cone, c.stripe, [0, 4.2, -1.5], [.42, .8, .16], [.3, 0, 0]], [G.cone, c.stripe, [0, 3.95, -1.05], [.42, .8, .16], [3.7, 0, 0]], ...[-1, 1].flatMap(s => [[G.dot, c.stripe, [s * .85, 3.6, -1.1], [.22, .3, .2]], [G.dot, c.stripe, [s * 1.2, 2.8, -.9], [.18, .26, .16]]])],
+    head: [[0, 2.4, .8], [[G.ball, c.skin, [0, .1, .1], [.72, .6, .6]], ...eyes(.24, .3, .6, .19, '*#ff3a4a'), ...eyes(.52, .42, .42, .12, '*#ff3a4a'), ...eyes(.2, .62, .42, .1, '*#ff3a4a'), [G.cone, '#efe6cf', [-.22, -.42, .62], [.12, .65, .12], [3.0, 0, 0]], [G.cone, '#efe6cf', [.22, -.42, .62], [.12, .65, .12], [3.0, 0, 0]], [G.cone, '#ff6fa8', [-.24, .85, .2], [.18, .4, .12], [0, 0, 1.57]], [G.cone, '#ff6fa8', [.24, .85, .2], [.18, .4, .12], [0, 0, -1.57]]]],
+    legs: [0, 1, 2, 3].flatMap(i => (i % 2 ? [1, -1] : [-1, 1]).map(s => { const a = .75 - i * .5, x = Math.cos(a) * s, z = Math.sin(a), at = r => [x * r, z * r]; return [[x * .8, 2.4, z * .8 - .1], [[G.cyl, c.skin, [at(.7)[0], .65, at(.7)[1]], [.16, 1.9, .16], [z * .82, 0, -x * .82]], [G.dot, c.stripe, [at(1.45)[0], 1.3, at(1.45)[1]], [.22, .22, .22]], [G.cone, c.dark, [at(1.95)[0], -.5, at(1.95)[1]], [.16, 3.8, .16], [Math.PI - z * .28, 0, x * .28]]]]; })), wag: []}),
+  hydra: c => ({still: [[G.ball, c.skin, [0, 1.7, -.8], [1.6, 1.3, 1.9]], [G.ball, c.belly, [0, 1.6, .1], [1.2, 1.05, 1.15]], ...[0, 1, 2, 3].map(i => [G.cone, c.stripe, [0, 3 - i * .15, -.6 - i * .5], [.2, .7, .2], [-.4, 0, 0]])], heads: [-1, 0, 1].map(k => [[k * .7, 2.3, .2], [...chain(6, q => [[G.ball, c.skin, [k * q * 1.1, q * 2.3, Math.sin(q * 3.1) * .55], [.46 - q * .12, .46, .46 - q * .12]], [G.dot, c.belly, [k * q * 1.1, q * 2.3, Math.sin(q * 3.1) * .55 + .24], [.3 - q * .08, .3, .24]]]),
+      ...dragonHead(c).map(([g, col, p, s, r]) => [g, col, [p[0] * .85 + k * 1.15, p[1] * .85 + 2.55, p[2] * .85 + .3], s.map(v => v * .85), r])]]),
+    legs: [[-1.1, .3], [1.1, .3], [1.1, -1.7], [-1.1, -1.7]].map(([x, z]) => [[x, 1.3, z], [[G.cyl, c.skin, [0, -.45, 0], [.42, 1.1, .42]], ...claws(c.dark, .42, -1.1, .1)]]), wag: [[[0, 1.7, -2.4], tail(c.skin, c.stripe, 6, 3, .8), 'y', .35, 2]]}),
+  kraken: c => ({still: [[G.ball, c.dark, [0, 1.5, 0], [1.5, .9, 1.35]]],
+    head: [[0, 2, 0], [[G.ball, c.skin, [0, 1.8, -.35], [1.55, 1.95, 1.5]], [G.ball, c.skin, [0, .5, .25], [1.25, .9, 1.05]], ...[[-.8, 2.9], [.7, 3.2], [1, 2.2], [-1.05, 2.1], [0, 3.55]].map(([x, y]) => [G.dot, c.stripe, [x, y, .75 - (y - 2) * .35], [.22, .22, .16]]), ...[-1, 1].flatMap(s => [[G.ball, '#fff6e0', [s * .62, .95, 1.05], [.42, .42, .3]], [G.dot, '*#ffb02e', [s * .62, .95, 1.3], [.26, .28, .1]], [G.box, '#14101c', [s * .62, .95, 1.4], [.3, .1, .05]], [G.box, c.dark, [s * .62, 1.42, 1.1], [.8, .16, .4], [0, 0, s * .35]]]), [G.cone, '#4a3a2c', [0, .15, 1.25], [.28, .6, .28], [2.2, 0, 0]]]],
+    legs: [], wag: ringOf(8, (a, i) => { const x = Math.sin(a), z = Math.cos(a); return [[x * .9, 1.3, z * .8], chain(8, (q, k) => { const r = q * 2.5, y = -1 * Math.min(1, q * 2.2) + Math.max(0, q - .55) ** 1.5 * 5; return [[G.ball, k % 2 ? c.skin : c.dark, [x * r, y, z * r], [.42 - q * .27, .4 - q * .22, .42 - q * .27]], [G.dot, c.belly, [x * r * 1.02, y + .1, z * r + .24], [.16 - q * .09, .16 - q * .09, .1]]]; }), 'y', .22, 3, i * 1.3]; })}),
+  dog: c => ({still: [[G.ball, c.skin, [0, 2.5, -1.1], [1.1, 1.1, 1.9]], [G.ball, c.skin, [0, 2.8, .2], [1.4, 1.25, 1.1]], [G.ball, c.belly, [0, 2.3, .55], [.95, .85, .8]], ...[-1, 1].flatMap(s => [0, 1, 2].map(i => [G.box, '*' + c.stripe, [s * 1.12, 2.9 - i * .1, -.2 - i * .65], [.1, .8, .08], [.3, 0, s * .5]])), ...[0, 1, 2, 3].map(i => [G.cone, '*#ff8a2a', [0, 3.85 - i * .14, -.1 - i * .55], [.2, .75, .2], [-.5, 0, 0]])],
+    heads: [-1, 0, 1].map(k => [[k * 1.05, 3.4 + (k ? 0 : .5), .7], [[G.cyl, c.skin, [0, -.1, -.15], [.42, 1.1, .42], [.6, 0, 0]], [G.ball, c.skin, [0, .5, .2], [.56, .52, .6]], [G.ball, c.dark, [0, .36, .85], [.32, .26, .55]], [G.ball, c.belly, [0, .1, .72], [.28, .12, .5]], [G.dot, '#14101c', [0, .52, 1.35], [.13, .1, .1]], ...fangs(4, .24, .22, 1.22, .24), ...eyes(.26, .68, .62, .13, '*#ff4a1f'), ...[-1, 1].map(s => [G.cone, c.dark, [s * .38, 1.15, 0], [.18, .65, .12], [0, 0, -s * .25]]), [G.cyl, '#8c97a4', [0, -.15, 0], [.5, .16, .5], [.6, 0, 0]]]]),
+    legs: [[-.85, .5], [.85, .5], [.8, -2.2], [-.8, -2.2]].map(([x, z]) => [[x, 2, z], [[G.cyl, c.skin, [0, -.75, 0], [.33, 1.7, .33]], ...claws(c.dark, .38, -1.75, .12)]]), wag: [[[0, 2.9, -2.8], tail(c.skin, '*#ff8a2a', 5, 1.8, .3), 'y', .5, 5]]}),
+  phoenix: c => ({still: [[G.ball, c.skin, [0, 3.1, -.2], [.95, 1.15, 1.2]], [G.ball, c.belly, [0, 3, .35], [.72, .9, .8]], [G.ball, c.skin, [0, 4.1, .4], [.45, .8, .45]]],
+    head: [[0, 4.8, .6], [[G.ball, c.skin, [0, .2, 0], [.5, .46, .5]], [G.cone, '#ffcf3f', [0, .1, .72], [.18, .7, .16], [1.75, 0, 0]], ...[-2, -1, 0, 1, 2].map(i => [G.cone, '*' + (i % 2 ? '#ffb02e' : '#ff5a1f'), [i * .14, .95 - Math.abs(i) * .08, -.2], [.1, .95, .1], [-.3, 0, -i * .28]]), ...eyes(.28, .3, .38, .13, '*#fff0a0')]],
+    legs: [-1, 1].map(s => [[s * .4, 2.2, 0], [[G.cyl, '#ffb02e', [0, -.4, 0], [.1, .9, .1]], ...claws('#ffb02e', .24, -.95, .1)]]),
+    wag: [...[-1, 1].flatMap(s => [[[s * .6, 3.6, -.3], wing(s, '*#ff6a1a', c.belly, 3.9, 3), 'z', s * .38, 4.4, 0, s * .15], [[s * .6, 3.4, -.1], wing(s, '*#ffb93a', c.belly, 2.5, 2), 'z', s * .38, 4.4, -.3, s * .12]]), ...[-1, 0, 1].map(k => [[k * .3, 2.7, -1], chain(5, q => [[G.dot, q > .9 ? '*#ffe88a' : q > .4 ? '*#ff9a2a' : '*#ff5a1a', [k * q * 1.2, -q * .9, -q * 2.4], [.28 - q * .06, .1, .5]]]), 'x', .2, 3, k])]}),
+  dragon: c => ({still: [[G.ball, c.skin, [0, 2.6, -.7], [1.3, 1.35, 1.8]], [G.ball, c.belly, [0, 2.45, .05], [1.02, 1.12, 1.25]], ...[1.8, 2.2, 2.6, 3].map(y => [G.box, c.stripe, [0, y, 1.26 - Math.abs(y - 2.4) * .28], [1.1 - Math.abs(y - 2.4) * .4, .06, .08]]), ...[0, 1, 2, 3].map(i => [G.cone, c.stripe, [0, 4 - i * .2, -.4 - i * .55], [.2, .7, .2], [-.4, 0, 0]])],
+    heads: (c.heads === 3 ? [-1, 0, 1] : [0]).map(k => [[k * .55, 3.3, .35], [...chain(6, q => [[G.ball, c.skin, [k * q * 1.25, q * (k ? 1.35 : 1.75), q * .75], [.55 - q * .14, .46, .55 - q * .14]], [G.dot, c.belly, [k * q * 1.25, q * (k ? 1.35 : 1.75) - .06, q * .75 + .26], [.34 - q * .08, .3, .28]], [G.cone, c.stripe, [k * q * 1.25, q * (k ? 1.35 : 1.75) + .3, q * .75 - .42], [.1, .4, .1], [-.8, 0, 0]]]),
+      ...dragonHead(c).map(([g, col, p, s, r]) => [g, col, [p[0] + k * 1.3, p[1] + (k ? 1.45 : 1.85), p[2] + .85], s, r]), ...(c.heads === 3 && !k ? [[G.cyl, '#ffcf3f', [0, 2.62, .75], [.4, .2, .4]], ...ringOf(6, a => [G.cone, '#ffcf3f', [Math.sin(a) * .36, 2.86, .75 + Math.cos(a) * .36], [.1, .32, .1]])] : [])]]),
+    legs: [[-1, .4], [1, .4], [1.05, -1.6], [-1.05, -1.6]].map(([x, z]) => [[x, 1.9, z], [[G.ball, c.skin, [0, -.2, 0], [.48, .75, .55]], [G.cyl, c.dark, [0, -1, 0], [.3, 1.2, .3]], ...claws(c.dark, .42, -1.65, .1)]]),
+    wag: [[[0, 2.6, -2.2], tail(c.skin, c.stripe, 7, 3.6, .8, [[G.cone, c.stripe, [0, -.25, -3.9], [.4, .8, .12], [-1.57, 0, 0]]]), 'y', .32, 2.2], ...[-1, 1].map(s => [[s * .85, 3.6, -.9], wing(s, c.dark, c.skin, 3.6, 3), 'z', s * .3, 3.2, 0, s * .2])]})
+};
+function beast(kind) {
+  const g = new THREE.Group(), d = BEAST[BOSS[kind].beast](BOSS[kind]), put = ([at, parts]) => { const m = smooth(parts); m.position.set(...at); g.add(m); return m; };
+  g.add(smooth(d.still));
+  const heads = (d.heads || [d.head]).map(put), legs = d.legs.map(put), arms = (d.arms || []).map(put), wag = d.wag.map(w => ({m: put(w), ax: w[2], amp: w[3], sp: w[4], ph: w[5] || 0, base: w[6] || 0}));
+  const bubble = new THREE.Mesh(G.ball, new THREE.MeshBasicMaterial({color: lin('#59c8ff'), transparent: true, opacity: .34, depthWrite: false}));
+  bubble.position.y = 3; bubble.scale.set(2.8, 3.6, 3.2); g.add(bubble); g.visible = false; scene.add(g);
+  return {g, head: heads[0], heads, arms, legs, wag, bubble};
+}
 function giant(kind) {
-  const g = new THREE.Group(), {skin, dark, cloth, shoe, leg: trousers = skin, arm = skin} = BOSS[kind], legs = [], arms = [], skirted = [0, 9, 12].includes(kind);
+  if (BOSS[kind].beast) return beast(kind);
+  const g = new THREE.Group(), {skin, dark, cloth, shoe, leg: trousers = skin, arm = skin} = BOSS[kind], legs = [], arms = [], skirted = [0, 9, 12, 25].includes(kind), oneEyed = BOSS[kind].eye === 0;
   if (skirted) {
     const skirt = new THREE.Mesh(new THREE.CylinderGeometry(.95, 1.75, 1.45, 36, 1), kind ? mat(cloth) : mat('#ffffff', {map: dots}));
     skirt.position.y = 2.3; skirt.castShadow = true; g.add(skirt);
   }
   g.add(smooth([[G.ball, kind === 2 ? cloth : skin, [0, 3.5, 0], [1.02, .95, .78]], [G.ball, cloth, [0, 3.05, .04], [1.12, .95, .88]], ...BODY[kind]]));
   const head = smooth([[G.ball, skin, [0, .55, 0], [.62, .68, .6]], ...(kind === 8 ? [] : [[G.ball, skin, [-.62, .5, -.02], [.12, .2, .14]], [G.ball, skin, [.62, .5, -.02], [.12, .2, .14]]]), [G.ball, dark, [0, .3, .32], [.46, .3, .34]], [G.ball, dark, [0, .52, .6], [.13, .13, .13]],
-    [G.dot, '#fff6c8', [-.23, .68, .5], [.14, .12, .1]], [G.dot, '*#ffd21f', [.23, .68, .5], [.16, .15, .1]], [G.dot, '#1b1a1f', [-.21, .67, .59], [.05, .05, .04]], [G.dot, '#1b1a1f', [.21, .67, .6], [.05, .05, .04]],
-    [G.box, '#33301f', [-.23, .86, .53], [.3, .07, .1], [0, 0, -.35]], [G.box, '#33301f', [.23, .86, .53], [.3, .07, .1], [0, 0, .35]], [G.box, '#3f1518', [0, .27, .62], [.48, .17, .1]],
+    ...(oneEyed ? [] : [[G.dot, '#fff6c8', [-.23, .68, .5], [.14, .12, .1]], [G.dot, '*#ffd21f', [.23, .68, .5], [.16, .15, .1]], [G.dot, '#1b1a1f', [-.21, .67, .59], [.05, .05, .04]], [G.dot, '#1b1a1f', [.21, .67, .6], [.05, .05, .04]],
+    [G.box, '#33301f', [-.23, .86, .53], [.3, .07, .1], [0, 0, -.35]], [G.box, '#33301f', [.23, .86, .53], [.3, .07, .1], [0, 0, .35]]]), [G.box, '#3f1518', [0, .27, .62], [.48, .17, .1]],
     [G.box, '#f3ecc8', [-.13, .32, .67], [.1, .1, .05]], [G.box, '#f3ecc8', [.12, .22, .67], [.1, .09, .05]], ...HAT[kind]]);
   head.position.y = 4.05; g.add(head);
   for (const s of [-1, 1]) {
     const a = smooth([[G.ball, kind ? cloth : skin, [0, -.1, 0], [.42, .45, .42]], ...(kind === 15 ? [] : [-.16, 0, .16].map(q => [G.ball, dark, [s * .2 + q, -2.32, .66], [.1, .16, .12], [-.5, 0, 0]])), [G.cyl, [7, 10, 13, 15, 16, 17].includes(kind) ? cloth : arm, [s * .12, -.75, .05], [.3, 1.2, .3], [0, 0, s * .16]], [G.cyl, arm, [s * .2, -1.6, .25], [.26, 1, .26], [-.45, 0, 0]], [G.ball, dark, [s * .2, -2.1, .5], [.34, .32, .34]],
       ...(kind === 4 && s > 0 ? [[G.cyl, '#6b4a2c', [.2, -2.1, .95], [.08, .7, .08], [1.57, 0, 0]], [G.box, '#d5dde6', [.2, -2, 1.7], [.08, .75, 1]]] : []),
+      ...(kind === 23 && s > 0 ? [[G.taper, '#7a5432', [.2, -1.9, 1.7], [.42, 2.6, .42], [-1.3, 0, 0]], ...ringOf(5, a => [G.cone, '#d5dde6', [.2 + Math.sin(a) * .42, -1.7 + Math.cos(a) * .42, 2.4], [.09, .4, .09], [Math.cos(a) > 0 ? 0 : 3.14, 0, -Math.sin(a) * 1.4]])] : []),
+      ...(kind === 24 ? [[G.box, '#6e5e64', [s * .2, -2.1, .55], [1, .9, 1]], [G.box, '*#ff7a1f', [s * .2, -2, 1.06], [.6, .1, .05]]] : []),
+      ...(kind === 29 && s > 0 ? [[G.cyl, '#ffcf3f', [.2, -1.2, .85], [.08, 3.4, .08]], [G.ring, '#ffcf3f', [.2, .75, .85], [.34, .34, .8]], [G.dot, '*#3fe0f0', [.2, .75, .85], [.16, .16, .16]]] : []),
       ...(kind === 13 && s > 0 ? [[G.cyl, '#8a6a40', [.2, -1.6, .8], [.07, 3.2, .07]], [G.box, '#9aa5b2', [.2, .3, .8], [.7, .9, .08]]] : []),
       ...(kind === 15 ? [[G.ball, '#ee5f40', [s * .2, -2.2, .8], [.55, .42, .5]], [G.cone, '#ee5f40', [s * .2 - .28, -2.15, 1.4], [.22, .8, .2], [1.57, 0, .25]], [G.cone, '#ee5f40', [s * .2 + .28, -2.15, 1.4], [.22, .8, .2], [1.57, 0, -.25]]] : []),
       ...(kind === 16 && s > 0 ? [[G.cyl, '#6cf06a', [.2, -2.1, 1.1], [.2, .9, .2], [1.57, 0, 0]], [G.cyl, '#fff', [.2, -2.1, .55], [.24, .14, .24], [1.57, 0, 0]], [G.cyl, '#d5dde6', [.2, -2.1, 1.85], [.03, .7, .03], [1.57, 0, 0]]] : []),
@@ -533,9 +750,9 @@ const stripTex = canvasTex(128, 128, (g, w, h) => {
 });
 stripTex.wrapT = THREE.RepeatWrapping; stripTex.repeat.y = 22;
 const POOL = {
-  ball: pool(26, () => { const m = new THREE.Mesh(G.ball, mat('#ffffff')); m.castShadow = true; return m; }),
-  ring: pool(34, () => flat(new THREE.CircleGeometry(1, 40), '#ff2a2a', {map: ringTex})),
-  strip: pool(8, () => flat(new THREE.PlaneGeometry(1, 66), '#ff2a2a', {map: stripTex})),
+  ball: pool(36, () => { const m = new THREE.Mesh(G.ball, mat('#ffffff')); m.castShadow = true; return m; }),
+  ring: pool(46, () => flat(new THREE.CircleGeometry(1, 40), '#ff2a2a', {map: ringTex})),
+  strip: pool(14, () => flat(new THREE.PlaneGeometry(1, 66), '#ff2a2a', {map: stripTex})),
   dart: pool(10, () => solid([[G.cone, '#f6f2d8', [0, 1, 0], [.2, 1.7, .2], [1.57, 0, 0]], [G.cyl, '#5aa04c', [0, 1, -.8], [.24, .3, .24], [1.57, 0, 0]]])),
   car: pool(3, () => { const m = solid(carParts('#e23636', '#b51f2a', '#ff7a6a')); m.rotation.y = Math.PI; const g = new THREE.Group(); g.add(m); g.scale.setScalar(1.15); return g; }),
   bomb: pool(14, () => { const m = solid([[G.ball, '#2f3a2c', [0, 0, 0], [.42, .75, .42]], [G.box, '#e23636', [0, .75, 0], [.7, .4, .08]], [G.box, '#e23636', [0, .75, 0], [.08, .4, .7]]]); return m; }),
@@ -566,7 +783,19 @@ function write(l, text, fill, size) {
   g.lineWidth = size * .16; g.strokeStyle = 'rgba(20,24,50,.9)'; g.strokeText(text, w / 2, h / 2 + 4); g.fillStyle = '#fff'; g.fillText(text, w / 2, h / 2 + 4);
   l.t.needsUpdate = true;
 }
-const spare = {gate: [], crate: [], block: []};
+const spare = {gate: [], crate: [], block: [], cage: []};
+/* баррикада: за ней заперт отряд, расстреляй её — и бойцы твои */
+function makeCage() {
+  const g = new THREE.Group(), l = label(256, 128);
+  g.add(solid([[G.box, '#8a6236', [0, .42, .5], [3.1, .3, .22], [0, 0, .05]], [G.box, '#a87a45', [0, .86, .52], [3.1, .3, .22], [0, 0, -.06]], [G.box, '#8a6236', [0, 1.3, .5], [3.1, .3, .22], [0, 0, .04]],
+    ...[-1.45, 1.45].flatMap(x => [[G.box, '#5b616e', [x, 1.25, .45], [.2, 2.5, .24]], [G.box, '#5b616e', [x, 1.25, -1.5], [.16, 2.5, .16]], [G.box, '#ffb81f', [x, 2.55, .45], [.3, .16, .34]]]), [G.box, '#5b616e', [0, 2.45, .45], [3, .12, .14]],
+    ...[-1, -.5, 0, .5, 1].map(x => [G.cyl, '#8c97a4', [x, 1.9, .45], [.045, 1.1, .045]]), ...[-1.05, -.35, .35, 1.05].map((x, i) => [G.dot, i % 2 ? '#b59a68' : '#a08657', [x, .16, .95], [.42, .2, .28]])]));
+  for (const x of [-.85, 0, .85]) { const m = new THREE.Mesh(manBody, paint); m.position.set(x, 0, -.5); m.castShadow = true; g.add(m); for (const s of [-1, 1]) { const q = new THREE.Mesh(menLegs.geometry, paint); q.position.set(x + s * .135, .82, -.5); g.add(q); } }
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.2), glow('#ffffff', {map: l.t, transparent: true})); p.position.set(0, .9, .95); g.add(p);
+  const beam = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.4), glow('#35d06a', {...LIGHT, opacity: .45})); beam.position.set(0, 2.2, -1.6); beam.rotation.x = -.5; g.add(beam);
+  const plus = label(128, 128), sp = new THREE.Sprite(new THREE.SpriteMaterial({map: plus.t, toneMapped: false})); sp.position.y = 3.5; sp.scale.setScalar(1.9); g.add(sp);
+  return {g, l, plus};
+}
 /* бетонный блок Прораба или подарок Мороза */
 function makeBlock() {
   const g = new THREE.Group(), l = label(256, 128);
@@ -595,20 +824,21 @@ function makeCrate() {
 }
 
 /* ---------- Сохранение: жетоны только этой игры ---------- */
-const KEY = 'zombies-save', zero = {v: 3, tok: 0, max: 1, won: 0, up: [0, 0, 0]};
+const KEY = 'zombies-save', zero = {v: 4, tok: 0, max: 1, won: 0, up: [0, 0, 0]};
 let mem = null;
 function load() {
   let d = mem; try { d = JSON.parse(localStorage.getItem(KEY)) || d; } catch {}
   const n = (v, a, b) => clamp(Math.floor(+v) || 0, a, b);
   d = d || zero;
-  /* v: 3 — уровней стало двадцать; кто прошёл прежние двенадцать, начинает с тринадцатого */
-  return {v: 3, tok: n(d.tok, 0, 1e9), max: Math.max(d.v === 2 && d.won ? 13 : 1, n(d.max, 1, LAST)), won: d.v === 3 && d.won ? 1 : 0, up: [0, 1, 2].map(i => n(d.up?.[i], 0, UP[i].max))};
+  /* v: 4 — уровней стало пятьдесят; кто прошёл прежние двенадцать или двадцать, идёт дальше с нового */
+  return {v: 4, tok: n(d.tok, 0, 1e9), max: Math.max(d.won ? {2: 13, 3: 21}[d.v] || 1 : 1, n(d.max, 1, LAST)), won: d.v === 4 && d.won ? 1 : 0, up: [0, 1, 2].map(i => n(d.up?.[i], 0, UP[i].max))};
 }
 function commit(change) { const d = load(); change(d); mem = d; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch {} return d; }
 const UP = [
-  {name: 'Урон', now: n => `+${n * 15}%`, max: 20, base: 30}, {name: 'Отряд', now: n => `${n + 1} на старте`, max: 9, base: 50}, {name: 'Темп огня', now: n => `+${n * 8}%`, max: 15, base: 30}
+  {name: 'Урон', now: n => `+${n * 15}%`, max: 45, base: 30}, {name: 'Отряд', now: n => `${n + 1} на старте`, max: 14, base: 50}, {name: 'Темп огня', now: n => `+${n * 8}%`, max: 30, base: 30}
 ];
-const price = (i, n) => Math.round(UP[i].base * 1.32 ** n / 5) * 5;
+/* первые десять ступеней дорожают быстро, дальше плавно */
+const price = (i, n) => Math.round(UP[i].base * 1.32 ** Math.min(n, 10) * 1.075 ** Math.max(0, n - 10) / 5) * 5;
 
 /* ---------- Сложность ---------- */
 const SPAWN = -72;
@@ -616,16 +846,18 @@ const SPAWN = -72;
 const KIND = [{hp: 1, v: 1.6, s: 1, bite: 1, tok: 1}, {hp: .6, v: 4.2, s: .92, bite: 1, tok: 1}, {hp: 6, v: 1, s: 1.55, bite: 4, tok: 3}, {hp: 3, v: 1.5, s: 1.1, bite: 2, tok: 2}, {hp: 1.6, v: 3.6, s: 1.12, bite: 5, tok: 2},
   {hp: 1, v: 2, s: 1.3, bite: 2, tok: 3}, {hp: 2.6, v: 1.2, s: 1.42, bite: 3, tok: 2}, {hp: 1.4, v: .7, s: 1.12, bite: 1, tok: 2}, {hp: 1, v: 2.4, s: 1, bite: 1, tok: 1}];
 const TINT = [[1, 1, 1], [1.35, .8, .7], [.85, 1, .72], [.62, .74, 1.15], [2.3, .42, .35], [2, 2.1, 2], [1.5, 1.25, .5], [.55, 1.7, .4], [1.5, .6, 1.6]];
-const T = {hp: 1.9, grow: 1.27, late: 1.1, crowd: [0, 1, 1.1, 1.3, 1.15, 1.35, 1.2, 1.6, 1.5, 1.2, 1.1, 1.4, 1.2, 1.2, 1.2, 1.15, 1.2, 1.2, 1.1, 1.1, .75], open: 3, wave: 3, ramp: 5, top: 4, need: 5, needGrow: 1.34, every: 5.6, crate: 1.27,
+/* pay — жетонов за обычного зомби, part — какая доля остаётся при проигрыше, many — во сколько раз больше толпы */
+const T = {pay: .35, part: .25, many: 1.7, end: 1.035, hp: 1.55, grow: 1.27, late: 1.1, crowd: [0, 1, 1.1, 1.3, 1.15, 1.35, 1.2, 1.4, 1.5, 1.2, 1.1, 1.4, 1.2, 1.2, 1.2, 1.15, 1.2, 1.2, 1.1, 1.1, .75], open: 3, wave: 3, ramp: 5, top: 4, need: 5, needGrow: 1.34, every: 5.6, crate: 1.27, cage: 90,
   boss: [0, 1000, 4000, 12500, 9000, 21000, 8000, 58000, 68000, 11000, 34000, 120000, 95000, 125000, 110000, 88000, 110000, 195000, 70000, 42000, 74000]};
+for (let L = 21; L <= LAST; L++) T.boss[L] = Math.round(100000 * 1.03 ** (L - 21) * (LV[L].boss.length > 1 ? .55 : 1) * ({22: .75, 31: .85, 43: .85}[L] || 1));
 /* после десятого уровня числа растут медленнее: дальше трудно из-за приёмов, а не из-за брони */
-const steep = (g, L) => g ** (Math.min(L, 10) - 1) * T.late ** Math.max(0, L - 10);
+const steep = (g, L) => g ** (Math.min(L, 10) - 1) * T.late ** clamp(L - 10, 0, 10) * T.end ** Math.max(0, L - 20);
 const zombieHp = L => T.hp * steep(T.grow, L);
 const bossHp = L => T.boss[L];
 function plan(L) {
-  const ev = [], waves = Math.min(10, 4 + Math.ceil(L / 2)), gap = L < 5 ? 8 : 7, zn = W.z.length, share = [0, 1, .62, .46][zn], mod = MOD[LV[L].mod];
-  for (let i = 0; i < waves; i++) W.z.forEach((lane, q) => ev.push([2 + i * gap + q * 1.3, () => horde(lane, Math.round((T.open + Math.min(L, 14) * .8 + i * (T.wave + Math.min(L, 14) * .25)) * share * T.crowd[L]), L, i + q)]));
-  if (L > 2) for (let i = 2; i < waves; i += 2) ev.push([4 + i * gap, () => horde(W.b[i % W.b.length], Math.round(1 + (4 + Math.min(L, 14) / 2) * share * T.crowd[L]), L, 0)]);
+  const ev = [], waves = Math.min(10, 4 + Math.ceil(L / 2)), gap = L < 5 ? 8 : 7, zn = W.z.length, share = [0, 1, .62, .46][zn] * T.many * (T.crowd[L] || 1.1), mod = MOD[LV[L].mod];
+  for (let i = 0; i < waves; i++) W.z.forEach((lane, q) => ev.push([2 + i * gap + q * 1.3, () => horde(lane, Math.round((T.open + Math.min(L, 14) * .8 + i * (T.wave + Math.min(L, 14) * .25)) * share), L, i + q)]));
+  if (L > 2) for (let i = 2; i < waves; i += 2) ev.push([4 + i * gap, () => horde(W.b[i % W.b.length], Math.round(1 + (4 + Math.min(L, 14) / 2) * share), L, 0)]);
   const end = waves * gap + 3;
   /* первые ворота и ящик уже стоят на дороге, чтобы подмога пришла раньше толпы */
   for (let i = 0; i * T.every < end + 24; i++) ev.push([Math.max(0, i * T.every - 9.5), () => {
@@ -638,9 +870,14 @@ function plan(L) {
   }]);
   /* ящик с бонусом едет прямо среди зомби: рискнуть или нет, решает игрок */
   if (L > 1) for (let t = 24; t < end; t += 15) ev.push([t, () => bonusCrate(L, W.z[Math.floor(rnd(0, zn))])]);
+  /* баррикады с запертым отрядом стоят среди зомби, и до босса, и во время боя с ним */
+  for (let t = 12; t < end; t += 15) ev.push([t, () => cage(L)]);
+  for (const t of [9, 27, 45, 63]) ev.push([end + t, () => cage(L)]);
+  /* пока босс жив, на дороге появляются ящики с авиаударом */
+  for (let t = 3; t < 90; t += 12) ev.push([end + t, () => airCrate(L)]);
   if (mod) { for (let t = 17; t < end; t += mod.gap) ev.push([t, () => mod.go(L)]); ev.push([15.4, () => pop(mod.shout, 1500)]); }
   ev.push([end, () => summon(L)]);
-  if (L > 3) for (const t of [5, 11, 17]) W.z.forEach(lane => ev.push([end + t, () => horde(lane, Math.round((3 + Math.min(L, 14)) * share), L, 1)]));
+  if (L > 3) for (const t of [5, 11, 17]) W.z.forEach(lane => ev.push([end + t, () => horde(lane, Math.round((3 + Math.min(L, 14)) * share * .8), L, 1)]));
   return {ev: ev.sort((a, b) => a[0] - b[0]), end};
 }
 const S = {mode: 'menu', level: 1, t: 0, x: -2.7, vx: 0, squad: 1, gun: 0, tok: 0, fire: 0, turn: 0, shake: 0, bosses: [], plan: null, at: 0, road: 0, over: 0, up: [0, 0, 0], ice: 0, flip: 0, cold: 0, ward: 0, push: null, grab: null};
@@ -656,12 +893,12 @@ function horde(lane, n, L, wave) {
   }
 }
 function addItem(type, lane, o) {
-  const v = spare[type].pop() || {gate: makeGate, crate: makeCrate, block: makeBlock}[type]();
+  const v = spare[type].pop() || {gate: makeGate, crate: makeCrate, block: makeBlock, cage: makeCage}[type]();
   const it = {type, ...o, v, x: W.at[lane], z: SPAWN, hit: 0, shown: null, wide: type === 'gate' ? (W.w - .7) / 4.7 : o.brick ? (W.w - .15) / 3.1 : Math.min(1, (W.w - .7) / 3.2)};
   scene.add(v.g); v.g.visible = true; items.push(it); face(it);
   return it;
 }
-const gate = (L, i, lane) => addItem('gate', lane, {val: L > 1 && i % 4 === 3 || L > 5 && W.b.length > 1 && i % 4 === 0 && i ? -2 - Math.floor(L / 3) : 1, got: 0, need: T.need * steep(T.needGrow, L)});
+const gate = (L, i, lane) => addItem('gate', lane, {val: L > 1 && i % 4 === 3 || L > 5 && W.b.length > 1 && i % 4 === 0 && i ? -2 - Math.floor(Math.min(L, 24) / 3) : 1, got: 0, need: T.need * steep(T.needGrow, L)});
 /* что лежит в ящике, когда оружие уже лучшее */
 const BONUS = {
   men: ['+3', () => { S.squad += 3; pop('+3 в отряд'); }],
@@ -675,6 +912,8 @@ const BONUS = {
   }]
 };
 const luck = L => L < 3 ? 'men' : ['men', 'ward', 'cold', 'air'][Math.floor(rnd(0, 4))];
+const cage = L => { const lane = W.z[Math.floor(rnd(0, W.z.length))], n = 3 + Math.floor(Math.min(L, 30) / 6); return addItem('cage', lane, {men: n, hp: Math.round(T.cage * steep(T.crate, L) * (1 + Math.min(S.at, 90) / 60))}); };
+const airCrate = L => addItem('crate', Math.floor(rnd(0, W.n)), {gun: 0, gift: 'air', hp: Math.round(45 * steep(T.crate, L))});
 const bonusCrate = (L, lane) => addItem('crate', lane, {gun: 0, gift: ['ward', 'cold', 'air'][Math.floor(rnd(0, 3))], hp: Math.round(30 * steep(T.crate, L) * (1 + S.at / 30))});
 function crate(L, lane) {
   /* с последним оружием в ящике лежит подмога */
@@ -691,6 +930,7 @@ function face(it) {
   } else {
     const n = Math.max(0, Math.ceil(it.hp)); if (it.shown === n) return;
     it.shown = n; write(v.l, n, null, 78);
+    if (it.type === 'cage') { if (v.says !== it.men) { v.says = it.men; write(v.plus, '+' + it.men, null, 74); } return; }
     if (it.type === 'block') { v.brick.visible = !!it.brick; v.gift.visible = !it.brick; return; }
     v.toy.visible = it.gun > 0; v.sp.visible = !it.gun; if (it.gun) v.toy.geometry = guns[it.gun];
     else if (v.says !== it.gift) { v.says = it.gift; const s = BONUS[it.gift][0]; write(v.plus, s, null, s.length > 4 ? 34 : s.length > 2 ? 50 : 74); }
@@ -710,7 +950,7 @@ function summon(L) {
 }
 function clear() {
   zs.length = bs.length = bits.length = lobs.length = hz.length = 0;
-  Object.assign(S, {ice: 0, flip: 0, cold: 0, ward: 0, push: null, grab: null, air: null});
+  Object.assign(S, {ice: 0, flip: 0, cold: 0, ward: 0, slow: 0, dust: 0, ink: 0, stone: null, push: null, grab: null, air: null});
   while (items.length) removeItem(0);
   S.bosses = []; for (const k in giants) giants[k].g.visible = false;
 }
@@ -751,7 +991,7 @@ function lose(n) {
   if (!S.squad) { S.over = 1; S.won = false; S.end = 1.1; }
 }
 function killZ(z) {
-  z.dead = .001; S.tok += KIND[z.k].tok;
+  z.dead = .001; S.tok += KIND[z.k].tok * T.pay;
   burst(z.x, 1, z.z, '#8fae7a', z.k === 2 ? 12 : 5);
   if (z.k === 6 && !S.over) for (const i of [-1, 0, 1]) addZ(clamp(z.x + i * .8, -W.half + .5, W.half - .5), z.z - .5, 1, S.level);
   /* подрывник взрывает и своих, поэтому стрелять в него выгодно */
@@ -764,6 +1004,8 @@ function hurtBoss(b, d) {
   if (!b.fake && !b.mad && b.hp > 0 && b.hp < b.max * .5) { b.mad = 1; pop(BOSS[b.kind].name + ' в ярости!', 1300); beep(70, 160, .6, 'sawtooth', .12); S.shake = .7; }
   if (b.hp > 0) return;
   if (b.fake) { vanish(b); return; }
+  /* Феникс сгорает и один раз встаёт из пепла */
+  if (BOSS[b.kind].reborn && !b.risen) { b.risen = 1; b.hp = b.max * .4; b.shield = 2; S.shake = 1; burst(b.x, 3, b.z, '#ff8a1f', 50, 8); shine(b.x, 3, b.z + 1, '#ff9a2a', 14, .6, 9); pop(BOSS[b.kind].name + ' восстал из пепла!', 1800); TRICK.flames(b); return; }
   b.hp = 0; b.dead = .001; b.y = 0; b.leap = 0; S.shake = 1;
   if (!b.again) S.tok += Math.round((20 + 10 * S.level) / LV[S.level].boss.length);
   burst(b.x, 3, b.z, '#8fae7a', 50, 7); shine(b.x, 3, b.z + 1, '#ffe08a', 13, .5, 9); smog(b.x, 1, b.z, 8, 3.4); beep(300, 40, .9, 'sawtooth', .14);
@@ -804,10 +1046,11 @@ const vanish = b => { b.gone = 1; b.o.g.visible = false; burst(b.x, 3, b.z, '#e8
 const laneOf = x => clamp(Math.floor((x + W.half) / W.w), 0, W.n - 1);
 function lob(b, x, o = {}) { if (lobs.length < 24) lobs.push({x0: b.x, z0: b.z + 1, y0: 4 * BOSS[b.kind].s, x: clamp(x, -edge(), edge()), z: -.2, t: 0, long: 1.35, r: BLAST, color: BOSS[b.kind].ball || '#b5532f', ...o}); }
 function land(o) {
-  const n = count((x, z) => Math.hypot(x - o.x, z - o.z) < o.r);
+  const n = count((x, z) => Math.hypot(x - o.x, z - o.z) < o.r), saved = S.ward > 0;
   burst(o.x, .3, o.z, o.color, 18, 5); S.shake = Math.min(1, S.shake + .4); beep(120, 45, .25, 'square', .08);
   bite(n, o.part, o.min);
-  if (o.pool) hz.push({k: 'zone', x: o.x, r: 1.7, t: 0, live: o.pool, color: o.color, tick: .5});
+  if (o.pool || o.web) hz.push({k: 'zone', x: o.x, r: o.web ? 2.1 : 1.7, t: 0, live: o.pool || o.web, web: o.web, color: o.color, tick: .5});
+  if (o.frost && n && !saved && !S.over && !S.grab) { S.grab = {t: 1.1, x: S.x}; burst(S.x, 1, 0, '#bfeaff', 20, 4); pop('Заморозка!'); }
 }
 const strip = (x, w, warn, live, o = {}) => hz.push({k: 'strip', x, w, warn, live, t: 0, tick: 0, v: 0, part: .1, color: '#ff2a2a', ...o});
 const roll = (x, z, vz, r, skin, warn, o = {}) => hz.push({k: 'roll', x, z, vx: 0, vz, r, skin, warn, t: 0, ...o});
@@ -819,19 +1062,21 @@ const MOD = {
   cars: {name: 'лихачи', shout: 'Осторожно, лихачи!', gap: 6.5, go() { roll(W.at[laneOf(S.x)], -62, 32, 1.15, 'car', 1.1, {part: .18}); beep(420, 380, .5, 'square', .05); }},
   snow: {name: 'лавины', shout: 'Лавина! Уходи с красных полос', gap: 7, go() { roll(S.x, -58, 20, 1.3, 'snow', 1, {part: .15}); roll(W.at[Math.floor(rnd(0, W.n))], -66, 20, 1.3, 'snow', 1.2, {part: .15}); }},
   rocks: {name: 'камнепад', shout: 'Камнепад! Беги из кругов', gap: 5.5, go(L) { skyRock(S.x); for (let i = 0; i < Math.min(2, L / 6); i++) skyRock(rnd(-edge(), edge())); }},
-  fog: {name: 'густой туман', shout: 'Туман: дальше носа не видно', gap: 9, go(L) { for (let i = 0; i < 2 + L / 5; i++) addZ(W.at[Math.floor(rnd(0, W.n))] + rnd(-1, 1), -34 - i, 8, L); }},
+  fog: {name: 'густой туман', shout: 'Туман: дальше носа не видно', gap: 9, go(L) { for (let i = 0; i < 3 + Math.min(L, 20) / 4; i++) addZ(W.at[Math.floor(rnd(0, W.n))] + rnd(-1, 1), -34 - i, 8, L); }},
   ice: {name: 'гололёд', shout: 'Гололёд! Отряд заносит', gap: 9, go() { S.ice = 4; }},
   wind: {name: 'сильный ветер', shout: 'Ветер сносит отряд!', gap: 8, go() { S.push = {v: Math.random() < .5 ? -3 : 3, t: 3}; }},
-  graves: {name: 'живые могилы', shout: 'Они лезут из-под земли!', gap: 6, go(L) { for (let i = 0; i < 2 + L / 6; i++) grave(rnd(-edge(), edge()), rnd(-24, -15), L); }}
+  graves: {name: 'живые могилы', shout: 'Они лезут из-под земли!', gap: 6, go(L) { for (let i = 0; i < 3 + Math.min(L, 20) / 5; i++) grave(rnd(-edge(), edge()), rnd(-24, -15), L); }}
 };
-const COPY = ['soup', 'wall', 'roll', 'ice', 'hook', 'needles', 'gifts', 'laser', 'hail', 'dance', 'clones', 'graves', 'leap', 'tide', 'medics', 'flip'];
+const COPY = ['soup', 'wall', 'roll', 'ice', 'hook', 'needles', 'gifts', 'laser', 'hail', 'dance', 'clones', 'graves', 'leap', 'tide', 'medics', 'flip', 'charge', 'dive', 'burrow', 'ram', 'web', 'boulder', 'quake', 'stone', 'venom', 'flames', 'frost', 'salvo', 'breath', 'ink', 'sand'];
+/* рывок к отряду: прыжок сверху, наскок по земле или из-под земли */
+const dash = (b, how) => { if (b.z > -10) return TRICK.throw(b); Object.assign(b, {leap: .001, move: how, z0: b.z, slam: 0}); beep(120, 500, .5, 'triangle', .1); };
 const chunk = part => Math.max(1, Math.round(bossHp(S.level) * part));
 const TRICK = {
   throw(b) { lob(b, S.x); },
   fan(b) { const off = rnd(-1, 1); for (const k of [-1, 0, 1]) lob(b, S.x + k * 3.4 + off); },
   rush(b) { b.rush = .8; beep(90, 200, .4, 'sawtooth', .08); },
   shield(b) { b.shield = 2.3; beep(300, 700, .3, 'triangle', .08); },
-  summon(b) { for (let i = 0; i < 4 + Math.floor(S.level / 3); i++) addZ(b.x + (i % 3 - 1), b.z + 1.6 + Math.floor(i / 3), i ? 1 : 4, S.level); },
+  summon(b) { for (let i = 0; i < 5 + Math.floor(Math.min(S.level, 21) / 3); i++) addZ(b.x + (i % 3 - 1), b.z + 1.6 + Math.floor(i / 3), i ? 1 : 4, S.level); },
   /* лужа остаётся и жжёт */
   soup(b) { lob(b, S.x, {pool: 4, color: '#c0203a'}); lob(b, S.x + (S.x > 0 ? -1 : 1) * rnd(3.2, 4.4), {pool: 4, color: '#c0203a', long: 1.7}); },
   /* стена через всю дорогу, проход только в одной полосе */
@@ -856,19 +1101,39 @@ const TRICK = {
     const spots = [-1, 0, 1].map(i => i * (W.half - 1.8)).sort(() => Math.random() - .5); burst(b.x, 3, b.z, '#e8e0ff', 30, 6); b.x = spots[0]; b.tx = null;
     for (const i of [1, 2]) { const f = bossAt(b.kind, i + 1, b.z, chunk(.05)); Object.assign(f, {fake: b, x: spots[i], cool: 99}); }
   },
-  graves(b) { for (let i = 0; i < 4 + Math.floor(S.level / 4); i++) grave(rnd(-edge(), edge()), rnd(-20, -12), S.level); },
-  leap(b) { if (b.z > -10) return TRICK.throw(b); b.leap = .001; b.z0 = b.z; b.slam = 0; beep(120, 500, .5, 'triangle', .1); },
+  graves(b) { for (let i = 0; i < 4 + Math.floor(Math.min(S.level, 24) / 4); i++) grave(rnd(-edge(), edge()), rnd(-20, -12), S.level); },
+  leap(b) { dash(b, 'leap'); }, charge(b) { dash(b, 'charge'); }, dive(b) { dash(b, 'dive'); }, burrow(b) { burst(b.x, .3, b.z, '#c9a06a', 30, 6); dash(b, 'burrow'); },
+  /* три рога — три полосы, между ними можно встать */
+  ram() { for (const k of [-1, 0, 1]) strip(S.x + k * 3.5, .7, 1.1, .35, {part: .13, color: '#ff7a2a'}); beep(90, 220, .6, 'sawtooth', .09); },
+  web(b) { for (const x of [S.x, S.x + (S.x > 0 ? -3.6 : 3.6)]) lob(b, x, {web: 5, r: 1.9, part: .08, min: 1, color: '#f2f0ff'}); },
+  boulder(b) { lob(b, S.x, {long: 1.9, r: 2.9, part: .34, color: '#8a7f78'}); },
+  /* трясёт то левую, то правую половину дороги */
+  quake() { let s = S.x > 0 ? 1 : -1; for (let q = 0; q < 3; q++) { strip(s * W.half / 2, W.half / 2 - .15, 1.15, .3, {t: -q * 1.4, part: .18, color: '#ffa03a'}); s = -s; } beep(60, 40, .8, 'square', .1); },
+  stone() { S.stone = {t: 0}; beep(900, 500, .6, 'triangle', .08); },
+  venom(b) { [0, S.x > 0 ? -3.2 : 3.2].forEach((q, i) => lob(b, S.x + q, {pool: 2.8, r: 1.3, long: 1.4 + i * .5, color: '#8be03a'})); },
+  /* огненные шары по всем полосам, кроме одной */
+  flames(b) { const me = laneOf(S.x); let hole; do hole = Math.floor(rnd(0, W.n)); while (hole === me); W.at.forEach((x, i) => i === hole || roll(x, b.z + 2, 17, 1.35, 'fire', 1, {part: .2})); beep(140, 60, .5, 'sawtooth', .1); },
+  frost(b) { lob(b, S.x, {frost: 1, color: '#9fe8ff'}); lob(b, S.x + (Math.random() < .5 ? -3 : 3), {frost: 1, long: 1.8, color: '#9fe8ff'}); },
+  salvo(b) { hz.push({k: 'salvo', b, n: 5, t: 0}); },
+  /* струя огня метёт дорогу от края, у дальнего края безопасно */
+  breath() { const s = S.x > 0 ? 1 : -1; strip(s * (W.half - 1.2), 1.4, 1, 2.6, {dir: -s * (W.half * 2 - 5.2) / 2.6, fiery: 1, color: '#ff5a1a', part: .11}); beep(200, 70, 1.2, 'sawtooth', .1); },
+  ink(b) { S.ink = 3.2; lob(b, S.x, {color: '#2a1c3a'}); },
+  sand(b) { S.dust = 5; for (let i = 0; i < 5; i++) addZ(clamp(b.x + (i - 2) * 1.2, -W.half + .5, W.half - .5), b.z + 2, 1, S.level); },
   tide() { const s = Math.random() < .5 ? -1 : 1; S.push = {v: s * 4, t: 3.6}; strip(s * (W.half - 1), 1, .9, 2.6, {color: '#1f9bff', part: .08}); },
   medics(b) { if (zs.some(z => z.nurse && !z.dead)) return TRICK.fan(b); for (const s of [-1, 1]) { const z = addZ(clamp(b.x + s * 3, -W.half + .6, W.half - .6), b.z + 1.8, 5, S.level, chunk(.05)); if (z) z.nurse = b; } },
   flip() { S.flip = 4.5; anchor(); beep(700, 200, .5, 'triangle', .1); },
-  copy(b) { const name = COPY[Math.floor(rnd(0, COPY.length))]; TRICK[name](b); pop(SHOUT[name], 1200); }
+  copy(b) { const name = b.kind === 34 && b.turn % 3 === 1 ? 'breath' : COPY[Math.floor(rnd(0, COPY.length))]; TRICK[name](b); pop(SHOUT[name], 1200); }
 };
 /* крик в начале коронного приёма */
 const SHOUT = {soup: 'Борщ кипит!', wall: 'Стена! Ищи проход', roll: 'Снежный ком!', ice: 'Скользко!', hook: 'Крюк! В сторону!', swap: 'Меняются местами!', needles: 'Иголки! Ищи дыру', gifts: 'Расстреляй подарки!', laser: 'Лазер! Беги от луча', hail: 'Град! Беги в зелёный круг', dance: 'Танцуй: беги с цветных полос',
-  clones: 'Двойники!', graves: 'Мертвецы лезут!', leap: 'Прыжок! Уходи из круга', tide: 'Волна! Держись', medics: 'Убей санитаров!', flip: 'Лево и право наоборот!'};
+  clones: 'Двойники!', graves: 'Мертвецы лезут!', leap: 'Прыжок! Уходи из круга', tide: 'Волна! Держись', medics: 'Убей санитаров!', flip: 'Лево и право наоборот!',
+  charge: 'Рывок! Уходи с полосы', dive: 'Пикирует! Уходи из круга', burrow: 'Он под землёй! Беги', ram: 'Рога! Встань между полос', web: 'Паутина! Не увязни', boulder: 'Валун! Беги дальше', quake: 'Землетрясение! На другую сторону', stone: 'Замри! Не двигайся', venom: 'Яд! Обходи лужи', flames: 'Огонь! Ищи пустую полосу',
+  frost: 'Мороз! Не дай себя заморозить', salvo: 'Ракеты! Не стой на месте', breath: 'Пламя! Беги к другому краю', ink: 'Чернила!', sand: 'Песчаная буря!'};
 function trick(b, name) { TRICK[name](b); if (SHOUT[name]) pop(SHOUT[name], 1200); }
 function hazards(dt, d) {
-  for (const k of ['ice', 'cold']) S[k] = Math.max(0, S[k] - dt);
+  /* взгляд Медузы: кто шевельнётся, окаменеет */
+  if (S.stone) { const o = S.stone; o.t += dt; if (o.t > .95 && !o.hit && !S.grab && Math.abs(S.vx) > 2) { o.hit = 1; pop('Окаменели!'); bite(99, .2); burst(S.x, 1, 0, '#a9a49c', 24, 4); } if (o.t > 2.1) S.stone = null; }
+  for (const k of ['ice', 'cold', 'slow', 'dust', 'ink']) S[k] = Math.max(0, S[k] - dt);
   if (S.flip > 0 && (S.flip -= dt) <= 0) { S.flip = 0; anchor(); }
   if (S.push) { S.x += S.push.v * dt; if (drag) { drag.x = clamp(drag.x + S.push.v * dt, -edge(), edge()); drag.from += S.push.v * dt; } if ((S.push.t -= dt) < 0) S.push = null; }
   if (S.grab && (S.grab.t -= dt) < 0) { S.grab = null; anchor(); }
@@ -876,7 +1141,8 @@ function hazards(dt, d) {
   for (let i = hz.length; i--;) {
     const o = hz[i]; o.t += dt;
     let gone = false;
-    if (o.k === 'bomb') {
+    if (o.k === 'salvo') { if (o.t > .4) { o.t = 0; lob(o.b, S.x, {long: 1, r: 1.15, part: .1, min: 1, color: '#ffb02e'}); gone = --o.n < 1 || o.b.dead; } }
+    else if (o.k === 'bomb') {
       if (o.t > .45 && !o.on) {
         o.on = 1; S.shake = 1; burst(o.x, .6, o.z, '#ff9a2e', 9, 7); shine(o.x, 1.5, o.z, '#e8480c', 6, .3, 5); smog(o.x, .8, o.z, 3, 2.6); if (S.t - (S.bang || 0) > .07) { S.bang = S.t; beep(150, 32, .4, 'square', .1); }
         const d = zombieHp(S.level) * (1 + S.at / 60 * T.ramp) * 5;
@@ -885,11 +1151,13 @@ function hazards(dt, d) {
       }
       gone = o.t > .85;
     } else if (o.k === 'zone' || o.k === 'safe') {
-      if (o.k === 'zone' && (o.tick -= dt) < 0) { o.tick = .45; bite(count((x, z) => Math.hypot(x - o.x, z) < o.r), .08, 1); }
+      if (o.web) { if (Math.abs(S.x - o.x) < o.r + .4) S.slow = .2; }
+      else if (o.k === 'zone' && (o.tick -= dt) < 0) { o.tick = .6; bite(count((x, z) => Math.hypot(x - o.x, z) < o.r), .08, 1); }
       gone = o.t > o.live;
     } else if (o.k === 'strip') {
       if (o.t > o.warn) {
-        o.x += clamp(S.x - o.x, -1, 1) * o.v * dt;
+        o.x += clamp(S.x - o.x, -1, 1) * o.v * dt + (o.dir || 0) * dt;
+        if (o.fiery) for (let q = 0; q < 2; q++) if (Math.random() < dt * 60) shine(o.x + rnd(-1, 1) * o.w, rnd(.4, 1.4), rnd(-26, 1), Math.random() < .5 ? '#ff5a14' : '#ffb02e', 2.4, .28, 2);
         if ((o.tick -= dt) < 0) { o.tick = .4; const n = count(x => Math.abs(x - o.x) < o.w); if (n) bite(n, o.part, 1); if (!o.on) { o.on = 1; beep(180, 90, .2, 'square', .06); } }
         gone = o.t > o.warn + o.live;
       }
@@ -897,7 +1165,8 @@ function hazards(dt, d) {
       o.z += d; if (o.t > o.warn) { gone = true; burst(o.x, .3, o.z, '#7a5a3c', 10, 4); addZ(o.x, o.z, [0, 8, 1, 3][Math.floor(rnd(0, 4))], o.L); }
     } else if (o.t > o.warn) {
       o.x += o.vx * dt; o.z += o.vz * dt;
-      if (o.skin !== 'dart' && o.skin !== 'hook') for (const z of zs.slice()) if (!z.dead && !z.nurse && Math.hypot(z.x - o.x, z.z - o.z) < o.r + .5) killZ(z);
+      /* зомби давит только лихач; снежные комья и огонь боссов своих не трогают */
+      if (o.skin === 'car') for (const z of zs.slice()) if (!z.dead && !z.nurse && Math.hypot(z.x - o.x, z.z - o.z) < o.r + .5) killZ(z);
       if (!o.hit && Math.abs(o.z) < 4) {
         const n = count((x, z) => Math.hypot(x - o.x, z - o.z) < o.r + .2);
         if (n) { o.hit = 1; bite(n, o.skin === 'dart' ? .06 : o.part || .26, o.skin === 'dart' || o.part ? 1 : 2); burst(o.x, 1, o.z, '#ffffff', 10, 5); gone = o.skin === 'dart';
@@ -919,10 +1188,10 @@ function bossStep(b, dt, reach) {
   if (S.over) return;
   b.rush = Math.max(0, b.rush - dt); b.shield = Math.max(0, b.shield - dt);
   if (b.leap) {
-    const q = b.leap += dt;
-    if (q < .95) b.x += (clamp(S.x, -edge(), edge()) - b.x) * Math.min(1, dt * 7);
-    b.z = q < 1.6 ? b.z0 + (-1.4 - b.z0) * Math.min(1, q / 1.1) : q < 2.3 ? -1.4 : -1.4 + (b.z0 + 1.4) * Math.min(1, (q - 2.3) / .6);
-    b.y = q < 1.6 ? 11 * Math.min(1, q / .45) * Math.min(1, (1.6 - q) / .28) : q < 2.3 ? 0 : Math.sin(Math.min(1, (q - 2.3) / .6) * Math.PI) * 4;
+    const q = b.leap += dt, low = b.move === 'charge';
+    if (q < (low ? .55 : .95)) b.x += (clamp(S.x, -edge(), edge()) - b.x) * Math.min(1, dt * 7);
+    b.z = q < 1.6 ? b.z0 + (-1.4 - b.z0) * (low ? clamp((q - .95) / .6, 0, 1) ** 1.6 : Math.min(1, q / 1.1)) : q < 2.3 ? -1.4 : -1.4 + (b.z0 + 1.4) * Math.min(1, (q - 2.3) / .6);
+    b.y = low ? 0 : b.move === 'burrow' ? q < 1.6 ? -8 * Math.min(1, q / .35) * Math.min(1, (1.6 - q) / .2) : q < 2.3 ? 0 : -7 * Math.sin(Math.min(1, (q - 2.3) / .6) * Math.PI) : q < 1.6 ? 11 * Math.min(1, q / .45) * Math.min(1, (1.6 - q) / .28) : q < 2.3 ? 0 : Math.sin(Math.min(1, (q - 2.3) / .6) * Math.PI) * 4;
     if (q >= 1.6 && !b.slam) { b.slam = 1; S.shake = 1; burst(b.x, .3, -.6, '#c9a06a', 34, 7); beep(110, 30, .5, 'square', .14); bite(count((x, z) => Math.hypot(x - b.x, z + .6) < 2.5), .34); }
     if (q > 2.9) { b.leap = 0; b.y = 0; b.z = b.z0; }
     return;
@@ -941,6 +1210,7 @@ function step(dt) {
   const play = S.mode === 'play', d = SPEED * dt;
   let want = 0;
   if (play && !S.over) want = S.grab ? clamp((S.grab.x - S.x) * 7, -15, 15) : drag ? clamp((drag.x - S.x) * 14, -24, 24) : ((keys.r ? 1 : 0) - (keys.l ? 1 : 0)) * (S.flip ? -11 : 11);
+  if (S.slow) want *= .35;
   S.vx += (want - S.vx) * Math.min(1, dt * (S.ice ? 4 : 16));
   S.x = clamp(S.x + S.vx * dt, -edge(), edge());
   if (!(S.over && S.won)) S.road += d;
@@ -968,7 +1238,8 @@ function step(dt) {
     if (it.type === 'gate' && inLane && !S.over) {
       if (it.val > 0) { S.squad += it.val; pop('+' + it.val + ' в отряд'); beep(520, 1040, .2, 'triangle'); burst(it.x, 1, 0, '#69c8ff', 16, 4); }
       else if (it.val < 0) { pop(it.val + ' из отряда'); lose(-it.val); }
-    } else if (it.type === 'crate' && inLane && !S.over) { pop('Ящик не разбит!'); lose(3); burst(it.x, 1, 0, '#9a6a3a', 16, 4); }
+    } else if (it.type === 'cage' && inLane && !S.over) { pop('Баррикада! Отряд не спасён'); bite(99, .12, 3); burst(it.x, 1, 0, '#8a6236', 18, 5); }
+    else if (it.type === 'crate' && inLane && !S.over) { pop('Ящик не разбит!'); lose(3); burst(it.x, 1, 0, '#9a6a3a', 16, 4); }
     else if (it.z < 9) continue;
     removeItem(i);
   }
@@ -1003,13 +1274,14 @@ function step(dt) {
           it.hp -= o.d; it.hit = .06;
           if (it.hp <= 0) {
             removeItem(items.indexOf(it)); burst(it.x, 1, it.z, it.type === 'crate' ? '#9a6a3a' : it.brick ? '#a9a49c' : '#2fa85a', 22, 5); beep(400, 1200, .3, 'triangle');
-            if (it.gun) { if (it.gun > S.gun) S.gun = it.gun; pop(GUN[S.gun].name + '!'); } else if (it.type === 'crate') BONUS[it.gift][1](); else if (!it.brick && Math.random() < .5) { S.squad += 1; pop('В подарке боец: +1'); }
+            if (it.type === 'cage') { S.squad += it.men; pop('Отряд спасён: +' + it.men + '!', 1500); shine(it.x, 1.5, it.z, '#5dff9a', 7, .4, 5); }
+            else if (it.gun) { if (it.gun > S.gun) S.gun = it.gun; pop(GUN[S.gun].name + '!'); } else if (it.type === 'crate') BONUS[it.gift][1](); else if (!it.brick && Math.random() < .5) { S.squad += 1; pop('В подарке боец: +1'); }
           }
         }
         if (o.r) boom(o.x, o.z, o.d, o.r);
       } else if (near) { hit = true; hurtZ(near, o.d); if (o.t > .06 && i % 3 === 0) shine(near.x, 1.2, near.z + .3, '#ffe9a0', .9, .07); if (o.r) boom(near.x, near.z, o.d, o.r); }
       else {
-        for (const b of S.bosses) if (!b.dead && !b.gone && b.y < 1 && o.z < b.z + 1 && z0 > b.z - 1 && Math.abs(o.x - b.x) < 1.45 * BOSS[b.kind].s) big = b;
+        for (const b of S.bosses) if (!b.dead && !b.gone && Math.abs(b.y) < 1 && o.z < b.z + 1 && z0 > b.z - 1 && Math.abs(o.x - b.x) < 1.45 * BOSS[b.kind].s) big = b;
         if (big) { hit = true; hurtBoss(big, o.d); if (Math.random() < .25) { const y = rnd(2, 4); burst(o.x, y, big.z + 1, big.shield ? '#59c8ff' : '#ffe06a', 1); shine(o.x, y, big.z + 1.2, big.shield ? '#59c8ff' : '#ffd070', 1.5, .08); } if (o.r) boom(o.x, big.z, o.d, o.r); }
       }
     }
@@ -1074,12 +1346,12 @@ function pause() {
 }
 const LOST = ['Прямо как в рекламе!', 'Ну вылитая реклама!'];
 function finish() {
-  const got = S.tok, won = S.won, L = S.level; S.tok = 0;
+  const all = Math.floor(S.tok), won = S.won, L = S.level, got = won ? all : Math.floor(all * T.part); S.tok = 0;
   commit(d => { d.tok += got; if (won) { d.max = Math.max(d.max, Math.min(LAST, L + 1)); if (L === LAST) d.won = 1; } });
   S.mode = 'menu';
-  if (won && L === LAST) menu('Реклама пройдена!', `Король зомби повержен. Жетонов: +${got}. Вот теперь это был хардкор.`, 'Ещё раз');
+  if (won && L === LAST) menu('Реклама пройдена!', `Змей Горыныч повержен, все ${LAST} уровней твои. Жетонов: +${got}.`, 'Ещё раз');
   else if (won) { pickAt = L + 1; menu('В рекламе так не умеют!', `Уровень ${L} пройден. Жетонов: +${got}.`, 'Дальше'); }
-  else menu(LOST[Math.floor(rnd(0, LOST.length))], `Жетоны остаются: +${got}. Усиль отряд и попробуй снова.`, 'Ещё раз');
+  else menu(LOST[Math.floor(rnd(0, LOST.length))], `Набрано жетонов: ${all}, при проигрыше остаётся четверть: +${got}. Победи, чтобы забрать все.`, 'Ещё раз');
 }
 
 /* ---------- Отрисовка ---------- */
@@ -1133,7 +1405,8 @@ function draw(dt) {
     o.legs.forEach((l, q) => l.rotation.x = Math.sin(ph + q * Math.PI) * .5 * (1 - k));
     const swing = !b.show && b.cool < .35;
     o.arms.forEach((a, q) => a.rotation.x = -.35 - Math.sin(ph + q * Math.PI) * .45 - (b.stomp < .3 && b.z > -8 && !b.show || swing && q ? 1.7 : 0));
-    o.head.rotation.z = Math.sin(ph * .5) * .1; o.bubble.visible = b.shield > 0 && !b.dead;
+    o.head.rotation.z = Math.sin(ph * .5) * .1;
+    if (o.wag) { o.heads.forEach((h, q) => { h.rotation.z = Math.sin(ph * .5 + q * 2) * .09; h.rotation.x += ((swing ? .4 : Math.sin(ph * .4 + q * 1.7) * .07) - h.rotation.x) * Math.min(1, dt * 12); }); o.wag.forEach(w => { w.m.rotation[w.ax] = w.base + Math.sin(S.t * w.sp + w.ph) * w.amp * (1 - k); }); } o.bubble.visible = b.shield > 0 && !b.dead;
     const show = !b.show && !b.dead && b.z > -50 && S.mode === 'play', real = b.fake || b; /* двойник показывает здоровье настоящей */
     bar.hidden = !show;
     if (show) {
@@ -1152,6 +1425,7 @@ function draw(dt) {
     disc(o.x, o.z, o.r * (.55 + .45 * q), '#ff2a2a', .25 + .4 * q);
   }
   for (const o of hz) {
+    if (o.k === 'salvo') continue;
     if (o.k === 'zone') disc(o.x, 0, o.r * (1 + Math.sin(S.t * 8) * .04), o.color, .75 * Math.min(1, (o.live - o.t) * 3));
     else if (o.k === 'bomb') {
       const q = o.t / .45;
@@ -1164,15 +1438,19 @@ function draw(dt) {
     else {
       if (o.t < o.warn) band(o.x, o.r, '#ff2a2a', .28 + .16 * Math.sin(S.t * 18));
       if (o.skin === 'snow') orb(o.x, o.r, o.z, o.r, '#ffffff');
+      else if (o.skin === 'fire') { orb(o.x, o.r, o.z, o.r * .85, '#ff5a14'); if (flashes.length < 120) shine(o.x, o.r, o.z + .3, '#ff8a1f', o.r * 3.6, .07); }
       else if (o.t >= o.warn) { const m = POOL[o.skin].next(); m.position.set(o.x, 0, o.z); if (o.skin === 'dart') m.rotation.y = Math.atan2(o.vx, o.vz); }
     }
   }
-  for (const b of S.bosses) if (b.leap && b.leap < 1.6) disc(b.x, -.6, 2.5, '#ff2a2a', .3 + .35 * b.leap / 1.6);
+  for (const b of S.bosses) if (b.leap && b.leap < 1.6) if (b.move === 'charge') band(b.x, 1.7, '#ff2a2a', .3 + .3 * b.leap / 1.6); else disc(b.x, -.6, 2.5, '#ff2a2a', .3 + .35 * b.leap / 1.6);
   if (S.air && S.air.t < 1.9) { const m = POOL.plane.next(); m.position.set(0, 8.5, 16 - S.air.t * 46); m.rotation.z = Math.sin(S.t * 5) * .07; }
   for (const k in POOL) POOL[k].end();
   ward.visible = S.ward > 0; if (ward.visible) { const r = radius() + 1; ward.position.set(S.x, 1, 0); ward.scale.set(r, 2, r); }
-  const fx = S.mode !== 'play' ? '' : S.flip ? '#a24dff' : S.ice ? '#7fd8ff' : S.push ? '#2f8fe8' : '';
+  const fx = S.mode !== 'play' ? '' : S.flip ? '#a24dff' : S.stone ? '#9aa88c' : S.slow ? '#e8e4ff' : S.ice ? '#7fd8ff' : S.dust ? '#e0a850' : S.push ? '#2f8fe8' : '';
   if (fx !== draw.fx) { draw.fx = fx; $('fx').style.opacity = fx ? 1 : 0; if (fx) $('fx').style.setProperty('--c', fx); }
+  const inky = S.mode === 'play' && S.ink > 0; if (inky !== draw.ink) { draw.ink = inky; $('ink').style.opacity = inky ? .96 : 0; }
+  /* в бурю дальше носа не видно */
+  { const mist = S.mode === 'play' && S.dust > 0, k = Math.min(1, dt * 3), [a, b] = mist ? [12, 34] : W.fog; scene.fog.near += (a - scene.fog.near) * k; scene.fog.far += (b - scene.fog.far) * k; }
   const drop = LAND[W.land].fall;
   if (drop) {
     for (let i = 0; i < FALL; i++) {
@@ -1182,8 +1460,8 @@ function draw(dt) {
     fallGeo.attributes.position.needsUpdate = true;
   }
   if (S.mode === 'play') {
-    const now = S.squad + '|' + S.tok;
-    if (now !== seen) { seen = now; $('men').textContent = S.squad; $('tok').textContent = S.tok; }
+    const now = S.squad + '|' + Math.floor(S.tok);
+    if (now !== seen) { seen = now; $('men').textContent = S.squad; $('tok').textContent = Math.floor(S.tok); }
     $('way').firstElementChild.style.transform = `scaleX(${Math.min(1, S.at / S.plan.end)})`;
   }
   const tall = innerHeight > innerWidth, idle = S.mode === 'menu', e = Math.min(1, dt * 7), q = calm ? 0 : S.shake * .22;
@@ -1192,8 +1470,9 @@ function draw(dt) {
   /* на широком экране меню слева, поэтому сцену сдвигаем вправо */
   const cx = idle ? innerWidth >= 900 && innerHeight > 520 ? -3.4 : 0 : S.x * (tall ? .42 : .3), cy = (tall ? idle ? 13 : 14.5 : 10.5) * far, cz = (tall ? idle ? 11 : 12.5 : 10.5) * far;
   cam.position.x += (cx - cam.position.x) * e; cam.position.y += (cy - cam.position.y) * e; cam.position.z += (cz - cam.position.z) * e;
-  cam.lookAt(cam.position.x + rnd(-q, q), rnd(-q, q) - (idle && tall ? 1.5 : 0), tall ? -7.5 : -8);
-  renderer.render(scene, cam);
+  cam.lookAt(cam.position.x + rnd(-q, q), rnd(-q, q) - (idle && tall ? 1.5 : 0), tall ? -11.5 : -13);
+  dome.position.copy(cam.position); skyU.time.value = S.t;
+  renderer.render(scene, cam); if (AO && AO.on) AO.draw();
 }
 
 /* ---------- Управление ---------- */
@@ -1218,11 +1497,11 @@ $('go').onclick = start; $('pause').onclick = pause;
 $('prev').onclick = () => { pickAt--; shop(); stage(); }; $('next').onclick = () => { pickAt++; shop(); stage(); };
 addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => document.hidden && pause());
-/* ушли посреди боя: заработанное не пропадает */
-addEventListener('pagehide', () => { if (S.tok) { const t = S.tok; S.tok = 0; commit(d => { d.tok += t; }); } });
+/* ушли посреди боя: это как проигрыш, остаётся четверть */
+addEventListener('pagehide', () => { if (S.tok) { const t = Math.floor(S.tok * T.part); S.tok = 0; commit(d => { d.tok += t; }); } });
 function size() {
   renderer.setSize(innerWidth, innerHeight, false);
-  cam.aspect = innerWidth / innerHeight; cam.fov = innerHeight > innerWidth ? 62 : 52; cam.updateProjectionMatrix();
+  cam.aspect = innerWidth / innerHeight; cam.fov = innerHeight > innerWidth ? 64 : 54; cam.updateProjectionMatrix(); if (AO) AO.size();
 }
 addEventListener('resize', size); size();
 
@@ -1239,12 +1518,14 @@ renderer.setAnimationLoop(now => {
   const raw = (now - last) / 1000 || 0, dt = Math.min(.05, raw); last = now;
   if (S.mode === 'play' && raw < .2) {
     slow += (raw - slow) * .03;
-    if (slow > .026 && ratio > 1 && now > wait) { ratio = Math.max(1, ratio - .35); slow = .016; wait = now + 2500; renderer.setPixelRatio(ratio); size(); }
+    /* не тянет — сначала убираем затемнение в углах, потом чёткость */
+    if (slow > .026 && AO && AO.on && now > wait) { AO.on = false; slow = .016; wait = now + 2500; }
+    else if (slow > .026 && ratio > 1 && now > wait) { ratio = Math.max(1, ratio - .35); slow = .016; wait = now + 2500; renderer.setPixelRatio(ratio); size(); }
   }
   if (S.mode !== 'pause') { const k = Math.ceil(dt * 60); for (let i = 0; i < k; i++) step(dt / k); }
   draw(dt);
 });
-self.zombies = {T, W, LV, BOSS, TRICK, MOD, BONUS, KIND, hz, zombieHp, lobs, S, zs, bs, items, step, draw, keys, load, commit, start, price, UP, GUN, renderer, scene, cam, pick: n => { pickAt = n; shop(); stage(); }};
+self.zombies = {AO, cage, T, W, LV, BOSS, TRICK, MOD, BONUS, KIND, hz, zombieHp, lobs, S, zs, bs, items, step, draw, keys, load, commit, start, price, UP, GUN, renderer, scene, cam, pick: n => { pickAt = n; shop(); stage(); }};
 }
 }
 </script>

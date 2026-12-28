@@ -1567,7 +1567,6 @@ function step(dt) {
     if (u.type === 'fish') {
       if (Math.abs(S.y + .7 - o.position.y) > 1.35) continue;
       S.fish++; bank++; glint(o.position, 9);
-      if (Object.keys(PRICES).some(k => PRICES[k] === bank && !mine(k))) pop('Хватает на новый скин!', 2200);
       beep(700 + S.fish % 6 * 90, 1300, .12); drop(i);
     } else if (u.type === 'life') {
       if (S.y > 1.9) continue;
@@ -1578,7 +1577,7 @@ function step(dt) {
       Object.assign(u, {back: true, q: 0, x0: S.x}); beep(800, 1600, .15);
     } else if (u.type === 'ramp') {
       if (S.y > .8) continue;
-      u.done = true; S.y = Math.max(S.y, .1); S.vy = 14; pop('Полетели!'); beep(220, 900, .35, 'triangle'); puff(20, 3);
+      u.done = true; S.y = Math.max(S.y, .1); S.vy = 14; beep(220, 900, .35, 'triangle'); puff(20, 3);
     } else if (S.y < top && !S.hurt) {
       u.done = true; S.lives--; S.hurt = 2.2; S.shake = 1; buzz(70); puff(40, 4); beep(170, 50, .3, 'square', .1);
       if (u.type === 'heart') drop(i);
