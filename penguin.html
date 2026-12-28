@@ -48,8 +48,11 @@ h1{margin:0;font-weight:900;font-size:clamp(38px,8.6vw,68px);line-height:1.05;co
 #ctl button{background:transparent;color:var(--ink);padding:0 11px}
 #ctl button[aria-pressed=true]{background:var(--ink);color:#fff}
 body:not(.touch) #ctl{display:none}
-body:not([data-mode=play]) #pause,body:not([data-mode=play]) #pad,body:not(.touch) #pad,body:not([data-ctl=pad]) #pad{display:none}
-#pad{position:fixed;inset:auto calc(16px + var(--r)) calc(clamp(40px,11vh,96px) + var(--b)) calc(16px + var(--l));display:flex;gap:12px;align-items:flex-end;pointer-events:none}
+body:not([data-mode=play]) #pause,body:not([data-mode=play]) #pad,body:not(.touch) #pad,body:not([data-ctl=pad]) #left,body:not([data-ctl=pad]) #right{display:none}
+#stick{position:fixed;left:0;top:0;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.05) 40%,rgba(255,255,255,.2));border:2px solid rgba(255,255,255,.55);box-shadow:0 0 0 2px rgba(24,18,36,.22),inset 0 0 0 1px rgba(24,18,36,.16)}
+#stick::before,#stick::after{content:"";position:absolute;top:50%;margin-top:-8px;border:8px solid transparent}
+#stick::before{left:0;border-right-color:rgba(255,255,255,.75);border-left-width:0;margin-left:7px}#stick::after{right:0;border-left-color:rgba(255,255,255,.75);border-right-width:0;margin-right:7px}
+#stick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.5);border:2px solid rgba(255,255,255,.8);box-shadow:0 2px 8px rgba(24,18,36,.35)}#pad{position:fixed;inset:auto calc(16px + var(--r)) calc(clamp(40px,11vh,96px) + var(--b)) calc(16px + var(--l));display:flex;gap:12px;align-items:flex-end;pointer-events:none}
 #pad button{pointer-events:auto;touch-action:none;width:72px;height:72px;padding:0;border-radius:50%;background:rgba(255,246,240,.78);color:var(--ink);box-shadow:0 4px 0 rgba(43,31,77,.35)}
 #pad button.on{transform:translateY(3px);background:#fff;box-shadow:none}
 #pad #up{margin-left:auto;width:88px;height:88px;background:var(--hot);color:#fff;box-shadow:0 5px 0 #a81d35}
@@ -92,11 +95,12 @@ body[data-mode=play] #home{display:none}
     </div></div>
   <div id="extras">
     <div id="purse"><span id="money" aria-live="polite"></span><button id="buy" hidden></button></div>
-    <div id="ctl" role="group" aria-label="Управление"><span>Управление</span><button data-ctl="touch">Касанием</button><button data-ctl="pad">Стрелками</button></div>
+    <div id="ctl" role="group" aria-label="Управление"><span>Управление</span><button data-ctl="touch">Джойстик</button><button data-ctl="pad">Стрелки</button></div>
   </div>
   <p id="keys">Рулить: ← → или A D. Прыжок: пробел. Пауза: Esc.</p>
 </main>
 <a id="home" href="index.html">Все игры</a>
+<div id="stick" hidden><i></i></div>
 <div id="pad">
   <button id="left" aria-label="Влево"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 4v16L5 12z"/></svg></button>
   <button id="right" aria-label="Вправо"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 4v16l11-8z"/></svg></button>
@@ -1341,7 +1345,21 @@ try { best = +localStorage.getItem('penguin-best') || 0; } catch {}
 const S = {mode: 'menu', dist: 0, fish: 0, lives: 3, x: 0, vx: 0, y: 0, vy: 0, safe: 3, next: 0, side: 0, hurt: 0, shake: 0, t: 0, bonus: 0, wins: 0, bossAt: 600, boss: null, story: 0, lifeAt: 0};
 const keys = {l: false, r: false};
 let drag = null, jumpWish = 0, overAt = -1e9;
-const buzz = ms => { try { navigator.vibrate?.(ms); } catch {} };
+/* джойстик под пальцем: появляется там, где коснулись, и едет следом, если палец ушёл далеко. Чем дальше отвёл, тем быстрее */
+const REACH = 52, stick = $('stick'), knob = stick.firstElementChild;
+const grip = e => ({stick: true, bx: e.clientX, by: e.clientY, n: 0, ky: 0});
+function tilt(o, e) {
+  let dx = e.clientX - o.bx;
+  if (Math.abs(dx) > REACH) { o.bx += dx - Math.sign(dx) * REACH; dx = Math.sign(dx) * REACH; }
+  /* у самого края экрана места мало, поэтому там хватает короткого движения */
+  o.n = clamp(dx / clamp(dx < 0 ? o.bx - 6 : innerWidth - o.bx - 6, 16, REACH), -1, 1);
+}
+const lean = (o, top) => Math.sign(o.n) * clamp((Math.abs(o.n) - .1) / .9, 0, 1) ** 1.2 * top;
+function showStick() {
+  const o = S.mode === 'play' && drag && drag.stick ? drag : null;
+  if (stick.hidden !== !o) stick.hidden = !o;
+  if (o) { stick.style.transform = `translate(${o.bx}px,${o.by}px)`; knob.style.transform = `translate(${o.n * REACH}px,${o.ky}px)`; }
+}const buzz = ms => { try { navigator.vibrate?.(ms); } catch {} };
 const speed = () => S.mode === 'menu' ? 13 : S.mode === 'over' ? 0 : Math.min(25, 16 + S.dist / 300);
 const score = () => Math.floor(S.dist) + S.fish * 25 + S.bonus;
 
@@ -1487,7 +1505,7 @@ function step(dt) {
 
   /* руль */
   let want = 0;
-  if (play) want = drag ? clamp((drag.x - S.x) * 7, -13, 13) : ((keys.r ? 1 : 0) - (keys.l ? 1 : 0)) * 12;
+  if (play) want = drag ? drag.stick ? lean(drag, 13) : clamp((drag.x - S.x) * 7, -13, 13) : ((keys.r ? 1 : 0) - (keys.l ? 1 : 0)) * 12;
   else if (S.mode === 'menu') want = Math.cos(S.t * .8) * 2;
   S.vx += (want - S.vx) * Math.min(1, dt * 11);
   S.x = clamp(S.x + S.vx * dt, -EDGE, EDGE);
@@ -1666,15 +1684,18 @@ $('c').addEventListener('pointerdown', e => {
   const finger = e.pointerType !== 'mouse';
   if (S.mode !== 'play' || (finger && ctl === 'pad')) return;
   if (drag) { if (finger) jump(); return; } /* второй палец: прыжок */
-  if (!keys.l && !keys.r) drag = {id: e.pointerId, sx: e.clientX, from: S.x, x: S.x, y: e.clientY, t: e.timeStamp, tap: finger, x0: e.clientX, y0: e.clientY, t0: e.timeStamp};
+  if (!keys.l && !keys.r) drag = {id: e.pointerId, sx: e.clientX, from: S.x, x: S.x, y: e.clientY, t: e.timeStamp, tap: finger, x0: e.clientX, y0: e.clientY, t0: e.timeStamp, ...(finger && grip(e))};
 });
 addEventListener('pointermove', e => {
   if (!drag || drag.id !== e.pointerId) return;
   if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 12) drag.tap = false;
-  const k = 20 / Math.min(innerWidth, 520), x = drag.from + (e.clientX - drag.sx) * k;
-  drag.x = clamp(x, -EDGE, EDGE);
-  /* палец ушёл за край дороги: обратный ход должен сработать сразу */
-  if (x !== drag.x) { drag.from = drag.x; drag.sx = e.clientX; }
+  if (drag.stick) { tilt(drag, e); drag.ky = clamp(e.clientY - drag.by, -26, 26); }
+  else {
+    const k = 20 / Math.min(innerWidth, 520), x = drag.from + (e.clientX - drag.sx) * k;
+    drag.x = clamp(x, -EDGE, EDGE);
+    /* палец ушёл за край дороги: обратный ход должен сработать сразу */
+    if (x !== drag.x) { drag.from = drag.x; drag.sx = e.clientX; }
+  }
   if (e.timeStamp - drag.t > 160) { drag.y = e.clientY; drag.t = e.timeStamp; }
   if (drag.y - e.clientY > 36) { jump(); drag.y = e.clientY; }
 });
@@ -1684,13 +1705,13 @@ for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => {
   drag = null;
 });
 /* кнопки для телефона: можно рулить одним пальцем и прыгать другим */
-let ctl = store.get('ctl') === 'touch' ? 'touch' : 'pad';
+let ctl = store.get('ctl') === 'pad' ? 'pad' : 'touch';
 function control(kind) {
   ctl = kind; document.body.dataset.ctl = kind;
   for (const b of document.querySelectorAll('#ctl button')) b.setAttribute('aria-pressed', b.dataset.ctl === kind);
   if (document.body.classList.contains('touch')) $('keys').textContent = kind === 'pad'
     ? 'Рулить: стрелки внизу экрана. Прыжок: красная кнопка.'
-    : 'Веди пальцем влево и вправо. Прыжок: коснись экрана.';
+    : 'Коснись экрана и веди палец вбок: появится джойстик. Прыжок: красная кнопка или мах вверх.';
 }
 for (const b of document.querySelectorAll('#ctl button')) b.onclick = () => { control(b.dataset.ctl); store.set('ctl', ctl); };
 const touch = () => {
@@ -1772,6 +1793,7 @@ renderer.setAnimationLoop(now => {
     animate(dt);
   }
   hud();
+  showStick();
   renderer.render(scene, cam);
 });
 self.penguin = {wear, forms, S, live, keys, jump, step, animate, put, menu, boss, bossHead, cam, scene, renderer}; /* удобно крутить из консоли */
