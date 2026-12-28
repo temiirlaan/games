@@ -44,6 +44,19 @@ h1{clear:both;margin:0;padding-top:8px;font:400 clamp(32px,9vw,50px)/1.05 "Russo
 #shop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #shop button{height:auto;padding:9px 4px;display:grid;gap:5px;justify-items:center;background:#3a3943;box-shadow:none;font-size:15px;line-height:1.15}
 #snd{height:44px;float:right;background:var(--tar);box-shadow:none;font-size:15px;padding:0 14px}@media(min-width:900px) and (min-height:521px){#snd{float:none;margin-left:8px}}
+#sound{width:min(400px,calc(100vw - 28px));max-height:calc(100dvh - 20px);overflow:auto;border:0;border-radius:20px;padding:18px;background:#26242f;color:#fff;box-shadow:0 6px 0 rgba(12,10,18,.7)}
+#sound[open]{display:grid;gap:18px}#sound::backdrop{background:rgba(14,11,20,.6)}
+#sound h2{margin:0;text-align:center;font:400 26px/1 "Russo One",Rubik,sans-serif;color:var(--gold)}
+.row{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;font-weight:700;font-size:18px}
+.row button{width:60px;height:34px;padding:0;border-radius:17px;background:#575464;box-shadow:none;position:relative}
+.row button::after{content:"";position:absolute;inset:-7px}
+.row button:active{transform:none}
+.row button i{position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}
+.row button[aria-checked=true]{background:#2fa85a}.row button[aria-checked=true] i{transform:translateX(26px)}
+.row input{width:100%;height:40px;margin:0;accent-color:var(--gold);cursor:pointer;touch-action:none}
+.row output{min-width:60px;text-align:right;font-size:16px;font-variant-numeric:tabular-nums;color:var(--gold)}
+.row.off input,.row.off output{opacity:.4}
+@media(max-height:380px){#sound{padding:12px 18px}#sound[open]{gap:8px}}
 #up3{grid-column:1/-1;display:flex!important;justify-content:center;align-items:baseline;gap:10px!important}
 #shop small{font-weight:500;font-size:13px;color:#c9c5d3}
 #shop b{color:var(--gold);font-size:15px}
@@ -64,7 +77,7 @@ h1{clear:both;margin:0;padding-top:8px;font:400 clamp(32px,9vw,50px)/1.05 "Russo
 <div class="boss" hidden><span></span><div><i></i></div></div>
 <div id="pop" aria-live="polite"></div>
 <main id="menu">
-  <div id="head"><a class="back" href="index.html">‹ Все игры</a><button id="snd"></button><h1 id="title">Зомби из рекламы</h1><p id="msg">Загружаю шоссе…</p></div>
+  <div id="head"><a class="back" href="index.html">‹ Все игры</a><button id="snd">Звуки</button><h1 id="title">Зомби из рекламы</h1><p id="msg">Загружаю шоссе…</p></div>
   <div id="sheet">
     <div id="pick"><button id="prev" aria-label="Предыдущий уровень">‹</button><div><span id="lvl"></span><small id="who"></small></div><button id="next" aria-label="Следующий уровень">›</button></div>
     <button id="go" disabled>В бой</button>
@@ -72,6 +85,12 @@ h1{clear:both;margin:0;padding-top:8px;font:400 clamp(32px,9vw,50px)/1.05 "Russo
     <div id="shop"></div>
   </div>
 </main>
+<dialog id="sound" aria-labelledby="soundT">
+  <h2 id="soundT">Звуки</h2>
+  <div class="row"><label for="mV">Музыка</label><button id="mOn" role="switch" aria-label="Музыка"><i></i></button><input id="mV" type="range" min="0" max="100" step="5"><output id="mP" for="mV"></output></div>
+  <div class="row"><label for="eV">Эффекты</label><button id="eOn" role="switch" aria-label="Эффекты"><i></i></button><input id="eV" type="range" min="0" max="100" step="5"><output id="eP" for="eV"></output></div>
+  <button id="sOk">Готово</button>
+</dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
@@ -540,7 +559,7 @@ const guns = [
 ].map(model);
 const GUN = [
   {name: 'Пистолет', rate: 3, dmg: 1}, {name: 'Автомат', rate: 6, dmg: 1}, {name: 'Пулемёт', rate: 9, dmg: 1.3},
-  {name: 'Миниган', rate: 14, dmg: 1.5}, {name: 'Ракетница', rate: 4, dmg: 7, blast: 1.7}
+  {name: 'Миниган', rate: 14, dmg: 2}, {name: 'Ракетница', rate: 4, dmg: 7, blast: 1.7}
 ];
 /* у перекрашиваемых сеток своя краска: общую three.js r128 собирает без цвета копий */
 const tint = paint.clone();
@@ -915,7 +934,7 @@ const KIND = [{hp: 1, v: 1.6, s: 1, bite: 1, tok: 1}, {hp: .6, v: 4.2, s: .92, b
 const TINT = [[1, 1, 1], [1.35, .8, .7], [.85, 1, .72], [.62, .74, 1.15], [2.3, .42, .35], [2, 2.1, 2], [1.5, 1.25, .5], [.55, 1.7, .4], [1.5, .6, 1.6], [1, 1, 1]];
 /* pay — жетонов за обычного зомби, part — какая доля остаётся при проигрыше, many — во сколько раз больше толпы */
 /* pierce — какая доля урона остаётся у пули после ворот или баррикады */
-const T = {pay: [.32, .19], part: .25, pierce: .5, many: 1.95, end: 1.036, hp: 1.7, grow: 1.27, late: 1.1, crowd: [0, 1, 1.1, 1.3, 1.15, 1.35, 1.2, 1.4, 1.5, 1.2, 1.1, 1.4, 1.2, 1.2, 1.2, 1.15, 1.2, 1.2, 1.1, 1.1, .75], open: 3, wave: 3, ramp: 5, top: 4, need: 5, needGrow: 1.34, every: 5.6, crate: 1.27, cage: 90, rage: .8,
+const T = {rocket: .45, pay: [.32, .19], part: .25, pierce: .5, many: 1.95, end: 1.036, hp: 1.7, grow: 1.27, late: 1.1, crowd: [0, 1, 1.1, 1.3, 1.15, 1.35, 1.2, 1.4, 1.5, 1.2, 1.1, 1.4, 1.2, 1.2, 1.2, 1.15, 1.2, 1.2, 1.1, 1.1, .75], open: 3, wave: 3, ramp: 5, top: 4, need: 5, needGrow: 1.34, every: 5.6, crate: 1.27, cage: 90, rage: .8,
   boss: [0, 1000, 4000, 12500, 9000, 21000, 8000, 58000, 68000, 11000, 34000, 120000, 95000, 125000, 110000, 88000, 110000, 195000, 70000, 42000, 74000]};
 /* пули бьют сквозь ворота и баррикады, поэтому боссы крепче */
 for (let L = 4; L <= 20; L++) T.boss[L] = Math.round(T.boss[L] * 1);
@@ -1004,9 +1023,9 @@ const cage = L => { const lane = W.z[Math.floor(rnd(0, W.z.length))], n = 3 + Ma
 const airCrate = L => addItem('crate', Math.floor(rnd(0, W.n)), {gun: 0, gift: 'air', hp: Math.round(45 * steep(T.crate, L))});
 const bonusCrate = (L, lane) => addItem('crate', lane, {gun: 0, gift: ['ward', 'cold', 'air'][Math.floor(rnd(0, 3))], hp: Math.round(30 * steep(T.crate, L) * (1 + S.at / 30))});
 function crate(L, lane) {
-  /* с последним оружием в ящике лежит подмога */
-  const best = S.gun >= GUN.length - 1, planned = items.filter(o => o.type === 'crate' && o.gun).length, gun = best ? 0 : Math.min(GUN.length - 1, S.gun + 1 + planned);
-  return addItem('crate', lane, {gun, gift: luck(L), hp: Math.round((10 + 14 * (gun || 4) ** 1.7) * steep(T.crate, L))});
+  /* с последним оружием в ящике лежит подмога; ракетница самая сильная, поэтому выпадает не каждый раз */
+  const best = S.gun >= GUN.length - 1, planned = items.filter(o => o.type === 'crate' && o.gun).length, next = Math.min(GUN.length - 1, S.gun + 1 + planned), rare = next === GUN.length - 1 && Math.random() > T.rocket, gun = best || rare ? 0 : next;
+  return addItem('crate', lane, {gun, gift: luck(L), hp: Math.round((10 + 14 * (gun || (best ? 4 : 3)) ** 1.7) * steep(T.crate, L))});
 }
 function face(it) {
   const v = it.v;
@@ -1072,12 +1091,14 @@ const bell = (hz, sec, notes, gap) => () => { const list = notes.map(m => [1, 2.
 const SOUND = {
   shot0: [.2, 4, .07, .1, .22, () => { const f = svf(), g = svf(), s = sine(osc()), z = rnd(.9, 1.1); return t => sat(f(noise(), 700 + 3600 * E(t, .012), 1.1).b * 2.2 * E(t, .026) + s((62 + 170 * E(t, .016)) * z) * 1.5 * E(t, .042) + g(noise(), 850, .7).l * .55 * E(t, .07)); }],
   shot1: [.18, 4, .07, .1, .2, () => { const f = svf(), g = svf(), s = sine(osc()), z = rnd(.9, 1.1); return t => sat(f(noise(), 500 + 2900 * E(t, .014), .9).b * 2.4 * E(t, .03) + s((52 + 150 * E(t, .018)) * z) * 1.7 * E(t, .045) + (t > .045 && t < .052 ? noise() * .25 : 0) + g(noise(), 650, .7).l * .7 * E(t, .06)); }],
-  rocket: [.3, 3, .09, .2, .6, () => { const f = svf(), s = sine(osc()); return t => sat(f(noise(), 300 + 1500 * Math.min(1, t * 6) * E(t, .25), .9).b * 1.7 * E(t, .2) + s(44 + 90 * E(t, .03)) * 1.5 * E(t, .09)); }],
+  /* ракетница: у толпы сотня пусков в секунду, поэтому слышен ровный редкий залп, а не каждый выстрел */
+  rocket: [.3, 4, .17, .08, .36, () => { const f = svf(), g = svf(), s = sine(osc()), z = rnd(.92, 1.08); return t => sat(s((50 + 105 * E(t, .035)) * z) * 1.3 * E(t, .075) + f(noise(), 240 + 900 * E(t, .05), .8).l * 1.5 * E(t, .06)) + g(noise(), 1500 - 1900 * t, 1.1).b * .22 * Math.min(1, t / .03) * E(t, .1); }],
+  hit: [.36, 4, .21, .1, .62, blast(.62, 74, 1100)],
   boom: [.62, 3, .07, .4, 1.7, blast(1.7, 62, 2600)],
   thud: [.42, 3, .07, .25, .6, blast(.6, 90, 900)],
   rumble: [.6, 1, .3, .3, 2, () => { const f = svf(), s = sine(osc()), a = sine(osc()); return t => sat(f(noise(), 130, .9).l * 5 * (.6 + .4 * a(7)) + s(34) * .7) * Math.min(1, t * 5) * Math.min(1, (2 - t) * 1.2); }],
   hurt: [.42, 3, .1, .12, .35, () => { const f = svf(), s = sine(osc()), g = svf(); return t => sat(s(48 + 120 * E(t, .03)) * 1.5 * E(t, .08) + f(noise(), 900, .8).l * 1.2 * E(t, .035) + g(noise(), 2100, 3).b * .35 * E(Math.max(0, t - .02), .05)); }],
-  splat: [.17, 5, .055, .08, .3, () => { const f = svf(), g = svf(), a = rnd(300, 520), w = rnd(35, 60); return t => sat(f(noise(), a + 420 * Math.abs(Math.sin(t * w)) * E(t, .1), 3).b * 2 * E(t, .055) + g(noise(), 240, .8).l * 2.4 * E(t, .04)); }],
+  splat: [.17, 5, .08, .08, .3, () => { const f = svf(), g = svf(), a = rnd(300, 520), w = rnd(35, 60); return t => sat(f(noise(), a + 420 * Math.abs(Math.sin(t * w)) * E(t, .1), 3).b * 2 * E(t, .055) + g(noise(), 240, .8).l * 2.4 * E(t, .04)); }],
   groan: [.13, 4, 1, .4, 1.5, voice(62, 92, 1.5, .35, .25)],
   growl: [.34, 2, .25, .35, 1, voice(48, 74, 1, .9, .5)],
   roar: [.6, 2, .4, .55, 2.1, voice(40, 88, 2.1, 1, .8)],
@@ -1129,9 +1150,9 @@ function tone(name, when, vol, rate, to, pan = 0) {
   for (const t of to) end.connect(t); s.start(when); return g;
 }
 function sfx(name, vol = 1, rate = 1, x = null) {
-  if (!au || quiet > 1 || au.ctx.state !== 'running') return;
+  if (!au || !loud('e') || au.ctx.state !== 'running') return;
   const s = SOUND[name], now = au.ctx.currentTime; if (now - (au.last[name] ?? -9) < s[2]) return; au.last[name] = now;
-  const g = tone(name, now, s[0] * vol, rate * rnd(.95, 1.06), [au.fx], x === null ? 0 : x / W.half * .6);
+  const g = tone(name, now, s[0] * vol * loud('e'), rate * rnd(.95, 1.06), [au.fx], x === null ? 0 : x / W.half * .6);
   if (s[3]) { const w = au.ctx.createGain(); w.gain.value = s[3]; g.connect(w); w.connect(au.room); }
 }
 /* ---------- Музыка: медленные аккорды в ре миноре, редкое пианино; в бою добавляется пульс, у босса — тиканье и низкие струны ---------- */
@@ -1150,22 +1171,36 @@ function beat(n, at, heat, fight) {
   if (fight && n % (heat > .5 ? 2 : 4) === 0) tone('heart', at, .34 + heat * .2, 1, [au.song]);
   if (heat > .3) { tone('tick', at, .11 * heat, 1, [au.song], .35); tone('tick', at + .25, .055 * heat, 1.12, [au.song], -.35); tone('low', at, .2 * heat, [1, 1, 1.0595, 1, 1, 1.189, 1.0595, 1][n % 8] * hzOf(CHORDS[bar][0]) / 73.4 * (bar === 0 ? 1 : 2) ** (bar === 0 ? 0 : 0), [au.song]); }
 }
+function songVolume(soft) { if (au) au.song.gain.setTargetAtTime((S.mode === 'pause' ? .4 : S.mode === 'play' ? .72 : .85) * loud('m'), au.ctx.currentTime, soft); }
 function conduct() {
   if (!au || au.ctx.state !== 'running') return;
   const now = au.ctx.currentTime, play = S.mode === 'play', hot = play && (S.rage > 0 || S.bosses.some(b => !b.dead));
   au.heat += ((hot ? 1 : 0) - au.heat) * .06;
-  au.song.gain.setTargetAtTime(quiet ? 0 : S.mode === 'pause' ? .4 : play ? .72 : .85, now, .6);
+  songVolume(.6);
   if (au.at < now) au.at = now + .1;
-  while (au.at < now + .5) { if (!quiet) beat(au.beat, au.at, au.heat, play); au.beat++; au.at += .5; }
+  while (au.at < now + .5) { if (loud('m')) beat(au.beat, au.at, au.heat, play); au.beat++; au.at += .5; }
   if (play && !S.over && Math.random() < .045) { const z = zs[Math.floor(Math.random() * zs.length)]; if (z && !z.dead && z.z > -50) sfx('groan', clamp(1.15 + z.z / 60, .3, 1), rnd(.8, 1.25), z.x); }
 }
 setInterval(conduct, 120);
-/* 0 — всё, 1 — без музыки, 2 — тишина */
-let quiet = 0; try { quiet = clamp(Math.floor(+localStorage.getItem('zombies-snd')) || 0, 0, 2); } catch {}
-function wake() { try { au = au || rig(new (self.AudioContext || self.webkitAudioContext)()); if (au.ctx.state !== 'running' && !document.hidden) au.ctx.resume().catch(() => {}); } catch {} }
+/* настройки звука: m и e — включены ли музыка и эффекты, mv и ev — громкость в процентах; 70 — как задумано */
+const snd = {m: 1, e: 1, mv: 70, ev: 70};
+try { const q = JSON.parse(localStorage.getItem('zombies-snd')); if (typeof q === 'number') { snd.m = q > 0 ? 0 : 1; snd.e = q > 1 ? 0 : 1; } else if (q) for (const k in snd) if (Number.isFinite(q[k])) snd[k] = clamp(Math.round(q[k]), 0, k.length > 1 ? 100 : 1); } catch {}
+const loud = k => snd[k] ? (snd[k + 'v'] / 70) ** 1.5 : 0;function wake() { try { au = au || rig(new (self.AudioContext || self.webkitAudioContext)()); if (au.ctx.state !== 'running' && !document.hidden) au.ctx.resume().catch(() => {}); } catch {} }
 for (const e of ['pointerup', 'touchend', 'keydown']) addEventListener(e, wake);
 document.addEventListener('visibilitychange', () => { if (au) document.hidden ? au.ctx.suspend() : au.ctx.resume().catch(() => {}); });
-{ const b = $('snd'), show = () => { b.textContent = ['Звук: всё', 'Без музыки', 'Без звука'][quiet]; }; show(); b.onclick = () => { quiet = (quiet + 1) % 3; try { localStorage.setItem('zombies-snd', quiet); } catch {} show(); wake(); sfx('bell'); }; }
+{
+  const box = $('sound'), show = () => { for (const k of ['m', 'e']) { const on = !!snd[k]; $(k + 'On').setAttribute('aria-checked', on); $(k + 'V').value = snd[k + 'v']; $(k + 'P').textContent = snd[k + 'v'] + '%'; $(k + 'V').parentNode.classList.toggle('off', !on); } };
+  const save = () => { try { localStorage.setItem('zombies-snd', JSON.stringify(snd)); } catch {} show(); wake(); songVolume(.08); };
+  $('snd').onclick = () => { show(); box.showModal(); };
+  $('sOk').onclick = () => box.close();
+  box.onclick = e => { if (e.target === box) { const r = box.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) box.close(); } };
+  for (const k of ['m', 'e']) {
+    $(k + 'On').onclick = () => { snd[k] = snd[k] ? 0 : 1; if (snd[k] && !snd[k + 'v']) snd[k + 'v'] = 70; save(); if (k === 'e') sfx('bell'); };
+    /* ползунок сам включает звук, а на нуле выключает */
+    $(k + 'V').oninput = e => { snd[k + 'v'] = +e.target.value; snd[k] = snd[k + 'v'] ? 1 : 0; save(); };
+    $(k + 'V').onchange = () => { if (k === 'e') sfx('bell'); };
+  }
+}
 function burst(x, y, z, color, n, power = 3) {
   const c = lin(color);
   for (let i = 0; i < n; i++) {
@@ -1223,7 +1258,7 @@ function hurtBoss(b, d) {
   zs.forEach(z => z.dead || killZ(z)); pop(BOSS[b.kind].name + ': готово!', 2300);
 }
 function boom(x, z, d, r) {
-  sfx('boom', .42, 1.5, x);
+  sfx('hit', 1, 1, x);
   burst(x, .8, z, '#ff9a2e', 7, 4); shine(x, 1, z, '#ff8a2a', 4, .22, 3); if (Math.random() < .4) smog(x, .7, z, 1, 1.6);
   for (const o of zs) if (!o.dead && (o.x - x) ** 2 + (o.z - z) ** 2 < r * r) hurtZ(o, d * .7);
 }
@@ -1241,7 +1276,7 @@ function shoot(dt) {
       if (S.turn % 2 === 0 || n < 6) shine(x + .02, 1.3, z - .3, '#ffb63a', g.blast ? 1.9 : 1.15, .06);
       bs.push({x, z, vx: near ? clamp((near.x - x) / ((z - near.z) / 52), -14, 14) : 0, d: dmg, r: g.blast || 0, t: 0});
     }
-    sfx(g.blast ? 'rocket' : S.gun > 1 ? 'shot1' : 'shot0', Math.min(1, .6 + n * .02), 1, S.x);
+    sfx(g.blast ? 'rocket' : S.gun > 1 ? 'shot1' : 'shot0', g.blast ? Math.max(.65, 1 - n * .012) : Math.min(1, .6 + n * .02), 1, S.x);
   }
 }
 /* ---------- Опасности: круги, полосы, то что катится, могилы ---------- */
@@ -1699,7 +1734,7 @@ function draw(dt) {
 /* ---------- Управление ---------- */
 const map = {ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r'};
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || $('sound').open) return;
   if (map[e.code] && S.mode === 'play') { keys[map[e.code]] = true; drag = null; e.preventDefault(); }
   if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) S.mode === 'pause' ? start() : pause();
 });
