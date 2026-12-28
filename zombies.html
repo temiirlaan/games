@@ -43,6 +43,7 @@ h1{clear:both;margin:0;padding-top:8px;font:400 clamp(32px,9vw,50px)/1.05 "Russo
 #go{height:58px;font:400 23px/1 "Russo One",Rubik,sans-serif;background:#ffb81f;color:#3b1d00;box-shadow:0 5px 0 #a85f00}
 #shop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #shop button{height:auto;padding:9px 4px;display:grid;gap:5px;justify-items:center;background:#3a3943;box-shadow:none;font-size:15px;line-height:1.15}
+#snd{height:44px;float:right;background:var(--tar);box-shadow:none;font-size:15px;padding:0 14px}@media(min-width:900px) and (min-height:521px){#snd{float:none;margin-left:8px}}
 #up3{grid-column:1/-1;display:flex!important;justify-content:center;align-items:baseline;gap:10px!important}
 #shop small{font-weight:500;font-size:13px;color:#c9c5d3}
 #shop b{color:var(--gold);font-size:15px}
@@ -63,7 +64,7 @@ h1{clear:both;margin:0;padding-top:8px;font:400 clamp(32px,9vw,50px)/1.05 "Russo
 <div class="boss" hidden><span></span><div><i></i></div></div>
 <div id="pop" aria-live="polite"></div>
 <main id="menu">
-  <div id="head"><a class="back" href="index.html">‹ Все игры</a><h1 id="title">Зомби из рекламы</h1><p id="msg">Загружаю шоссе…</p></div>
+  <div id="head"><a class="back" href="index.html">‹ Все игры</a><button id="snd"></button><h1 id="title">Зомби из рекламы</h1><p id="msg">Загружаю шоссе…</p></div>
   <div id="sheet">
     <div id="pick"><button id="prev" aria-label="Предыдущий уровень">‹</button><div><span id="lvl"></span><small id="who"></small></div><button id="next" aria-label="Следующий уровень">›</button></div>
     <button id="go" disabled>В бой</button>
@@ -656,6 +657,48 @@ const HAT = {
   29: [[G.ball, '#2f7fb8', [0, .75, -.18], [.86, .74, .62]], ...[-1, 1].flatMap(s => [[G.box, '#ffcf3f', [s * .72, .1, .1], [.34, 1.1, .3], [0, 0, s * .12]], [G.box, '#2f7fb8', [s * .72, .3, .14], [.36, .16, .32], [0, 0, s * .12]], [G.box, '#2f7fb8', [s * .74, -.1, .14], [.36, .16, .32], [0, 0, s * .12]]]), [G.cyl, '#ffcf3f', [0, 1.08, .02], [.7, .16, .6]], [G.cone, '#ffcf3f', [0, 1.45, .5], [.13, .6, .13]], [G.box, '#2f7fb8', [0, -.22, .6], [.18, .6, .16]]],
   10: [[G.cyl, '#ffcf3f', [0, 1.15, 0], [.56, .3, .56]], ...ringOf(7, a => [G.cone, '#ffcf3f', [Math.sin(a) * .5, 1.45, Math.cos(a) * .5], [.13, .42, .13]]), [G.dot, '#e23636', [0, 1.15, .56], [.1, .1, .06]]]
 };
+/* ---------- Щит: шар из шестиугольных сот с выпуклыми рёбрами, медленно крутится ---------- */
+const combGeo = (() => {
+  /* соты — изнанка разбитого икосаэдра: вокруг каждой его вершины собирается одна ячейка */
+  const ico = new THREE.IcosahedronGeometry(1, 3).attributes.position, cells = new Map(), v = new THREE.Vector3(), key = q => [q.x, q.y, q.z].map(n => Math.round(n * 1e3) || 0).join();
+  for (let i = 0; i < ico.count; i += 3) { const t = [0, 1, 2].map(j => new THREE.Vector3().fromBufferAttribute(ico, i + j).normalize()), mid = new THREE.Vector3().add(t[0]).add(t[1]).add(t[2]).normalize(); for (const p of t) { const k = key(p); if (!cells.has(k)) cells.set(k, {c: p, r: []}); cells.get(k).r.push(mid); } }
+  const pos = [], nor = [], info = [], put = (a, b, c, glow, id) => { const n = new THREE.Vector3().crossVectors(b.clone().sub(a), c.clone().sub(a)).normalize(); if (n.dot(a) < 0) { [b, c] = [c, b]; n.negate(); } for (const q of [a, b, c]) { pos.push(q.x, q.y, q.z); nor.push(n.x, n.y, n.z); info.push(glow, id); } };
+  for (const {c, r} of cells.values()) {
+    const e = new THREE.Vector3().subVectors(r[0], c).projectOnPlane(c).normalize(), f = new THREE.Vector3().crossVectors(c, e), id = Math.random();
+    const ang = q => { v.subVectors(q, c); return Math.atan2(v.dot(f), v.dot(e)); }; r.sort((a, b) => ang(a) - ang(b));
+    const lay = (k, h) => r.map(q => c.clone().lerp(q, k).normalize().multiplyScalar(h)), out = lay(.985, 1), top = lay(.93, 1.035), inn = lay(.83, 1.03), low = lay(.79, .985), hub = c.clone().multiplyScalar(1.0);
+    r.forEach((_, i) => { const j = (i + 1) % r.length; for (const [a, b] of [[out, top], [top, inn], [inn, low]]) { put(a[i], a[j], b[i], 1, id); put(a[j], b[j], b[i], 1, id); } put(hub, low[i], low[j], 0, id); });
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('info', new THREE.Float32BufferAttribute(info, 2)); return g;
+})();
+const combTime = {value: 0};
+function comb(color) {
+  const u = {c: {value: lin(color)}, t: combTime, hit: {value: 0}}, g = new THREE.Group();
+  /* сначала дальняя стенка, потом ближняя: так видно, что шар полый */
+  for (const back of [1, 0]) {
+    const m = new THREE.Mesh(combGeo, new THREE.ShaderMaterial({uniforms: u, defines: back ? {BACK: ''} : {}, side: back ? THREE.BackSide : THREE.FrontSide, transparent: true, depthWrite: false, toneMapped: false,
+      vertexShader: 'attribute vec2 info; varying vec2 vI; varying vec3 vN, vV, vP; void main(){ vI = info; vP = position; vN = normalize(normalMatrix * normal); vec4 q = modelViewMatrix * vec4(position, 1.); vV = -q.xyz; gl_Position = projectionMatrix * q; }',
+      fragmentShader: `varying vec2 vI; varying vec3 vN, vV, vP; uniform vec3 c; uniform float t, hit;
+      void main(){
+        vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(.45, .8, .5));
+        #ifdef BACK
+          n = -n;
+        #endif
+        float f = pow(1. - clamp(abs(dot(n, v)), 0., 1.), 2.2), d = max(dot(n, l), 0.), s = pow(max(dot(reflect(-l, n), v), 0.), 34.);
+        /* по сотам бежит волна света, отдельные ячейки тихо мерцают */
+        float w = smoothstep(.16, 0., abs(vP.y - (fract(t * .22) * 3. - 1.5))), k = .5 + .5 * sin(t * 1.6 + vI.y * 40.);
+        vec3 e = pow(c, vec3(.4545));
+        vec3 q = mix(e * (.35 + .5 * d) + e * w * .5, e * (.3 + .85 * d) + vec3(1.) * (s * .9 + w * .35 + f * .2), vI.x) + vec3(1.) * hit * (.25 + .6 * vI.x);
+        float a = mix(.05 + .3 * f + .07 * k * step(.7, vI.y) + .12 * w + .18 * s, .52 + .3 * f + .25 * w, vI.x) + hit * .3;
+        #ifdef BACK
+          a *= .32;
+        #endif
+        gl_FragColor = vec4(q, clamp(a, 0., .92));
+      }`}));
+    m.renderOrder = 3 - back; m.frustumCulled = false; g.add(m);
+  }
+  g.userData.hit = u.hit; return g;
+}
 /* ---------- Звери: тело, головы, лапы и то, что качается само (хвост, крылья, щупальца) ---------- */
 G.wing = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(.36, .6); s.lineTo(1, .46); s.quadraticCurveTo(.84, .26, .84, -.06); s.quadraticCurveTo(.66, .1, .56, -.26); s.quadraticCurveTo(.4, -.02, .16, -.36); s.closePath(); return new THREE.ExtrudeGeometry(s, {depth: .03, bevelEnabled: false, curveSegments: 6}); })();
 const eyes = (x, y, z, r = .14, c = '*#ffd21f') => [-1, 1].flatMap(s => [[G.dot, c, [s * x, y, z], [r, r, r * .7]], [G.dot, '#14101c', [s * x, y, z + r * .5], [r * .35, r * .8, r * .32]]]);
@@ -713,7 +756,7 @@ function beast(kind) {
   const g = new THREE.Group(), d = BEAST[BOSS[kind].beast](BOSS[kind]), put = ([at, parts]) => { const m = smooth(parts); m.position.set(...at); g.add(m); return m; };
   g.add(smooth(d.still));
   const heads = (d.heads || [d.head]).map(put), legs = d.legs.map(put), arms = (d.arms || []).map(put), wag = d.wag.map(w => ({m: put(w), ax: w[2], amp: w[3], sp: w[4], ph: w[5] || 0, base: w[6] || 0}));
-  const bubble = new THREE.Mesh(G.ball, new THREE.MeshBasicMaterial({color: lin('#59c8ff'), transparent: true, opacity: .34, depthWrite: false}));
+  const bubble = comb('#59c8ff');
   bubble.position.y = 3; bubble.scale.set(2.8, 3.6, 3.2); g.add(bubble); g.visible = false; scene.add(g);
   return {g, head: heads[0], heads, arms, legs, wag, bubble};
 }
@@ -744,7 +787,7 @@ function giant(kind) {
     const l = smooth([[G.cyl, trousers, [0, -.7, 0], [.46, 1.5, .46]], [G.cyl, skirted ? '#fff' : trousers, [0, -1.32, 0], [.44, .16, .44]], [G.ball, shoe, [0, -1.55, .18], [.44, .26, .66]]]);
     l.position.set(s * .58, 1.8, 0); g.add(l); legs.push(l);
   }
-  const bubble = new THREE.Mesh(G.ball, new THREE.MeshBasicMaterial({color: lin('#59c8ff'), transparent: true, opacity: .34, depthWrite: false}));
+  const bubble = comb('#59c8ff');
   bubble.position.y = 3; bubble.scale.set(2.2, 3.4, 2.1); g.add(bubble);
   g.visible = false; scene.add(g);
   return {g, head, arms, legs, bubble};
@@ -781,7 +824,7 @@ const POOL = {
     ...[-1, 1].flatMap(s => [[G.cyl, '#4b4a52', [s * 2.2, .05, -1.4], [.32, 1.2, .32], [1.57, 0, 0]], [G.box, '#ffe27a', [s * 3.3, .2, -.5], [.8, .05, .8]]])])),
   hook: pool(2, () => solid([[G.cyl, '#8c97a4', [0, 1.2, -15], [.07, 30, .07], [1.57, 0, 0]], [G.ring, '#d5dde6', [0, 1.2, .5], [.7, .7, 2.2], [1.57, 0, 0]], [G.cone, '#d5dde6', [.7, 1.2, .1], [.2, .8, .2], [-1.57, 0, 0]]]))
 };
-const ward = new THREE.Mesh(G.ball, new THREE.MeshBasicMaterial({color: lin('#59ffb0'), transparent: true, opacity: .28, depthWrite: false})); ward.visible = false; scene.add(ward);
+const ward = comb('#3dffc0'); ward.visible = false; scene.add(ward);
 
 /* ---------- Ворота и ящики ---------- */
 const gold = glow('#ffc93a'), bluePost = glow('#69c8ff'), redPost = glow('#ff7a6a');
@@ -909,7 +952,7 @@ function plan(L) {
   /* «безумие»: сирена, толпа по всем полосам и мини-босс; с восьмого уровня дважды */
   (L < 2 ? [] : L < 8 ? [.62] : [.42, .8]).forEach((f, q) => {
     const t = end * f, lane = W.z[Math.floor(rnd(0, zn))];
-    ev.push([t - 1.2, () => { S.rage = 11; S.shake = 1; pop('БЕЗУМИЕ!', 2200); beep(260, 720, .7, 'sawtooth', .1); setTimeout(() => S.mode === 'play' && beep(260, 720, .7, 'sawtooth', .1), 750); }],
+    ev.push([t - 1.2, () => { S.rage = 11; S.shake = 1; pop('БЕЗУМИЕ!', 2200); sfx('siren'); sfx('roar', .6); }],
       [t, () => { mini(L, lane, q); W.z.forEach((l, i) => horde(l, Math.round((T.open + Math.min(L, 14) * .8 + waves * f * T.wave) * share * T.rage), L, i + 1)); }]);
   });
   ev.push([end, () => summon(L)]);
@@ -947,11 +990,11 @@ const gate = (L, i, lane) => addItem('gate', lane, {val: L > 1 && i % 4 === 3 ||
 /* что лежит в ящике, когда оружие уже лучшее */
 const BONUS = {
   men: ['+3', () => { S.squad += 3; pop('+3 в отряд'); }],
-  ward: ['Щит', () => { S.ward = 3; pop('Щит на три удара!'); }],
-  cold: ['Лёд', () => { S.cold = 4.5; pop('Зомби замёрзли!'); beep(900, 300, .5, 'triangle', .1); }],
+  ward: ['Щит', () => { S.ward = 3; sfx('shieldUp'); pop('Щит на три удара!'); }],
+  cold: ['Лёд', () => { S.cold = 4.5; pop('Зомби замёрзли!'); sfx('ice'); }],
   /* самолёт пролетает над дорогой, бомбы ложатся рядами, три летят прямо в босса */
   air: ['Бомбы', () => {
-    pop('Бомбы! Ложись!', 1300); beep(90, 260, 1.3, 'sawtooth', .1); S.air = {t: 0, kills: 0};
+    pop('Бомбы! Ложись!', 1300); sfx('plane'); S.air = {t: 0, kills: 0};
     for (let i = 0; i < 11; i++) for (const s of [-1, 1]) hz.push({k: 'bomb', x: s * W.half * .5 + rnd(-.6, .6), z: -6 - i * 4, t: -.25 - i * .09});
     for (const b of S.bosses) if (!b.fake && !b.dead) for (const q of [0, 1, 2]) hz.push({k: 'bomb', boss: b, x: b.x + (q - 1) * 1.3, z: b.z, t: -.7 - q * .16});
   }]
@@ -991,7 +1034,7 @@ function summon(L) {
   const list = LV[L].boss;
   list.forEach((k, i) => bossAt(k, i, SPAWN - i * 4, bossHp(L)));
   items.forEach(o => { if (o.type === 'crate' && o.z < -60 && W.z.includes(W.at.indexOf(o.x))) o.hp = Math.min(o.hp, 1); });
-  pop(list[0] === list[1] ? 'Близнецы идут!' : list.map(k => BOSS[k].name).join(' и ') + (list[1] ? ' идут!' : ' идёт!'), 2200); beep(80, 40, .7, 'sawtooth', .12);
+  pop(list[0] === list[1] ? 'Близнецы идут!' : list.map(k => BOSS[k].name).join(' и ') + (list[1] ? ' идут!' : ' идёт!'), 2200); sfx('roar');
 }
 function clear() {
   zs.length = bs.length = bits.length = lobs.length = hz.length = 0;
@@ -1001,14 +1044,128 @@ function clear() {
 }
 
 /* ---------- Звук и искры ---------- */
-let ac, noisy = 0;
-function beep(a, b, t, type = 'sine', vol = .1) {
-  if (!ac) return;
-  const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime;
-  o.type = type; o.frequency.setValueAtTime(a, n); o.frequency.exponentialRampToValueAtTime(b, n + t);
-  g.gain.setValueAtTime(vol, n); g.gain.exponentialRampToValueAtTime(.001, n + t);
-  o.connect(g); g.connect(ac.destination); o.start(); o.stop(n + t);
+/* ---------- Звук: каждый эффект собран из шума, резонансов и ударов и заранее записан в память, как семпл ---------- */
+const RATE = 32000, TAU = Math.PI * 2, noise = () => Math.random() * 2 - 1, E = (t, d) => Math.exp(-t / d), sat = x => Math.tanh(x);
+const osc = () => { let p = Math.random(); return f => (p += f / RATE, p -= Math.floor(p)); };
+const sine = o => f => Math.sin(o(f) * TAU), sawOf = o => f => o(f) * 2 - 1;
+/* фильтр: после вызова в f.l низ, в f.b полоса, в f.h верх */
+const svf = () => { const f = (x, hz, q = .7) => { const k = 2 * Math.sin(Math.PI * Math.min(hz, 5000) / RATE); f.l += k * f.b; f.h = x - f.l - f.b / q; f.b += k * f.h; return f; }; f.l = f.b = f.h = 0; return f; };
+function bake(sec, make) {
+  const n = Math.floor(sec * RATE), a = new Float32Array(n), f = make(); let top = 0;
+  for (let i = 0; i < n; i++) { a[i] = f(i / RATE); top = Math.max(top, Math.abs(a[i])); }
+  for (let i = 0; i < n; i++) a[i] *= .9 / (top || 1) * Math.min(1, i / 24, (n - i) / 400);
+  return a;
 }
+const mix2 = (a, b, k) => a + (b - a) * clamp(k, 0, 1);
+/* голос чудища: рычание, пропущенное через «рот» */
+const voice = (lo, hi, sec, rough, dirt) => () => { const s = sawOf(osc()), s2 = sawOf(osc()), am = sine(osc()), a = svf(), b = svf(), c = svf(), d = svf(), sub = sine(osc()), w = rnd(.8, 1.2); return t => {
+  const k = t / sec, bend = Math.sin(Math.min(1, k * 1.15) * Math.PI), hz = mix2(lo, hi, bend) * (1 + Math.sin(t * 9 * w) * .025 + Math.sin(t * 61 * w) * .012), env = Math.min(1, t / (sec * .16)) * Math.min(1, (1 - k) * 3), open = bend;
+  const x = (s(hz) + s2(hz * 1.013) * .7) * (1 - rough * .5 + rough * .5 * am(27 * w)) + d(noise(), 700, .8).l * dirt;
+  return sat((a(x, mix2(320, 720, open), 5).b * 1.1 + b(x, mix2(820, 1250, open), 6).b * .6 + c(x, 2300, 5).b * .07) * 1.2 + sub(hz * .5) * rough * .55) * env;
+}; };
+const blast = (sec, low, bright) => () => { const f = svf(), g = svf(), s = sine(osc()); let crack = 0; return t => {
+  if (Math.random() < .0022 * E(t, sec * .3)) crack = 1; crack *= .985;
+  return sat(f(noise(), 60 + bright * E(t, sec * .13), .8).l * 2.6 * E(t, sec * .26) + s(28 + low * E(t, .09)) * 1.3 * E(t, sec * .22) + g(noise() * crack, 900, 1.2).b * .5 + (t < .012 ? noise() : 0));
+}; };
+const bell = (hz, sec, notes, gap) => () => { const list = notes.map(m => [1, 2.01, 3.03, 5.4].map(() => sine(osc()))); return t => { let y = 0; notes.forEach((m, i) => { const q = t - i * gap; if (q > 0) list[i].forEach((o, j) => { y += o(hz * m * [1, 2.01, 3.03, 5.4][j]) * [1, .34, .16, .07][j] * E(q, sec * [.34, .2, .12, .05][j]) * Math.min(1, q / .003); }); }); return y; }; };
+/* [громкость, сколько вариантов, минимальная пауза, сколько эха, рецепт] */
+const SOUND = {
+  shot0: [.2, 4, .07, .1, .22, () => { const f = svf(), g = svf(), s = sine(osc()), z = rnd(.9, 1.1); return t => sat(f(noise(), 700 + 3600 * E(t, .012), 1.1).b * 2.2 * E(t, .026) + s((62 + 170 * E(t, .016)) * z) * 1.5 * E(t, .042) + g(noise(), 850, .7).l * .55 * E(t, .07)); }],
+  shot1: [.18, 4, .07, .1, .2, () => { const f = svf(), g = svf(), s = sine(osc()), z = rnd(.9, 1.1); return t => sat(f(noise(), 500 + 2900 * E(t, .014), .9).b * 2.4 * E(t, .03) + s((52 + 150 * E(t, .018)) * z) * 1.7 * E(t, .045) + (t > .045 && t < .052 ? noise() * .25 : 0) + g(noise(), 650, .7).l * .7 * E(t, .06)); }],
+  rocket: [.3, 3, .09, .2, .6, () => { const f = svf(), s = sine(osc()); return t => sat(f(noise(), 300 + 1500 * Math.min(1, t * 6) * E(t, .25), .9).b * 1.7 * E(t, .2) + s(44 + 90 * E(t, .03)) * 1.5 * E(t, .09)); }],
+  boom: [.62, 3, .07, .4, 1.7, blast(1.7, 62, 2600)],
+  thud: [.42, 3, .07, .25, .6, blast(.6, 90, 900)],
+  rumble: [.6, 1, .3, .3, 2, () => { const f = svf(), s = sine(osc()), a = sine(osc()); return t => sat(f(noise(), 130, .9).l * 5 * (.6 + .4 * a(7)) + s(34) * .7) * Math.min(1, t * 5) * Math.min(1, (2 - t) * 1.2); }],
+  hurt: [.42, 3, .1, .12, .35, () => { const f = svf(), s = sine(osc()), g = svf(); return t => sat(s(48 + 120 * E(t, .03)) * 1.5 * E(t, .08) + f(noise(), 900, .8).l * 1.2 * E(t, .035) + g(noise(), 2100, 3).b * .35 * E(Math.max(0, t - .02), .05)); }],
+  splat: [.17, 5, .055, .08, .3, () => { const f = svf(), g = svf(), a = rnd(300, 520), w = rnd(35, 60); return t => sat(f(noise(), a + 420 * Math.abs(Math.sin(t * w)) * E(t, .1), 3).b * 2 * E(t, .055) + g(noise(), 240, .8).l * 2.4 * E(t, .04)); }],
+  groan: [.13, 4, 1, .4, 1.5, voice(62, 92, 1.5, .35, .25)],
+  growl: [.34, 2, .25, .35, 1, voice(48, 74, 1, .9, .5)],
+  roar: [.6, 2, .4, .55, 2.1, voice(40, 88, 2.1, 1, .8)],
+  fall: [.6, 2, .3, .5, 2, () => { const v = voice(34, 74, 1.5, 1, .7)(), f = svf(), s = sine(osc()); return t => (t < 1.5 ? v(t) * .9 : 0) + (t > 1 ? sat(s(36 + 60 * E(t - 1, .06)) * 1.5 * E(t - 1, .22) + f(noise(), 380, .7).l * 2 * E(t - 1, .2)) : 0); }],
+  siren: [.24, 1, 2, .6, 4.4, () => { const a = sawOf(osc()), b = sawOf(osc()), f = svf(); return t => { const up = Math.sin(Math.min(1, t / 4.4) * Math.PI) ** .7, hz = 170 + 290 * up; return f(a(hz) + b(hz * 1.5) * .5, 500 + 900 * up, 1).l * Math.min(1, t * 2) * Math.min(1, (4.4 - t) * .9); }; }],
+  bell: [.24, 1, .06, .35, 1.1, bell(587.3, 1.1, [1, 1.5], .075)],
+  buy: [.26, 1, .06, .35, 1.4, bell(440, 1.2, [1, 1.335, 2], .07)],
+  win: [.4, 1, 1, .6, 3.2, bell(293.7, 2.6, [1, 1.5, 2, 2.52, 3], .13)],
+  lose: [.42, 1, 1, .6, 3, () => { const o = [1, 1.19, 1.5].map(() => sawOf(osc())), f = svf(), s = sine(osc()); return t => f([1, 1.19, 1.5].reduce((y, m, i) => y + o[i](110 * m * (1 - .16 * Math.min(1, t / 2.4))), 0), 240 + 700 * E(t, .6), .8).l * E(t, 1) * Math.min(1, t * 9) + s(40) * E(t, .5) * 1.2; }],
+  crack: [.4, 4, .06, .15, .45, () => { const f = svf(), g = svf(), hits = [0, .018, .05, rnd(.08, .13)], hz = hits.map(() => rnd(420, 1300)); return t => { let y = 0; hits.forEach((h, i) => { if (t >= h && t < h + .06) y = y + noise() * E(t - h, .008 + i * .003) * (1 - i * .15); }); const i = hits.filter(h => t >= h).length - 1; return sat(f(y, hz[i], 4).b * 2.4 + g(y, 220, 1.4).l * 3); }; }],
+  gun: [.34, 1, .1, .15, .5, () => { const f = svf(), g = svf(); return t => { const a = t < .16 ? t : t - .16, y = noise() * E(a, t < .16 ? .006 : .011); return f(y, t < .16 ? 2700 : 1500, 7).b * 1.2 + g(y, 500, 2).b; }; }],
+  shieldUp: [.32, 1, .1, .6, 1.5, () => { const o = [1, 1.5, 2, 3.01, 4.02].map(() => sine(osc())), f = svf(); return t => { const k = Math.min(1, t / .5), e = Math.min(1, t * 6) * E(Math.max(0, t - .35), .35); return (o.reduce((y, s, i) => y + s(220 * [1, 1.5, 2, 3.01, 4.02][i] * (.75 + .25 * k)) * [.5, .5, .4, .22, .14][i] * (.75 + .25 * Math.sin(t * (17 + i * 5))), 0) + f(noise(), 900 + 3500 * k, 4).b * .25) * e; }; }],
+  shieldHit: [.4, 3, .06, .5, .9, () => { const m = rnd(.94, 1.06), r = [1, 1.47, 2.09, 2.83, 3.91], o = r.map(() => sine(osc())), s = sine(osc()); return t => o.reduce((y, q, i) => y + q(640 * m * r[i]) * [.5, .4, .3, .2, .12][i] * E(t, .22 / (1 + i * .5)), 0) + s(70 + 120 * E(t, .03)) * 1.1 * E(t, .07); }],
+  ice: [.34, 1, .2, .6, 1.8, () => { const p = Array.from({length: 22}, (_, i) => [i * .035 + rnd(0, .05), rnd(1300, 4200), sine(osc())]), f = svf(); return t => { let y = 0; for (const [at, hz, o] of p) if (t > at) y += o(hz) * E(t - at, .13) * .3; return y + f(noise(), 3000 - 1300 * Math.min(1, t), 1.5).b * .5 * E(t, .3); }; }],
+  plane: [.5, 1, 1, .35, 3, () => { const a = sawOf(osc()), b = sawOf(osc()), am = sine(osc()), f = svf(), g = svf(); return t => { const near = Math.exp(-(((t - 1.15) / .62) ** 2)), hz = 104 - 34 * clamp((t - .8) / .8, 0, 1); return sat((f((a(hz) + b(hz * 1.51) * .6) * (.6 + .4 * am(hz / 4)), 300 + 900 * near, .9).l + g(noise(), 420 + 500 * near, .8).l * .9) * near * 1.6); }; }],
+  horn: [.24, 1, .3, .3, 1.1, () => { const a = sawOf(osc()), b = sawOf(osc()), f = svf(), g = svf(), n = svf(); return t => { const on = t < .16 || t > .24 && t < .62 ? 1 : 0; on ? 0 : 0; return sat(f((a(392) + b(494)) * on, 1500, 1).l * .9) * .7 + g(n(noise(), 500, 1).b, 240 + 700 * Math.sin(t / 1.1 * Math.PI), 1.2).b * 1.5 * Math.sin(t / 1.1 * Math.PI); }; }],
+  whoosh: [.42, 2, .08, .25, .75, () => { const f = svf(), g = svf(); return t => { const k = Math.sin(t / .75 * Math.PI) ** 1.6; return f(noise(), 260 + 1500 * k, 2).b * k + g(noise(), 180, .8).l * k * .8; }; }],
+  laser: [.26, 1, .2, .35, 2.2, () => { const a = sawOf(osc()), b = sine(osc()), f = svf(); return t => f(a(118 + 6 * b(43)) + a(119) * 0 + noise() * .3, 500 + 1500 * Math.min(1, t * 1.1), 2.2).b * Math.min(1, t * 2.5) * Math.min(1, (2.2 - t) * 2) * (.75 + .25 * Math.sin(t * 190)); }],
+  fire: [.5, 2, .2, .3, 2, () => { const f = svf(), g = svf(); let c = 0; return t => { if (Math.random() < .002) c = 1; c *= .97; const e = Math.min(1, t * 5) * Math.min(1, (2 - t) * 1.1); return sat(f(noise(), 420 + 320 * Math.sin(t * 13) * Math.sin(t * 5.3) + 260, .8).l * 1.8 + g(noise() * c, 1900, 1.4).b * .9) * e; }; }],
+  eerie: [.3, 1, .3, .8, 2.4, () => { const o = [1, 1.06, 1.414, 2.1].map(() => sine(osc())); return t => o.reduce((y, s, i) => y + s(330 * [1, 1.06, 1.414, 2.1][i] * (1 - .12 * t / 2.4 + .008 * Math.sin(t * 31))) * .35, 0) * Math.min(1, t * 3) * E(Math.max(0, t - .4), .6); }],
+  /* инструменты музыки: мягкое пианино на ре, сердце, глухой стук, низкая струна */
+  key: [1, 1, 0, 0, 3.6, () => { const o = [1, 2.002, 3.008, 4.02, 5.04].map(() => sine(osc())), f = svf(); return t => o.reduce((y, s, i) => y + s(293.66 * [1, 2.002, 3.008, 4.02, 5.04][i]) * [1, .32, .13, .05, .02][i] * (E(t, .28 / (1 + i * .4)) * .6 + E(t, 1.05 / (1 + i * .7)) * .4), 0) * Math.min(1, t / .006) + f(noise(), 420, 1).l * .3 * E(t, .02); }],
+  heart: [1, 1, 0, 0, .8, () => { const s = sine(osc()); return t => { const b = t > .26 ? t - .26 : 0; return s(38 + 34 * E(t > .26 ? b : t, .03)) * ((t < .26 ? E(t, .07) : 0) + (t > .26 ? .65 * E(b, .08) : 0)) * Math.min(1, (t > .26 ? b : t) / .008); }; }],
+  tick: [1, 2, 0, 0, .16, () => { const f = svf(), hz = rnd(780, 900); return t => f(noise() * E(t, .004), hz, 9).b; }],
+  low: [1, 1, 0, 0, .9, () => { const a = sawOf(osc()), b = sawOf(osc()), f = svf(); return t => f(a(73.4) + b(73.8), 130 + 620 * E(t, .09), 1.2).l * E(t, .24) * Math.min(1, t / .005); }]
+};
+const tapes = {};
+function tape(name, i) { const s = SOUND[name], list = tapes[name] = tapes[name] || []; return list[i] = list[i] || bake(s[4], s[5]); }
+/* готовятся по одному, пока открыто меню */
+{ const queue = Object.keys(SOUND).flatMap(k => Array.from({length: SOUND[k][1]}, (_, i) => [k, i])); const next = () => { const q = queue.shift(); if (q) { tape(...q); setTimeout(next, 12); } }; setTimeout(next, 300); }
+let au = null;
+function rig(ctx) {
+  const node = (k, set) => Object.assign(ctx[k](), set), vol = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+  const out = ctx.createDynamicsCompressor(); out.threshold.value = -16; out.ratio.value = 5; out.attack.value = .004; out.release.value = .22;
+  const main = vol(.9), fx = vol(1), song = vol(0), wet = vol(.85), room = ctx.createConvolver();
+  const ir = ctx.createBuffer(2, Math.floor(ctx.sampleRate * 2.2), ctx.sampleRate);
+  for (const c of [0, 1]) { const d = ir.getChannelData(c); let y = 0; for (let i = 0; i < d.length; i++) { const t = i / ctx.sampleRate; y += (noise() - y) * (.12 + .5 * E(t, .3)); d[i] = y * E(t, .5) * Math.min(1, t / .01); } }
+  room.buffer = ir; fx.connect(out); song.connect(out); room.connect(wet); wet.connect(out); out.connect(main); main.connect(ctx.destination);
+  /* музыка идёт через своё эхо, чтобы ноты висели в воздухе */
+  const songRoom = vol(.9), delay = ctx.createDelay(2), back = vol(.36), far = ctx.createBiquadFilter(); delay.delayTime.value = .75; far.type = 'lowpass'; far.frequency.value = 1500;
+  delay.connect(far); far.connect(back); back.connect(delay); far.connect(song); song.connect(songRoom); songRoom.connect(room);
+  const pad = ctx.createBiquadFilter(), padVol = vol(.075), lfo = ctx.createOscillator(), sway = vol(170); pad.type = 'lowpass'; pad.frequency.value = 520; pad.Q.value = .6; lfo.frequency.value = .06; lfo.connect(sway); sway.connect(pad.frequency); lfo.start(); pad.connect(padVol); padVol.connect(song);
+  return {ctx, main, fx, song, room, delay, pad, bufs: {}, last: {}, beat: 0, at: 0, heat: 0};
+}
+function clip(name, i) { const k = name + i; if (!au.bufs[k]) { const a = tape(name, i), b = au.ctx.createBuffer(1, a.length, RATE); b.copyToChannel(a, 0); au.bufs[k] = b; } return au.bufs[k]; }
+function tone(name, when, vol, rate, to, pan = 0) {
+  const s = au.ctx.createBufferSource(), g = au.ctx.createGain(); s.buffer = clip(name, Math.floor(Math.random() * SOUND[name][1])); s.playbackRate.value = rate; g.gain.value = vol; s.connect(g);
+  let end = g; if (pan && au.ctx.createStereoPanner) { end = au.ctx.createStereoPanner(); end.pan.value = clamp(pan, -.8, .8); g.connect(end); }
+  for (const t of to) end.connect(t); s.start(when); return g;
+}
+function sfx(name, vol = 1, rate = 1, x = null) {
+  if (!au || quiet > 1 || au.ctx.state !== 'running') return;
+  const s = SOUND[name], now = au.ctx.currentTime; if (now - (au.last[name] ?? -9) < s[2]) return; au.last[name] = now;
+  const g = tone(name, now, s[0] * vol, rate * rnd(.95, 1.06), [au.fx], x === null ? 0 : x / W.half * .6);
+  if (s[3]) { const w = au.ctx.createGain(); w.gain.value = s[3]; g.connect(w); w.connect(au.room); }
+}
+/* ---------- Музыка: медленные аккорды в ре миноре, редкое пианино; в бою добавляется пульс, у босса — тиканье и низкие струны ---------- */
+const CHORDS = [[38, 50, 57, 60, 65], [34, 46, 53, 57, 62], [31, 43, 50, 58, 65], [33, 45, 52, 55, 58]], hzOf = m => 440 * 2 ** ((m - 69) / 12);
+const TUNE = [[69, 72, 74, 76, 77], [65, 69, 74, 77, 72], [67, 70, 74, 77, 69], [64, 67, 70, 73, 76]];
+/* такт — полсекунды; heat от 0 (спокойно) до 1 (босс или безумие) */
+function beat(n, at, heat, fight) {
+  const c = au.ctx, bar = Math.floor(n / 16) % 4, q = n % 16;
+  if (q === 0) CHORDS[bar].forEach((m, i) => { for (const d of i ? [-6, 6] : [0]) {
+    const o = c.createOscillator(), g = c.createGain(); o.type = i ? 'sawtooth' : 'triangle'; o.frequency.value = hzOf(m); o.detune.value = d; const v = i ? .5 : 1.9;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + 2.6); g.gain.setValueAtTime(v, at + 6.4); g.gain.linearRampToValueAtTime(0, at + 10.4); o.connect(g); g.connect(au.pad); o.start(at); o.stop(at + 10.5);
+  } });
+  if (n % 2 === 0 && Math.random() < (q === 0 ? .85 : q % 4 === 0 ? .5 : .24)) { const m = TUNE[bar][Math.floor(Math.random() * 5)]; tone('key', at + rnd(0, .03), rnd(.09, .17) * (1 - heat * .35), hzOf(m) / 293.66, [au.song, au.delay], rnd(-.5, .5)); }
+  /* насторожённость: изредка далёкий полутон, от которого не по себе */
+  if (q === 10 && bar % 2 && Math.random() < .6) tone('eerie', at, .045, rnd(.42, .5), [au.song, au.delay], rnd(-.7, .7));
+  if (fight && n % (heat > .5 ? 2 : 4) === 0) tone('heart', at, .34 + heat * .2, 1, [au.song]);
+  if (heat > .3) { tone('tick', at, .11 * heat, 1, [au.song], .35); tone('tick', at + .25, .055 * heat, 1.12, [au.song], -.35); tone('low', at, .2 * heat, [1, 1, 1.0595, 1, 1, 1.189, 1.0595, 1][n % 8] * hzOf(CHORDS[bar][0]) / 73.4 * (bar === 0 ? 1 : 2) ** (bar === 0 ? 0 : 0), [au.song]); }
+}
+function conduct() {
+  if (!au || au.ctx.state !== 'running') return;
+  const now = au.ctx.currentTime, play = S.mode === 'play', hot = play && (S.rage > 0 || S.bosses.some(b => !b.dead));
+  au.heat += ((hot ? 1 : 0) - au.heat) * .06;
+  au.song.gain.setTargetAtTime(quiet ? 0 : S.mode === 'pause' ? .4 : play ? .72 : .85, now, .6);
+  if (au.at < now) au.at = now + .1;
+  while (au.at < now + .5) { if (!quiet) beat(au.beat, au.at, au.heat, play); au.beat++; au.at += .5; }
+  if (play && !S.over && Math.random() < .045) { const z = zs[Math.floor(Math.random() * zs.length)]; if (z && !z.dead && z.z > -50) sfx('groan', clamp(1.15 + z.z / 60, .3, 1), rnd(.8, 1.25), z.x); }
+}
+setInterval(conduct, 120);
+/* 0 — всё, 1 — без музыки, 2 — тишина */
+let quiet = 0; try { quiet = clamp(Math.floor(+localStorage.getItem('zombies-snd')) || 0, 0, 2); } catch {}
+function wake() { try { au = au || rig(new (self.AudioContext || self.webkitAudioContext)()); if (au.ctx.state !== 'running' && !document.hidden) au.ctx.resume().catch(() => {}); } catch {} }
+for (const e of ['pointerup', 'touchend', 'keydown']) addEventListener(e, wake);
+document.addEventListener('visibilitychange', () => { if (au) document.hidden ? au.ctx.suspend() : au.ctx.resume().catch(() => {}); });
+{ const b = $('snd'), show = () => { b.textContent = ['Звук: всё', 'Без музыки', 'Без звука'][quiet]; }; show(); b.onclick = () => { quiet = (quiet + 1) % 3; try { localStorage.setItem('zombies-snd', quiet); } catch {} show(); wake(); sfx('bell'); }; }
 function burst(x, y, z, color, n, power = 3) {
   const c = lin(color);
   for (let i = 0; i < n; i++) {
@@ -1029,43 +1186,44 @@ const radius = () => .46 * Math.sqrt(shownMen());
 const edge = () => W.half - 1;
 function lose(n) {
   if (S.over || n <= 0) return;
-  if (S.ward > 0) { S.ward--; burst(S.x, 1.5, 0, '#59ffb0', 14, 4); beep(700, 300, .15, 'triangle', .08); return; }
+  if (S.ward > 0) { S.ward--; burst(S.x, 1.5, 0, '#59ffb0', 14, 4); ward.userData.hit.value = 1; sfx('shieldHit'); return; }
   const was = shownMen(); S.squad = Math.max(0, S.squad - n);
   for (let i = shownMen(); i < Math.min(was, shownMen() + 6); i++) burst(manX(i), 1, slot[i][1], '#dd7f2c', 5);
-  S.shake = Math.min(1, S.shake + .35); beep(190, 60, .22, 'square', .07);
-  if (!S.squad) { S.over = 1; S.won = false; S.end = 1.1; }
+  S.shake = Math.min(1, S.shake + .35); sfx('hurt');
+  if (!S.squad) { S.over = 1; S.won = false; S.end = 1.1; sfx('lose'); }
 }
 function killZ(z) {
   /* бомба не убивает мини-босса сразу, а только ранит */
   if (z.k === 9 && z.hp > 0 && !S.over) { z.full = z.full || z.hp; z.hp -= z.full * .35; z.hit = .1; if (z.hp > 0) return; }
-  if (z.k === 9 && !S.over) { S.squad += 2; pop('Мини-босс готов: +2 в отряд!', 1500); S.shake = .8; burst(z.x, 2, z.z, '#8fae7a', 30, 6); shine(z.x, 2, z.z + 1, '#ffb04a', 9, .45, 6); beep(300, 50, .6, 'sawtooth', .12); }
+  if (z.k === 9 && !S.over) { S.squad += 2; pop('Мини-босс готов: +2 в отряд!', 1500); S.shake = .8; burst(z.x, 2, z.z, '#8fae7a', 30, 6); shine(z.x, 2, z.z + 1, '#ffb04a', 9, .45, 6); sfx('fall', .8, 1.2, z.x); }
   z.dead = .001; S.tok += KIND[z.k].tok * pay(S.level);
-  burst(z.x, 1, z.z, '#8fae7a', z.k === 2 ? 12 : 5);
+  sfx('splat', z.k === 2 ? 1.4 : 1, z.k === 2 ? .75 : 1, z.x); burst(z.x, 1, z.z, '#8fae7a', z.k === 2 ? 12 : 5);
   if (z.k === 6 && !S.over) for (const i of [-1, 0, 1]) addZ(clamp(z.x + i * .8, -W.half + .5, W.half - .5), z.z - .5, 1, S.level);
   /* подрывник взрывает и своих, поэтому стрелять в него выгодно */
-  if (z.k === 4) { burst(z.x, 1, z.z, '#ff7a2e', 16, 5); shine(z.x, 1.2, z.z, '#ff8a2a', 5, .3, 3); smog(z.x, .8, z.z, 3, 1.8); beep(140, 45, .25, 'square', .06); for (const o of zs) if (!o.dead && Math.hypot(o.x - z.x, o.z - z.z) < 2.3) hurtZ(o, z.full * 2); }
+  if (z.k === 4) { burst(z.x, 1, z.z, '#ff7a2e', 16, 5); shine(z.x, 1.2, z.z, '#ff8a2a', 5, .3, 3); smog(z.x, .8, z.z, 3, 1.8); sfx('boom', .5, 1.35, z.x); for (const o of zs) if (!o.dead && Math.hypot(o.x - z.x, o.z - z.z) < 2.3) hurtZ(o, z.full * 2); }
 }
 function hurtZ(z, d) { if (z.dead) return; z.full = z.full || z.hp; z.hp -= d; z.hit = .1; if (z.hp <= 0) killZ(z); }
 function hurtBoss(b, d) {
   if (b.dead || S.over || b.gone) return;
   b.hp -= d * (b.shield > 0 ? .1 : 1); b.hit = .08;
-  if (!b.fake && !b.mad && b.hp > 0 && b.hp < b.max * .5) { b.mad = 1; pop(BOSS[b.kind].name + ' в ярости!', 1300); beep(70, 160, .6, 'sawtooth', .12); S.shake = .7; }
+  if (!b.fake && !b.mad && b.hp > 0 && b.hp < b.max * .5) { b.mad = 1; pop(BOSS[b.kind].name + ' в ярости!', 1300); sfx('roar', 1, .82, b.x); S.shake = .7; }
   if (b.hp > 0) return;
   if (b.fake) { vanish(b); return; }
   /* Феникс сгорает и один раз встаёт из пепла */
   if (BOSS[b.kind].reborn && !b.risen) { b.risen = 1; b.hp = b.max * .4; b.shield = 2; S.shake = 1; burst(b.x, 3, b.z, '#ff8a1f', 50, 8); shine(b.x, 3, b.z + 1, '#ff9a2a', 14, .6, 9); pop(BOSS[b.kind].name + ' восстал из пепла!', 1800); TRICK.flames(b); return; }
   b.hp = 0; b.dead = .001; b.y = 0; b.leap = 0; S.shake = 1;
   if (!b.again) S.tok += Math.round((22 + 6 * S.level) / LV[S.level].boss.length);
-  burst(b.x, 3, b.z, '#8fae7a', 50, 7); shine(b.x, 3, b.z + 1, '#ffe08a', 13, .5, 9); smog(b.x, 1, b.z, 8, 3.4); beep(300, 40, .9, 'sawtooth', .14);
+  burst(b.x, 3, b.z, '#8fae7a', 50, 7); shine(b.x, 3, b.z + 1, '#ffe08a', 13, .5, 9); smog(b.x, 1, b.z, 8, 3.4); sfx('fall', 1, 1, b.x);
   const other = S.bosses.find(o => !o.dead && !o.fake);
   if (other) {
     if (b.kind === 5 && !b.again) { b.back = 5; pop('Добей второго за 5 секунд, иначе он поднимет брата!', 2600); } else pop('Один готов!', 1500);
     return;
   }
-  S.over = 1; S.won = true; S.end = 2.4; lobs.length = hz.length = 0; S.bosses.forEach(o => o.fake && vanish(o));
+  S.over = 1; S.won = true; S.end = 2.4; sfx('win'); lobs.length = hz.length = 0; S.bosses.forEach(o => o.fake && vanish(o));
   zs.forEach(z => z.dead || killZ(z)); pop(BOSS[b.kind].name + ': готово!', 2300);
 }
 function boom(x, z, d, r) {
+  sfx('boom', .42, 1.5, x);
   burst(x, .8, z, '#ff9a2e', 7, 4); shine(x, 1, z, '#ff8a2a', 4, .22, 3); if (Math.random() < .4) smog(x, .7, z, 1, 1.6);
   for (const o of zs) if (!o.dead && (o.x - x) ** 2 + (o.z - z) ** 2 < r * r) hurtZ(o, d * .7);
 }
@@ -1083,7 +1241,7 @@ function shoot(dt) {
       if (S.turn % 2 === 0 || n < 6) shine(x + .02, 1.3, z - .3, '#ffb63a', g.blast ? 1.9 : 1.15, .06);
       bs.push({x, z, vx: near ? clamp((near.x - x) / ((z - near.z) / 52), -14, 14) : 0, d: dmg, r: g.blast || 0, t: 0});
     }
-    if (S.t - noisy > .085) { noisy = S.t; beep(g.blast ? 160 : 620, g.blast ? 50 : 170, .07, 'square', .018); }
+    sfx(g.blast ? 'rocket' : S.gun > 1 ? 'shot1' : 'shot0', Math.min(1, .6 + n * .02), 1, S.x);
   }
 }
 /* ---------- Опасности: круги, полосы, то что катится, могилы ---------- */
@@ -1095,7 +1253,7 @@ const laneOf = x => clamp(Math.floor((x + W.half) / W.w), 0, W.n - 1);
 function lob(b, x, o = {}) { if (lobs.length < 24) lobs.push({x0: b.x, z0: b.z + 1, y0: 4 * BOSS[b.kind].s, x: clamp(x, -edge(), edge()), z: -.2, t: 0, long: 1.35, r: BLAST, color: BOSS[b.kind].ball || '#b5532f', ...o}); }
 function land(o) {
   const n = count((x, z) => Math.hypot(x - o.x, z - o.z) < o.r), saved = S.ward > 0;
-  burst(o.x, .3, o.z, o.color, 18, 5); S.shake = Math.min(1, S.shake + .4); beep(120, 45, .25, 'square', .08);
+  burst(o.x, .3, o.z, o.color, 18, 5); S.shake = Math.min(1, S.shake + .4); sfx('thud', 1, 1, o.x);
   bite(n, o.part, o.min);
   if (o.pool || o.web) hz.push({k: 'zone', x: o.x, r: o.web ? 2.1 : 1.7, t: 0, live: o.pool || o.web, web: o.web, color: o.color, tick: .5});
   if (o.frost && n && !saved && !S.over && !S.grab) { S.grab = {t: 1.1, x: S.x}; burst(S.x, 1, 0, '#bfeaff', 20, 4); pop('Заморозка!'); }
@@ -1107,7 +1265,7 @@ const skyRock = x => lobs.length < 24 && lobs.push({x0: x, z0: -7, y0: 17, x: cl
 const anchor = () => { if (drag) { drag.from = drag.x = S.x; drag.sx = drag.cx ?? drag.sx; } };
 /* что происходит на самой дороге, пока идут волны */
 const MOD = {
-  cars: {name: 'лихачи', shout: 'Осторожно, лихачи!', gap: 6.5, go() { roll(W.at[laneOf(S.x)], -62, 32, 1.15, 'car', 1.1, {part: .18}); beep(420, 380, .5, 'square', .05); }},
+  cars: {name: 'лихачи', shout: 'Осторожно, лихачи!', gap: 6.5, go() { roll(W.at[laneOf(S.x)], -62, 32, 1.15, 'car', 1.1, {part: .18}); sfx('horn', 1, 1, S.x); }},
   snow: {name: 'лавины', shout: 'Лавина! Уходи с красных полос', gap: 7, go() { roll(S.x, -58, 20, 1.3, 'snow', 1, {part: .15}); roll(W.at[Math.floor(rnd(0, W.n))], -66, 20, 1.3, 'snow', 1.2, {part: .15}); }},
   rocks: {name: 'камнепад', shout: 'Камнепад! Беги из кругов', gap: 5.5, go(L) { skyRock(S.x); for (let i = 0; i < Math.min(2, L / 6); i++) skyRock(rnd(-edge(), edge())); }},
   fog: {name: 'густой туман', shout: 'Туман: дальше носа не видно', gap: 9, go(L) { for (let i = 0; i < 3 + Math.min(L, 20) / 4; i++) addZ(W.at[Math.floor(rnd(0, W.n))] + rnd(-1, 1), -34 - i, 8, L); }},
@@ -1117,21 +1275,21 @@ const MOD = {
 };
 const COPY = ['soup', 'wall', 'roll', 'ice', 'hook', 'needles', 'gifts', 'laser', 'hail', 'dance', 'clones', 'graves', 'leap', 'tide', 'medics', 'flip', 'charge', 'dive', 'burrow', 'ram', 'web', 'boulder', 'quake', 'stone', 'venom', 'flames', 'frost', 'salvo', 'breath', 'ink', 'sand'];
 /* рывок к отряду: прыжок сверху, наскок по земле или из-под земли */
-const dash = (b, how) => { if (b.z > -10) return TRICK.throw(b); Object.assign(b, {leap: .001, move: how, z0: b.z, slam: 0}); beep(120, 500, .5, 'triangle', .1); };
+const dash = (b, how) => { if (b.z > -10) return TRICK.throw(b); Object.assign(b, {leap: .001, move: how, z0: b.z, slam: 0}); sfx('whoosh', 1, .8, b.x); sfx('growl', .8, 1, b.x); };
 const chunk = part => Math.max(1, Math.round(bossHp(S.level) * part));
 const TRICK = {
   throw(b) { lob(b, S.x); },
   fan(b) { const off = rnd(-1, 1); for (const k of [-1, 0, 1]) lob(b, S.x + k * 3.4 + off); },
-  rush(b) { b.rush = .8; beep(90, 200, .4, 'sawtooth', .08); },
-  shield(b) { b.shield = 2.3; beep(300, 700, .3, 'triangle', .08); },
+  rush(b) { b.rush = .8; sfx('growl', 1, 1, b.x); },
+  shield(b) { b.shield = 2.3; sfx('shieldUp', .9, .8, b.x); },
   summon(b) { for (let i = 0; i < 5 + Math.floor(Math.min(S.level, 21) / 3); i++) addZ(b.x + (i % 3 - 1), b.z + 1.6 + Math.floor(i / 3), i ? 1 : 4, S.level); },
   /* лужа остаётся и жжёт */
   soup(b) { lob(b, S.x, {pool: 4, color: '#c0203a'}); lob(b, S.x + (S.x > 0 ? -1 : 1) * rnd(3.2, 4.4), {pool: 4, color: '#c0203a', long: 1.7}); },
   /* стена через всю дорогу, проход только в одной полосе */
-  wall(b) { const me = laneOf(S.x); let hole; do hole = Math.floor(rnd(0, W.n)); while (hole === me); for (let i = 0; i < W.n; i++) if (i !== hole) addItem('block', i, {brick: true, hp: chunk(.12)}).z = Math.max(b.z + 2.5, -24); beep(160, 60, .4, 'square', .1); },
+  wall(b) { const me = laneOf(S.x); let hole; do hole = Math.floor(rnd(0, W.n)); while (hole === me); for (let i = 0; i < W.n; i++) if (i !== hole) addItem('block', i, {brick: true, hp: chunk(.12)}).z = Math.max(b.z + 2.5, -24); sfx('thud', 1, .8); },
   roll(b) { roll(S.x, b.z + 2, 17, 1.35, 'snow', .8); roll(clamp(S.x + (S.x > 0 ? -4 : 4), -edge(), edge()), b.z + 2, 17, 1.35, 'snow', 1.5); },
   ice(b) { S.ice = 4.5; lob(b, S.x); lob(b, S.x + (Math.random() < .5 ? -3 : 3), {long: 2.1}); },
-  hook(b) { roll(S.x, b.z + 1, 40, .95, 'hook', .85, {boss: b}); beep(300, 120, .3, 'square', .08); },
+  hook(b) { roll(S.x, b.z + 1, 40, .95, 'hook', .85, {boss: b}); sfx('whoosh', 1, 1.2, b.x); },
   /* меняются местами и бьют с двух сторон */
   swap(b) { const o = S.bosses.find(q => q !== b && !q.dead && !q.fake); if (!o) return TRICK.fan(b); b.tx = o.x; o.tx = b.x; if (Math.abs(o.x - b.x) < 2) o.tx = -b.x || 3; lob(b, S.x); lob(o, S.x + (Math.random() < .5 ? -3.2 : 3.2)); },
   /* ряд иголок с одной дырой */
@@ -1139,7 +1297,7 @@ const TRICK = {
   /* не расстрелял подарок вовремя — вылезут бегуны */
   gifts(b) { const lanes = W.at.map((_, i) => i).sort(() => Math.random() - .5).slice(0, 3); lanes.forEach((l, i) => addItem('block', l, {hp: chunk(.035)}).z = Math.max(b.z + 2, -30) - i * 2.5); },
   /* луч ползёт за отрядом */
-  laser() { strip(S.x, .85, 1, 3, {v: 3.4, color: '#ff3a1c', part: .08}); beep(200, 900, 1, 'sawtooth', .05); },
+  laser() { strip(S.x, .85, 1, 3, {v: 3.4, color: '#ff3a1c', part: .08}); sfx('laser'); },
   /* град везде, кроме одного места */
   hail(b) { const n = Math.ceil(W.half * 2 / 2.3), hole = rnd(-edge() + 1, edge() - 1); for (let i = 0; i < n; i++) { const x = -W.half + (i + .5) * W.half * 2 / n; if (Math.abs(x - hole) > 2.6) lob(b, x, {x0: x, z0: -5, y0: 18, long: 2.1, r: 1.3, color: '#8fdcff'}); } hz.push({k: 'safe', x: hole, r: 1.9, t: 0, live: 2.1}); },
   /* три такта: горят две трети пола, тёмная клетка безопасна */
@@ -1152,24 +1310,24 @@ const TRICK = {
   graves(b) { for (let i = 0; i < 4 + Math.floor(Math.min(S.level, 24) / 4); i++) grave(rnd(-edge(), edge()), rnd(-20, -12), S.level); },
   leap(b) { dash(b, 'leap'); }, charge(b) { dash(b, 'charge'); }, dive(b) { dash(b, 'dive'); }, burrow(b) { burst(b.x, .3, b.z, '#c9a06a', 30, 6); dash(b, 'burrow'); },
   /* три рога — три полосы, между ними можно встать */
-  ram() { for (const k of [-1, 0, 1]) strip(S.x + k * 3.5, .7, 1.1, .35, {part: .13, color: '#ff7a2a'}); beep(90, 220, .6, 'sawtooth', .09); },
+  ram() { for (const k of [-1, 0, 1]) strip(S.x + k * 3.5, .7, 1.1, .35, {part: .13, color: '#ff7a2a'}); sfx('growl', 1, .9); },
   web(b) { for (const x of [S.x, S.x + (S.x > 0 ? -3.6 : 3.6)]) lob(b, x, {web: 5, r: 1.9, part: .08, min: 1, color: '#f2f0ff'}); },
   boulder(b) { lob(b, S.x, {long: 1.9, r: 2.9, part: .34, color: '#8a7f78'}); },
   /* трясёт то левую, то правую половину дороги */
-  quake() { let s = S.x > 0 ? 1 : -1; for (let q = 0; q < 3; q++) { strip(s * W.half / 2, W.half / 2 - .15, 1.15, .3, {t: -q * 1.4, part: .18, color: '#ffa03a'}); s = -s; } beep(60, 40, .8, 'square', .1); },
-  stone() { S.stone = {t: 0}; beep(900, 500, .6, 'triangle', .08); },
+  quake() { let s = S.x > 0 ? 1 : -1; for (let q = 0; q < 3; q++) { strip(s * W.half / 2, W.half / 2 - .15, 1.15, .3, {t: -q * 1.4, part: .18, color: '#ffa03a'}); s = -s; } sfx('rumble'); },
+  stone() { S.stone = {t: 0}; sfx('eerie'); },
   venom(b) { [0, S.x > 0 ? -3.2 : 3.2].forEach((q, i) => lob(b, S.x + q, {pool: 2.8, r: 1.3, long: 1.4 + i * .5, color: '#8be03a'})); },
   /* огненные шары по всем полосам, кроме одной */
-  flames(b) { const me = laneOf(S.x); let hole; do hole = Math.floor(rnd(0, W.n)); while (hole === me); W.at.forEach((x, i) => i === hole || roll(x, b.z + 2, 17, 1.35, 'fire', 1, {part: .2})); beep(140, 60, .5, 'sawtooth', .1); },
+  flames(b) { const me = laneOf(S.x); let hole; do hole = Math.floor(rnd(0, W.n)); while (hole === me); W.at.forEach((x, i) => i === hole || roll(x, b.z + 2, 17, 1.35, 'fire', 1, {part: .2})); sfx('fire', .8, 1.1); },
   frost(b) { lob(b, S.x, {frost: 1, color: '#9fe8ff'}); lob(b, S.x + (Math.random() < .5 ? -3 : 3), {frost: 1, long: 1.8, color: '#9fe8ff'}); },
   salvo(b) { hz.push({k: 'salvo', b, n: 5, t: 0}); },
   /* струя огня метёт дорогу от края, у дальнего края безопасно */
-  breath() { const s = S.x > 0 ? 1 : -1; strip(s * (W.half - 1.2), 1.4, 1, 2.6, {dir: -s * (W.half * 2 - 5.2) / 2.6, fiery: 1, color: '#ff5a1a', part: .11}); beep(200, 70, 1.2, 'sawtooth', .1); },
+  breath() { const s = S.x > 0 ? 1 : -1; strip(s * (W.half - 1.2), 1.4, 1, 2.6, {dir: -s * (W.half * 2 - 5.2) / 2.6, fiery: 1, color: '#ff5a1a', part: .11}); sfx('fire'); sfx('growl', .8, .8); },
   ink(b) { S.ink = 3.2; lob(b, S.x, {color: '#2a1c3a'}); },
   sand(b) { S.dust = 5; for (let i = 0; i < 5; i++) addZ(clamp(b.x + (i - 2) * 1.2, -W.half + .5, W.half - .5), b.z + 2, 1, S.level); },
   tide() { const s = Math.random() < .5 ? -1 : 1; S.push = {v: s * 4, t: 3.6}; strip(s * (W.half - 1), 1, .9, 2.6, {color: '#1f9bff', part: .08}); },
   medics(b) { if (zs.some(z => z.nurse && !z.dead)) return TRICK.fan(b); for (const s of [-1, 1]) { const z = addZ(clamp(b.x + s * 3, -W.half + .6, W.half - .6), b.z + 1.8, 5, S.level, chunk(.05)); if (z) z.nurse = b; } },
-  flip() { S.flip = 4.5; anchor(); beep(700, 200, .5, 'triangle', .1); },
+  flip() { S.flip = 4.5; anchor(); sfx('eerie', 1, 1.25); },
   copy(b) { const name = b.kind === 34 && b.turn % 3 === 1 ? 'breath' : COPY[Math.floor(rnd(0, COPY.length))]; TRICK[name](b); pop(SHOUT[name], 1200); }
 };
 /* крик в начале коронного приёма */
@@ -1192,7 +1350,7 @@ function hazards(dt, d) {
     if (o.k === 'salvo') { if (o.t > .4) { o.t = 0; lob(o.b, S.x, {long: 1, r: 1.15, part: .1, min: 1, color: '#ffb02e'}); gone = --o.n < 1 || o.b.dead; } }
     else if (o.k === 'bomb') {
       if (o.t > .45 && !o.on) {
-        o.on = 1; S.shake = 1; burst(o.x, .6, o.z, '#ff9a2e', 9, 7); shine(o.x, 1.5, o.z, '#e8480c', 6, .3, 5); smog(o.x, .8, o.z, 3, 2.6); if (S.t - (S.bang || 0) > .07) { S.bang = S.t; beep(150, 32, .4, 'square', .1); }
+        o.on = 1; S.shake = 1; burst(o.x, .6, o.z, '#ff9a2e', 9, 7); shine(o.x, 1.5, o.z, '#e8480c', 6, .3, 5); smog(o.x, .8, o.z, 3, 2.6); if (S.t - (S.bang || 0) > .07) { S.bang = S.t; sfx('boom', .9, 1, o.x); }
         const d = zombieHp(S.level) * (1 + S.at / 60 * T.ramp) * 5;
         for (const z of zs.slice()) if (!z.dead && Math.hypot(z.x - o.x, z.z - o.z) < 4.8) { hurtZ(z, d); if (z.dead && S.air) S.air.kills++; }
         if (o.boss) { o.x = o.boss.x; o.z = o.boss.z + 1; hurtBoss(o.boss, o.boss.max * .025); if (S.over) return; }
@@ -1206,7 +1364,7 @@ function hazards(dt, d) {
       if (o.t > o.warn) {
         o.x += clamp(S.x - o.x, -1, 1) * o.v * dt + (o.dir || 0) * dt;
         if (o.fiery) for (let q = 0; q < 2; q++) if (Math.random() < dt * 60) shine(o.x + rnd(-1, 1) * o.w, rnd(.4, 1.4), rnd(-26, 1), Math.random() < .5 ? '#ff5a14' : '#ffb02e', 2.4, .28, 2);
-        if ((o.tick -= dt) < 0) { o.tick = .4; const n = count(x => Math.abs(x - o.x) < o.w); if (n) bite(n, o.part, 1); if (!o.on) { o.on = 1; beep(180, 90, .2, 'square', .06); } }
+        if ((o.tick -= dt) < 0) { o.tick = .4; const n = count(x => Math.abs(x - o.x) < o.w); if (n) bite(n, o.part, 1); if (!o.on) { o.on = 1; sfx('thud', .7, 1.3, o.x); } }
         gone = o.t > o.warn + o.live;
       }
     } else if (o.k === 'grave') {
@@ -1240,7 +1398,7 @@ function bossStep(b, dt, reach) {
     if (q < (low ? .55 : .95)) b.x += (clamp(S.x, -edge(), edge()) - b.x) * Math.min(1, dt * 7);
     b.z = q < 1.6 ? b.z0 + (-1.4 - b.z0) * (low ? clamp((q - .95) / .6, 0, 1) ** 1.6 : Math.min(1, q / 1.1)) : q < 2.3 ? -1.4 : -1.4 + (b.z0 + 1.4) * Math.min(1, (q - 2.3) / .6);
     b.y = low ? 0 : b.move === 'burrow' ? q < 1.6 ? -8 * Math.min(1, q / .35) * Math.min(1, (1.6 - q) / .2) : q < 2.3 ? 0 : -7 * Math.sin(Math.min(1, (q - 2.3) / .6) * Math.PI) : q < 1.6 ? 11 * Math.min(1, q / .45) * Math.min(1, (1.6 - q) / .28) : q < 2.3 ? 0 : Math.sin(Math.min(1, (q - 2.3) / .6) * Math.PI) * 4;
-    if (q >= 1.6 && !b.slam) { b.slam = 1; S.shake = 1; burst(b.x, .3, -.6, '#c9a06a', 34, 7); beep(110, 30, .5, 'square', .14); bite(count((x, z) => Math.hypot(x - b.x, z + .6) < 2.5), .34); }
+    if (q >= 1.6 && !b.slam) { b.slam = 1; S.shake = 1; burst(b.x, .3, -.6, '#c9a06a', 34, 7); sfx('boom', 1, .85, b.x); bite(count((x, z) => Math.hypot(x - b.x, z + .6) < 2.5), .34); }
     if (q > 2.9) { b.leap = 0; b.y = 0; b.z = b.z0; }
     return;
   }
@@ -1284,7 +1442,7 @@ function step(dt) {
     const inLane = it.z < 1 && Math.abs(S.x - it.x) < W.w / 2; /* проехавшее мимо уже не цепляет */
     if (it.type === 'block' && inLane && !S.over) { pop(it.brick ? 'Прямо в стену!' : 'Сюрприз!'); bite(99, .26); burst(it.x, 1, 0, '#a9a49c', 20, 5); removeItem(i); continue; }
     if (it.type === 'gate' && inLane && !S.over) {
-      if (it.val > 0) { S.squad += it.val; pop('+' + it.val + ' в отряд'); beep(520, 1040, .2, 'triangle'); burst(it.x, 1, 0, '#69c8ff', 16, 4); }
+      if (it.val > 0) { S.squad += it.val; pop('+' + it.val + ' в отряд'); sfx('bell'); burst(it.x, 1, 0, '#69c8ff', 16, 4); }
       else if (it.val < 0) { pop(it.val + ' из отряда'); lose(-it.val); }
     } else if (it.type === 'cage' && inLane && !S.over) { pop('Баррикада! Отряд не спасён'); bite(99, .12, 3); burst(it.x, 1, 0, '#8a6236', 18, 5); }
     else if (it.type === 'crate' && inLane && !S.over) { pop('Ящик не разбит!'); lose(3); burst(it.x, 1, 0, '#9a6a3a', 16, 4); }
@@ -1337,9 +1495,9 @@ function strike(it, d) {
   else {
     it.hp -= d; it.hit = .06;
     if (it.hp <= 0) {
-      removeItem(items.indexOf(it)); burst(it.x, 1, it.z, it.type === 'crate' ? '#9a6a3a' : it.brick ? '#a9a49c' : '#2fa85a', 22, 5); beep(400, 1200, .3, 'triangle');
-      if (it.type === 'cage') { S.squad += it.men; pop('Отряд спасён: +' + it.men + '!', 1500); shine(it.x, 1.5, it.z, '#5dff9a', 7, .4, 5); }
-      else if (it.gun) { if (it.gun > S.gun) S.gun = it.gun; pop(GUN[S.gun].name + '!'); } else if (it.type === 'crate') BONUS[it.gift][1](); else if (!it.brick && Math.random() < .5) { S.squad += 1; pop('В подарке боец: +1'); }
+      removeItem(items.indexOf(it)); burst(it.x, 1, it.z, it.type === 'crate' ? '#9a6a3a' : it.brick ? '#a9a49c' : '#2fa85a', 22, 5); sfx('crack', 1, 1, it.x);
+      if (it.type === 'cage') { S.squad += it.men; sfx('bell', 1.1, .84); pop('Отряд спасён: +' + it.men + '!', 1500); shine(it.x, 1.5, it.z, '#5dff9a', 7, .4, 5); }
+      else if (it.gun) { if (it.gun > S.gun) S.gun = it.gun; sfx('gun'); pop(GUN[S.gun].name + '!'); } else if (it.type === 'crate') BONUS[it.gift][1](); else if (!it.brick && Math.random() < .5) { S.squad += 1; pop('В подарке боец: +1'); }
     }
   }
 }
@@ -1365,7 +1523,7 @@ function shop() {
 }
 UP.forEach((u, i) => {
   const b = document.createElement('button'); b.id = 'up' + i; $('shop').append(b);
-  b.onclick = () => { commit(d => { const p = price(i, d.up[i]); if (d.up[i] < u.max && d.tok >= p) { d.tok -= p; d.up[i]++; beep(500, 1100, .2, 'triangle'); } }); shop(); };
+  b.onclick = () => { commit(d => { const p = price(i, d.up[i]); if (d.up[i] < u.max && d.tok >= p) { d.tok -= p; d.up[i]++; sfx('buy'); } }); shop(); };
 });
 /* витрина за меню: отряд, ворота, толпа и великан выбранного уровня */
 function stage() {
@@ -1385,7 +1543,7 @@ function menu(title, msg, go, scenery = true) {
   $('go').focus({preventScroll: true});
 }
 function start() {
-  try { ac = ac || new (self.AudioContext || self.webkitAudioContext)(); ac.resume().catch(() => {}); } catch {}
+  wake();
   if (S.mode !== 'pause') {
     clear(); world(pickAt); const d = load();
     Object.assign(S, {level: pickAt, x: 0, vx: 0, squad: 1 + d.up[1], gun: pickAt > 13 ? 2 : pickAt > 7 ? 1 : 0, tok: 0, fire: 0, turn: 0, plan: plan(pickAt), at: 0, over: 0, up: d.up});
@@ -1468,7 +1626,7 @@ function draw(dt) {
     const swing = !b.show && b.cool < .35;
     o.arms.forEach((a, q) => a.rotation.x = -.35 - Math.sin(ph + q * Math.PI) * .45 - (b.stomp < .3 && b.z > -8 && !b.show || swing && q ? 1.7 : 0));
     o.head.rotation.z = Math.sin(ph * .5) * .1;
-    if (o.wag) { o.heads.forEach((h, q) => { h.rotation.z = Math.sin(ph * .5 + q * 2) * .09; h.rotation.x += ((swing ? .4 : Math.sin(ph * .4 + q * 1.7) * .07) - h.rotation.x) * Math.min(1, dt * 12); }); o.wag.forEach(w => { w.m.rotation[w.ax] = w.base + Math.sin(S.t * w.sp + w.ph) * w.amp * (1 - k); }); } o.bubble.visible = b.shield > 0 && !b.dead;
+    if (o.wag) { o.heads.forEach((h, q) => { h.rotation.z = Math.sin(ph * .5 + q * 2) * .09; h.rotation.x += ((swing ? .4 : Math.sin(ph * .4 + q * 1.7) * .07) - h.rotation.x) * Math.min(1, dt * 12); }); o.wag.forEach(w => { w.m.rotation[w.ax] = w.base + Math.sin(S.t * w.sp + w.ph) * w.amp * (1 - k); }); } o.bubble.visible = b.shield > 0 && !b.dead; o.bubble.rotation.y = S.t * .5;
     const show = !b.show && !b.dead && b.z > -50 && S.mode === 'play', real = b.fake || b; /* двойник показывает здоровье настоящей */
     bar.hidden = !show;
     if (show) {
@@ -1507,7 +1665,8 @@ function draw(dt) {
   for (const b of S.bosses) if (b.leap && b.leap < 1.6) if (b.move === 'charge') band(b.x, 1.7, '#ff2a2a', .3 + .3 * b.leap / 1.6); else disc(b.x, -.6, 2.5, '#ff2a2a', .3 + .35 * b.leap / 1.6);
   if (S.air && S.air.t < 1.9) { const m = POOL.plane.next(); m.position.set(0, 8.5, 16 - S.air.t * 46); m.rotation.z = Math.sin(S.t * 5) * .07; }
   for (const k in POOL) POOL[k].end();
-  ward.visible = S.ward > 0; if (ward.visible) { const r = radius() + 1; ward.position.set(S.x, 1, 0); ward.scale.set(r, 2, r); }
+  combTime.value = S.t; ward.userData.hit.value *= Math.exp(-dt * 7); ward.visible = S.ward > 0 || ward.userData.hit.value > .08;
+  if (ward.visible) { const r = radius() + 1.15; ward.position.set(S.x, .9, 0); ward.scale.set(r, r * .9, r); ward.rotation.set(.18, S.t * .35, 0); }
   const fx = S.mode !== 'play' ? '' : S.rage ? '#ff1f1f' : S.flip ? '#a24dff' : S.stone ? '#9aa88c' : S.slow ? '#e8e4ff' : S.ice ? '#7fd8ff' : S.dust ? '#e0a850' : S.push ? '#2f8fe8' : '';
   if (fx !== draw.fx) { draw.fx = fx; $('fx').style.opacity = fx ? 1 : 0; if (fx) $('fx').style.setProperty('--c', fx); }
   const inky = S.mode === 'play' && S.ink > 0; if (inky !== draw.ink) { draw.ink = inky; $('ink').style.opacity = inky ? .96 : 0; }
@@ -1587,7 +1746,7 @@ renderer.setAnimationLoop(now => {
   if (S.mode !== 'pause') { const k = Math.ceil(dt * 60); for (let i = 0; i < k; i++) step(dt / k); }
   draw(dt);
 });
-self.zombies = {AO, cage, T, W, LV, BOSS, TRICK, MOD, BONUS, KIND, hz, zombieHp, lobs, S, zs, bs, items, step, draw, keys, load, commit, start, price, UP, GUN, renderer, scene, cam, pick: n => { pickAt = n; shop(); stage(); }};
+self.zombies = {SOUND, tape, rig, beat, sfx, wake, au: v => v === undefined ? au : (au = v), AO, cage, T, W, LV, BOSS, TRICK, MOD, BONUS, KIND, hz, zombieHp, lobs, S, zs, bs, items, step, draw, keys, load, commit, start, price, UP, GUN, renderer, scene, cam, pick: n => { pickAt = n; shop(); stage(); }};
 }
 }
 </script>
