@@ -55,6 +55,7 @@ body:not([data-mode=play]) #pause,body:not([data-mode=play]) #pad,body:not(.touc
 #pad #up{margin-left:auto;width:88px;height:88px;background:var(--hot);color:#fff;box-shadow:0 5px 0 #a81d35}
 #pad svg{width:34px;height:34px;display:block;margin:auto;pointer-events:none}
 @media(max-width:400px){#hud{gap:14px}#hud div{font-size:23px}#pad button{width:66px;height:66px}}
+@media(max-width:480px) and (min-height:481px){body:not([data-mode=play]) #hud{display:none}h1{font-size:clamp(27px,9vw,40px)}#menu{padding-left:calc(14px + var(--l));padding-right:calc(14px + var(--r))}#msg{margin:12px 0 16px}#skins{gap:10px 8px}#ctl span{display:none}#ctl{padding-left:6px}}
 @media(max-height:480px){#menu{padding-top:calc(16px + var(--t));padding-bottom:calc(12px + var(--b))}h1{font-size:34px}#msg{margin:6px 0 12px;font-size:16px;max-width:none}#keys{font-size:14px;padding:6px 14px}#extras{margin-bottom:8px;padding-top:8px}#purse,#ctl{min-height:46px;padding-top:1px;padding-bottom:1px}body:not([data-mode=play]) #hud{display:none}#boss{top:calc(14px + var(--t))!important}#pop{top:calc(44px + var(--t))!important}}
 #home{position:fixed;top:calc(14px + var(--t));right:calc(16px + var(--r));height:44px;display:flex;align-items:center;padding:0 16px;border-radius:14px;background:var(--snow);color:var(--ink);font-weight:700;text-decoration:none;box-shadow:0 4px 0 #c9a9b8}
 #home:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
