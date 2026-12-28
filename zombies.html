@@ -517,7 +517,7 @@ const herd = (geo, max, m = paint, shadow = true) => {
   o.frustumCulled = false; o.castShadow = shadow; o.count = 0; scene.add(o);
   return o;
 };
-const MEN = 36, HORDE = 300, SHOTS = 320, BITS = 220;
+const MEN = 36, HORDE = 360, SHOTS = 320, BITS = 220;
 /* солдат: камуфляж, каска, разгрузка с подсумками, ранец со скаткой и рацией. Камера видит его сзади и сверху, поэтому подробнее всего спина и каска */
 const CAMO = {base: '#79865a', dark: '#3c4a2c', mud: '#7d5c39', sand: '#c9b98a', vest: '#343a30', strap: '#232520', pack: '#a98a58', skin: '#d9a076'};
 const spot3 = (c, x, y, z, a, b, d, r) => [G.dot, c, [x, y, z], [a, b, d], r];
@@ -550,6 +550,11 @@ const zomBody = model([[G.taper, '#6d8296', [0, 1.1, .04], [.3, .66, .22], [.18,
   [G.dot, '*#ffd21f', [-.075, 1.62, .34], [.05, .05, .03]], [G.dot, '*#ffd21f', [.075, 1.62, .34], [.05, .05, .03]], [G.dot, SKIN, [-.2, 1.6, .16], [.05, .08, .05]], [G.dot, SKIN, [.2, 1.6, .16], [.05, .08, .05]], [G.box, '#55687a', [0, 1.42, .1], [.3, .08, .26]], [G.box, '#3a3340', [0, .8, .02], [.42, .08, .32]], [G.box, '#4a1f22', [0, 1.49, .33], [.14, .06, .05]],
   [G.cyl, SKIN, [-.3, 1.3, .36], [.07, .66, .07], [1.45, 0, 0]], [G.cyl, SKIN, [.3, 1.2, .34], [.07, .62, .07], [1.75, 0, 0]], [G.cyl, '#6d8296', [-.3, 1.31, .12], [.1, .26, .1], [1.45, 0, 0]], [G.cyl, '#6d8296', [.3, 1.24, .12], [.1, .26, .1], [1.75, 0, 0]],
   [G.box, '#8c2f2f', [.08, 1.12, .27], [.14, .2, .04], [.18, 0, .3]]]);
+/* щит щитоносца: стальная плита со смотровой щелью, полосами и заклёпками */
+const guardBody = model([[G.box, '#46535f', [0, .98, .66], [1.06, 1.5, .1], [-.08, 0, 0]], [G.box, '#93a1ae', [0, 1.72, .6], [1.14, .1, .16]], [G.box, '#93a1ae', [0, .24, .72], [1.14, .1, .16]], [G.box, '#93a1ae', [-.54, .98, .66], [.1, 1.5, .16], [-.08, 0, 0]], [G.box, '#93a1ae', [.54, .98, .66], [.1, 1.5, .16], [-.08, 0, 0]],
+  [G.box, '#1a2028', [0, 1.45, .66], [.74, .24, .1]], [G.box, '*#ffd21f', [-.12, 1.45, .72], [.1, .07, .02]], [G.box, '*#ffd21f', [.12, 1.45, .72], [.1, .07, .02]],
+  [G.box, '#f2b21c', [0, .78, .73], [.96, .36, .03], [-.08, 0, 0]], ...[-.36, -.12, .12, .36].map(x => [G.slab, '#22242a', [x, .78, .745], [.1, .35, .03], [-.08, 0, -.5]]),
+  ...[-.42, .42].flatMap(x => [.4, 1.15].map(y => [G.dot, '#c4ced8', [x, y, .74], [.045, .045, .04]])), [G.box, '#7a2020', [.24, 1.13, .72], [.26, .07, .02], [0, 0, .5]]]);
 const guns = [
   [[G.box, '#2c2b31', [0, 0, -.12], [.07, .1, .34]], [G.box, '#4b3a2a', [0, -.1, .02], [.07, .18, .09]]],
   [[G.box, '#2c2b31', [0, 0, -.1], [.09, .13, .6]], [G.cyl, '#55535c', [0, .02, -.6], [.03, .45, .03], [1.57, 0, 0]], [G.box, '#3b3a42', [0, -.17, -.2], [.06, .26, .11], [.25, 0, 0]], [G.box, '#6b4a2c', [0, -.03, .3], [.07, .13, .3]]],
@@ -564,6 +569,7 @@ const GUN = [
 /* у перекрашиваемых сеток своя краска: общую three.js r128 собирает без цвета копий */
 const tint = paint.clone();
 const men = herd(manBody, MEN), menLegs = herd(manLeg, MEN * 2), menGuns = herd(guns[0], MEN);
+const GUARDS = 60, plates = herd(guardBody, GUARDS, tint);
 const zom = herd(zomBody, HORDE, tint), zomLegs = herd(leg('#4f4a5e', '#2f2a2a', 1), HORDE * 2, tint);
 /* трассер: светлая голова и тающий хвост */
 const shot = herd(new THREE.PlaneGeometry(.34, 1.9).rotateX(-Math.PI / 2), SHOTS, glow('#ffd65a', {transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, map: canvasTex(32, 128, (g, w, h) => {
@@ -578,7 +584,7 @@ smoke.renderOrder = 1; flash.renderOrder = 3;
 const smog = (x, y, z, n, s) => { for (let i = 0; i < n; i++) { if (puffs.length >= SMOKE) puffs.shift(); puffs.push({x: x + rnd(-1, 1) * s * .4, y: y + rnd(0, .6), z: z + rnd(-1, 1) * s * .4, s: s * rnd(.7, 1.2), t: 0, life: rnd(.6, 1.1)}); } };
 const bit = herd(model([[G.box, '#fff', [0, 0, 0], [1, 1, 1]]]), BITS, tint, false);
 const white = new THREE.Color(1, 1, 1), hue = new THREE.Color();
-for (const [m, n] of [[zom, HORDE], [zomLegs, HORDE * 2], [bit, BITS], [flash, FLASH]]) { m.count = n; for (let i = 0; i < n; i++) m.setColorAt(i, white); m.count = 0; }
+for (const [m, n] of [[plates, GUARDS], [zom, HORDE], [zomLegs, HORDE * 2], [bit, BITS], [flash, FLASH]]) { m.count = n; for (let i = 0; i < n; i++) m.setColorAt(i, white); m.count = 0; }
 function inst(m, i, x, y, z, rx, rz, s, sy = s) {
   tmp.position.set(x, y, z); tmp.rotation.set(rx, 0, rz); tmp.scale.set(s, sy, s);
   tmp.updateMatrix(); m.setMatrixAt(i, tmp.matrix);
@@ -930,16 +936,18 @@ const SPAWN = -72;
 const KIND = [{hp: 1, v: 1.6, s: 1, bite: 1, tok: 1}, {hp: .6, v: 4.2, s: .92, bite: 1, tok: 1}, {hp: 6, v: 1, s: 1.55, bite: 4, tok: 3}, {hp: 3, v: 1.5, s: 1.1, bite: 2, tok: 2}, {hp: 1.6, v: 3.6, s: 1.12, bite: 5, tok: 2},
   {hp: 1, v: 2, s: 1.3, bite: 2, tok: 3}, {hp: 2.6, v: 1.2, s: 1.42, bite: 3, tok: 2}, {hp: 1.4, v: .7, s: 1.12, bite: 1, tok: 2}, {hp: 1, v: 2.4, s: 1, bite: 1, tok: 1},
   /* мини-босс из «безумия» */
-  {hp: 26, v: .8, s: 2.4, bite: 14, tok: 14}];
-const TINT = [[1, 1, 1], [1.35, .8, .7], [.85, 1, .72], [.62, .74, 1.15], [2.3, .42, .35], [2, 2.1, 2], [1.5, 1.25, .5], [.55, 1.7, .4], [1.5, .6, 1.6], [1, 1, 1]];
+  {hp: 26, v: .8, s: 2.4, bite: 14, tok: 14},
+  /* щитоносец: идёт первым, пули ловит щит */
+  {hp: 2.5, v: 1.65, s: 1.24, bite: 3, tok: 3}];
+const TINT = [[1, 1, 1], [1.35, .8, .7], [.85, 1, .72], [.62, .74, 1.15], [2.3, .42, .35], [2, 2.1, 2], [1.5, 1.25, .5], [.55, 1.7, .4], [1.5, .6, 1.6], [1, 1, 1], [.8, .8, .95]];
 /* pay — жетонов за обычного зомби, part — какая доля остаётся при проигрыше, many — во сколько раз больше толпы */
 /* pierce — какая доля урона остаётся у пули после ворот или баррикады */
-const T = {rocket: .45, pay: [.32, .19], part: .25, pierce: .5, many: 1.95, end: 1.036, hp: 1.7, grow: 1.27, late: 1.1, crowd: [0, 1, 1.1, 1.3, 1.15, 1.35, 1.2, 1.4, 1.5, 1.2, 1.1, 1.4, 1.2, 1.2, 1.2, 1.15, 1.2, 1.2, 1.1, 1.1, .75], open: 3, wave: 3, ramp: 5, top: 4, need: 5, needGrow: 1.34, every: 5.6, crate: 1.27, cage: 90, rage: .8,
+const T = {guard: .3, shield: 7, side: .35, sideRage: .8, rocket: .45, pay: [.32, .19], part: .25, pierce: .5, many: 1.95, end: 1.036, hp: 1.7, grow: 1.27, late: 1.1, crowd: [0, 1, 1.1, 1.3, 1.15, 1.35, 1.2, 1.4, 1.5, 1.2, 1.1, 1.4, 1.2, 1.2, 1.2, 1.15, 1.2, 1.2, 1.1, 1.1, .75], open: 3, wave: 3, ramp: 5, top: 4, need: 5, needGrow: 1.34, every: 5.6, crate: 1.27, cage: 90, rage: .8,
   boss: [0, 1000, 4000, 12500, 9000, 21000, 8000, 58000, 68000, 11000, 34000, 120000, 95000, 125000, 110000, 88000, 110000, 195000, 70000, 42000, 74000]};
 /* пули бьют сквозь ворота и баррикады, поэтому боссы крепче */
 for (let L = 4; L <= 20; L++) T.boss[L] = Math.round(T.boss[L] * 1);
 for (let L = 21; L <= LAST; L++) T.boss[L] = Math.round(115000 * 1.03 ** (L - 21) * (LV[L].boss.length > 1 ? .55 : 1) * ({22: .65, 31: .85, 43: .65, 46: .85, 49: .65, 50: .5}[L] || 1));
-Object.assign(T.crowd, {43: .9, 44: .95, 48: .8, 49: .82, 50: .85});
+Object.assign(T.crowd, {10: .8, 12: .95, 13: .62, 17: .95, 30: .95, 43: .9, 44: .95, 46: .88, 48: .8, 49: .68, 50: .78});
 /* после десятого уровня числа растут медленнее: дальше трудно из-за приёмов, а не из-за брони */
 const steep = (g, L) => g ** (Math.min(L, 10) - 1) * T.late ** clamp(L - 10, 0, 10) * T.end ** Math.max(0, L - 20);
 const zombieHp = L => T.hp * steep(T.grow, L);
@@ -948,8 +956,10 @@ const pay = L => T.pay[1] + (T.pay[0] - T.pay[1]) * Math.max(0, 1 - (L - 1) / 14
 const bossHp = L => T.boss[L];
 function plan(L) {
   const ev = [], waves = Math.min(10, 4 + Math.ceil(L / 2)), gap = L < 5 ? 8 : 7, zn = W.z.length, share = [0, 1, .62, .46][zn] * T.many * (T.crowd[L] || 1.1), mod = MOD[LV[L].mod];
-  for (let i = 0; i < waves; i++) W.z.forEach((lane, q) => ev.push([2 + i * gap + q * 1.3, () => horde(lane, Math.round((T.open + Math.min(L, 14) * .8 + i * (T.wave + Math.min(L, 14) * .25)) * share * (.7 + .3 * Math.min(1, i / 5))), L, i + q)]));
-  if (L > 2) for (let i = 2; i < waves; i += 2) ev.push([4 + i * gap, () => horde(W.b[i % W.b.length], Math.round(1 + (4 + Math.min(L, 14) / 2) * share), L, 0)]);
+  const bn = W.b.length, big = i => (T.open + Math.min(L, 14) * .8 + i * (T.wave + Math.min(L, 14) * .25)) * share * (.7 + .3 * Math.min(1, i / 5)), side = (n, k) => Math.max(2, Math.round(n * zn / bn * k));
+  for (let i = 0; i < waves; i++) W.z.forEach((lane, q) => ev.push([2 + i * gap + q * 1.3, () => horde(lane, Math.round(big(i)), L, i + q)]));
+  /* пустой дороги нет: часть толпы идёт и там, где ворота с ящиками */
+  if (L > 1) for (let i = 1; i < waves; i++) W.b.forEach((lane, q) => ev.push([4 + i * gap + q * 1.3, () => horde(lane, side(big(i), T.side), L, i + q + 1)]));
   const end = waves * gap + 3;
   /* первые ворота и ящик уже стоят на дороге, чтобы подмога пришла раньше толпы */
   for (let i = 0; i * T.every < end + 24; i++) ev.push([Math.max(0, i * T.every - 9.5), () => {
@@ -972,19 +982,29 @@ function plan(L) {
   (L < 2 ? [] : L < 8 ? [.62] : [.42, .8]).forEach((f, q) => {
     const t = end * f, lane = W.z[Math.floor(rnd(0, zn))];
     ev.push([t - 1.2, () => { S.rage = 11; S.shake = 1; pop('БЕЗУМИЕ!', 2200); sfx('siren'); sfx('roar', .6); }],
-      [t, () => { mini(L, lane, q); W.z.forEach((l, i) => horde(l, Math.round((T.open + Math.min(L, 14) * .8 + waves * f * T.wave) * share * T.rage), L, i + 1)); }]);
+      [t, () => { mini(L, lane, q); 
+        /* толпа по всем полосам сразу, в двух из них впереди щитоносец */
+        const n = (T.open + Math.min(L, 14) * .8 + waves * f * T.wave) * share * T.rage, a = Math.floor(rnd(0, W.n)), c = (a + 1 + Math.floor(rnd(0, W.n - 1))) % W.n;
+        /* если на дороге уже тесно, место делится поровну, чтобы ни одна полоса не осталась пустой */
+        const want = W.at.map((_, l) => W.z.includes(l) ? Math.round(n) : Math.max(4, side(n, T.sideRage))), fit = Math.min(1, (HORDE - zs.length - 4) / want.reduce((s, v) => s + v, 0));
+        want.forEach((v, l) => horde(l, Math.max(4, Math.floor(v * fit)), L, l + 1, l === a || l === c));
+      }]);
   });
   ev.push([end, () => summon(L)]);
   if (L > 3) for (const t of [5, 11, 17]) W.z.forEach(lane => ev.push([end + t, () => horde(lane, Math.round((3 + Math.min(L, 14)) * share * .8), L, 1)]));
+  if (L > 3) for (const t of [8, 14]) W.b.forEach(lane => ev.push([end + t, () => horde(lane, side((3 + Math.min(L, 14)) * share * .8, T.side), L, 2)]));
   return {ev: ev.sort((a, b) => a[0] - b[0]), end};
 }
 const S = {mode: 'menu', level: 1, t: 0, x: -2.7, vx: 0, squad: 1, gun: 0, tok: 0, fire: 0, turn: 0, shake: 0, bosses: [], plan: null, at: 0, road: 0, over: 0, up: [0, 0, 0, 0], rage: 0, ice: 0, flip: 0, cold: 0, ward: 0, push: null, grab: null};
 const hz = [], zs = [], bs = [], items = [], bits = [], lobs = [];
 const keys = {l: false, r: false};
 let drag = null;
-const addZ = (x, z, k, L, hp) => { if (zs.length < HORDE) { zs.push({x, z, k, hp: hp || zombieHp(L) * KIND[k].hp * (1 + S.at / 60 * T.ramp), hit: 0, dead: 0, p: rnd(0, 6), cd: rnd(.5, 3)}); return zs[zs.length - 1]; } };
-function horde(lane, n, L, wave) {
-  const cols = Math.floor((W.w - 1) / .82);
+const addZ = (x, z, k, L, hp) => { if (zs.length < HORDE) { const one = zombieHp(L) * (1 + S.at / 60 * T.ramp), sh = k === 10 ? one * T.shield : 0; zs.push({x, z, k, hp: hp || one * KIND[k].hp, sh, top: sh, clang: 0, hit: 0, dead: 0, p: rnd(0, 6), cd: rnd(.5, 3)}); return zs[zs.length - 1]; } };
+/* guard — вести ли толпу щитоносцу; если не сказано, решает случай */
+function horde(lane, n, L, wave, guard = L > 1 && Math.random() < T.guard) {
+  /* запас мест держим для «безумия» */
+  if (!(S.rage > 0)) n = Math.min(n, Math.max(0, HORDE - 90 - zs.length));
+  if (guard) addZ(W.at[lane], SPAWN + 1.9, 10, L);  const cols = Math.floor((W.w - 1) / .82);
   for (let i = 0; i < n; i++) {
     const k = L > 6 && wave % 2 === 0 && i === 1 ? 6 : L > 8 && wave % 2 === 1 && i % 7 === 4 ? 7 : L > 4 && wave % 3 === 2 && i % 3 === 1 ? 8 : L > 3 && i === 0 ? 2 : L > 2 && wave % 2 === 1 && i === 3 ? 4 : L > 1 && wave % 3 === 1 && i % 3 === 0 ? 1 : L > 4 && wave % 2 === 0 && i % 4 === 2 ? 3 : 0;
     addZ(W.at[lane] + (i % cols - (cols - 1) / 2) * .82 + rnd(-.2, .2), SPAWN - Math.floor(i / cols) * 1.25 - rnd(0, .7), k, L);
@@ -1099,6 +1119,7 @@ const SOUND = {
   rumble: [.6, 1, .3, .3, 2, () => { const f = svf(), s = sine(osc()), a = sine(osc()); return t => sat(f(noise(), 130, .9).l * 5 * (.6 + .4 * a(7)) + s(34) * .7) * Math.min(1, t * 5) * Math.min(1, (2 - t) * 1.2); }],
   hurt: [.42, 3, .1, .12, .35, () => { const f = svf(), s = sine(osc()), g = svf(); return t => sat(s(48 + 120 * E(t, .03)) * 1.5 * E(t, .08) + f(noise(), 900, .8).l * 1.2 * E(t, .035) + g(noise(), 2100, 3).b * .35 * E(Math.max(0, t - .02), .05)); }],
   splat: [.17, 5, .08, .08, .3, () => { const f = svf(), g = svf(), a = rnd(300, 520), w = rnd(35, 60); return t => sat(f(noise(), a + 420 * Math.abs(Math.sin(t * w)) * E(t, .1), 3).b * 2 * E(t, .055) + g(noise(), 240, .8).l * 2.4 * E(t, .04)); }],
+  clang: [.15, 4, .1, .15, .4, () => { const m = rnd(.85, 1.15), r = [1, 1.62, 2.41, 3.3], o = r.map(() => sine(osc())), f = svf(); return t => o.reduce((y, q, i) => y + q(410 * m * r[i]) * [.5, .4, .25, .12][i] * E(t, .09 / (1 + i * .4)), 0) + f(noise(), 1900, 2).b * .8 * E(t, .012); }],
   groan: [.13, 4, 1, .4, 1.5, voice(62, 92, 1.5, .35, .25)],
   growl: [.34, 2, .25, .35, 1, voice(48, 74, 1, .9, .5)],
   roar: [.6, 2, .4, .55, 2.1, voice(40, 88, 2.1, 1, .8)],
@@ -1237,7 +1258,15 @@ function killZ(z) {
   /* подрывник взрывает и своих, поэтому стрелять в него выгодно */
   if (z.k === 4) { burst(z.x, 1, z.z, '#ff7a2e', 16, 5); shine(z.x, 1.2, z.z, '#ff8a2a', 5, .3, 3); smog(z.x, .8, z.z, 3, 1.8); sfx('boom', .5, 1.35, z.x); for (const o of zs) if (!o.dead && Math.hypot(o.x - z.x, o.z - z.z) < 2.3) hurtZ(o, z.full * 2); }
 }
-function hurtZ(z, d) { if (z.dead) return; z.full = z.full || z.hp; z.hp -= d; z.hit = .1; if (z.hp <= 0) killZ(z); }
+function hurtZ(z, d) {
+  if (z.dead) return;
+  if (z.sh > 0) {
+    z.sh -= d; z.clang = .08; sfx('clang', 1, 1, z.x);
+    if (z.sh > 0) return;
+    z.sh = 0; burst(z.x, 1.2, z.z + .8, '#93a1ae', 14, 5); shine(z.x, 1.2, z.z + 1, '#cfe6ff', 3, .2, 3); sfx('crack', 1, .7, z.x); return;
+  }
+  z.full = z.full || z.hp; z.hp -= d; z.hit = .1; if (z.hp <= 0) killZ(z);
+}
 function hurtBoss(b, d) {
   if (b.dead || S.over || b.gone) return;
   b.hp -= d * (b.shield > 0 ? .1 : 1); b.hit = .08;
@@ -1488,7 +1517,7 @@ function step(dt) {
   const reach = radius() + .45;
   for (let i = zs.length; i--;) {
     const z = zs[i], k = KIND[z.k];
-    z.hit = Math.max(0, z.hit - dt);
+    z.hit = Math.max(0, z.hit - dt); z.clang = Math.max(0, z.clang - dt);
     if (z.dead) { z.dead += dt; z.z += d; if (z.dead > .4) zs.splice(i, 1); continue; }
     if (z.nurse && !z.nurse.dead && !z.nurse.gone) { const b = z.nurse; z.z = Math.min(b.leap ? b.z0 : b.z, -6) + 1.8; b.hp = Math.min(b.max, b.hp + b.max * .009 * dt); if (Math.random() < dt * 5) burst(b.x + rnd(-1, 1), rnd(1, 4), b.z + 1, '#6cf06a', 1); continue; }
     z.z += S.cold ? d * .25 : d + k.v * (S.rage ? 1.6 : 1) * dt;
@@ -1506,7 +1535,7 @@ function step(dt) {
     let hit = o.t > 1;
     if (!hit) {
       let near = null, nz = -1e9, it = null, big = null;
-      for (const z of zs) if (!z.dead && z.z > nz && z.z < z0 + .5 && z.z > o.z - .45 && Math.abs(z.x - o.x) < .48 * KIND[z.k].s) { near = z; nz = z.z; }
+      for (const z of zs) if (!z.dead && z.z > nz && z.z < z0 + .5 && z.z > o.z - .45 && Math.abs(z.x - o.x) < (z.sh > 0 ? .62 : .48) * KIND[z.k].s) { near = z; nz = z.z; }
       const meets = q => q.z < z0 + .3 && q.z > o.z - .9 && Math.abs(o.x - q.x) < (q.type === 'gate' ? 2.4 : 1.6) * q.wide;
       /* ворота и баррикада с отрядом засчитывают пулю, но не останавливают её: она бьёт и тех, кто за ними */
       for (let j = items.length; j--;) { const q = items[j]; if ((q.type === 'gate' || q.type === 'cage') && q.z > nz && meets(q) && !(o.past && o.past.includes(q))) { (o.past = o.past || []).push(q); strike(q, o.d); if (o.past.length < 2) o.d *= T.pierce; } }
@@ -1514,7 +1543,7 @@ function step(dt) {
       if (it) {
         hit = true; strike(it, o.d);
         if (o.r) boom(o.x, o.z, o.d, o.r);
-      } else if (near) { hit = true; hurtZ(near, o.d); if (o.t > .06 && i % 3 === 0) shine(near.x, 1.2, near.z + .3, '#ffe9a0', .9, .07); if (o.r) boom(near.x, near.z, o.d, o.r); }
+      } else if (near) { hit = true; hurtZ(near, o.d); if (o.t > .06 && i % 3 === 0) shine(near.sh > 0 ? o.x : near.x, 1.2, near.z + (near.sh > 0 ? 1.1 : .3), near.sh > 0 ? '#bfe4ff' : '#ffe9a0', .9, .07); if (o.r) boom(near.x, near.z, o.d, o.r); }
       else {
         for (const b of S.bosses) if (!b.dead && !b.gone && Math.abs(b.y) < 1 && o.z < b.z + 1 && z0 > b.z - 1 && Math.abs(o.x - b.x) < 1.45 * BOSS[b.kind].s) big = b;
         if (big) { hit = true; hurtBoss(big, o.d); if (Math.random() < .25) { const y = rnd(2, 4); burst(o.x, y, big.z + 1, big.shield ? '#59c8ff' : '#ffe06a', 1); shine(o.x, y, big.z + 1.2, big.shield ? '#59c8ff' : '#ffd070', 1.5, .08); } if (o.r) boom(o.x, big.z, o.d, o.r); }
@@ -1567,7 +1596,7 @@ function stage() {
   Object.assign(S, {mode: 'menu', squad: 5, gun: 1, x: clamp(x + .3, -edge(), edge()), vx: 0, over: 0});
   const g = gate(1, 1, lane); g.val = 2; g.z = -9; face(g);
   const c = crate(1, lane); c.z = -17; c.hp = 932; face(c);
-  for (let i = 0; i < 18; i++) addZ(x + (i % 3 - 1) * .95 + rnd(-.2, .2), -22 - Math.floor(i / 3) * 1.3, [0, 6, 3, 0, 1, 8, 0, 4, 7][i % 9], 1);
+  for (let i = 0; i < 18; i++) addZ(x + (i % 3 - 1) * .95 + rnd(-.2, .2), -22 - Math.floor(i / 3) * 1.3, i === 1 ? 10 : [0, 6, 3, 0, 1, 8, 0, 4, 7][i % 9], 1);
   LV[pickAt].boss.forEach((k, i) => bossAt(k, i, -8.5 - i * 3, 1).show = true);
 }
 function menu(title, msg, go, scenery = true) {
@@ -1630,7 +1659,7 @@ function draw(dt) {
     for (const s of [0, 1]) inst(menLegs, i * 2 + s, x + (s - .5) * .27 * big, y + .82 * big, z, Math.sin(ph + s * Math.PI) * .8, 0, big);
   }
   men.count = menGuns.count = n; menLegs.count = n * 2;
-  minis.forEach(o => o.g.visible = false);
+  minis.forEach(o => o.g.visible = false); let held = 0;
   zs.forEach((z, i) => {
     if (z.o) {
       const o = z.o, ph = S.t * 5, k = z.dead ? Math.min(1, z.dead / .35) : 0, g = o.g; g.visible = true;
@@ -1641,13 +1670,19 @@ function draw(dt) {
     const s = z.o ? .001 : KIND[z.k].s * 1.08, ph = S.t * (z.k === 1 ? 11 : 6) + z.p, fall = z.dead ? Math.min(1, z.dead / .3) : 0, y = Math.abs(Math.sin(ph)) * .05;
     inst(zom, i, z.x, y, z.z, -fall * 1.5, Math.sin(ph) * .1, s);
     for (const q of [0, 1]) inst(zomLegs, i * 2 + q, z.x + (q - .5) * .27 * s, y + .8 * s * (1 - fall * .8), z.z, fall ? -1.5 : Math.sin(ph + q * Math.PI) * .6, 0, s);
+    if (z.sh > 0 && held < GUARDS) {
+      /* чем меньше прочности, тем темнее и ржавее плита; от попаданий она вздрагивает */
+      const w = z.sh / z.top, c = S.cold ? 1.6 : 1;
+      inst(plates, held, z.x, y + (z.clang ? rnd(-.03, .03) : 0), z.z - (z.clang ? .06 : 0), -fall * 1.5, Math.sin(ph) * .05 + (1 - w) * .16, s);
+      if (z.clang) hue.setRGB(2.1, 2.2, 2.4); else hue.setRGB(.75 + .3 * w, .45 + .6 * w, (.35 + .75 * w) * c); plates.setColorAt(held++, hue);
+    }
     if (z.hit) hue.setRGB(2.6, 2.2, 2); else if (S.cold) hue.setRGB(.5, 1.2, 2.2); else { const a = 1 + Math.sin(z.p * 7) * .16; hue.setRGB(TINT[z.k][0] * a * (1 + Math.sin(z.p * 11) * .1), TINT[z.k][1] * a, TINT[z.k][2] * a * (1 + Math.cos(z.p * 5) * .14)); }
     zom.setColorAt(i, hue); zomLegs.setColorAt(i * 2, hue); zomLegs.setColorAt(i * 2 + 1, hue);
   });
-  zom.count = zs.length; zomLegs.count = zs.length * 2;
+  plates.count = held; zom.count = zs.length; zomLegs.count = zs.length * 2;
   bs.forEach((o, i) => inst(shot, i, o.x, 1.2, o.z, 0, 0, o.r ? 2 : 1)); shot.count = bs.length;
   bits.forEach((o, i) => { inst(bit, i, o.x, o.y, o.z, o.t * 9, o.t * 7, o.s); bit.setColorAt(i, o.c); }); bit.count = bits.length;
-  for (const m of [men, menGuns, menLegs, zom, zomLegs, shot, bit, flash, smoke]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  for (const m of [men, menGuns, menLegs, plates, zom, zomLegs, shot, bit, flash, smoke]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   for (const it of items) {
     face(it); it.v.g.position.set(it.x, 0, it.z); it.v.g.scale.setScalar(1 + it.hit * .5); it.v.g.scale.x *= it.wide;
     if (it.type === 'crate') { it.v.toy.rotation.y = 1.57 + Math.sin(S.t * 1.6) * .5; it.v.toy.position.y = 2.35 + Math.sin(S.t * 3) * .1; }
