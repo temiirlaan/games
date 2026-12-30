@@ -2658,6 +2658,7 @@ function view(title, text, buttons, {code = '', input = false} = {}) {
 }
 function lobby() {
   view('Гонка на двоих', 'Пять полос, 2400 метров, два босса. Кто первый на финише, тот и победил!', [['Создать комнату', () => net.host()], ['Против бота', versusBot, 1], ['Назад', () => { $('lobby').hidden = true; setLanes(4); home(); }, 1]], {input: true});
+  net.warm().catch(() => {});
 }
 function versusBot() {
   if (!mine(look)) wear(worn);
@@ -2671,11 +2672,24 @@ const net = (() => {
   const CFG = {apiKey: 'AIzaSyDKp0iQiTvxl3suPGzyBj-67-ik1JZm1WI', authDomain: 'games-74458.firebaseapp.com', databaseURL: 'https://games-74458-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'games-74458', appId: '1:279553097231:web:53ab7adacdb02d706a2d7a'};
   const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let db, uid, room = null, my, code = '', isHost = false, other = null, played = 0, sent = 0, lastS = '', status = '', busy = false, after = null;
-  const soon = (p, ms = 12000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+  const soon = (p, ms = 40000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
   const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('blocked')); document.head.append(s); });
+  /* скрипты и адреса готовим заранее, пока человек читает окно гонки */
+  let kit = null;
+  function warm() {
+    if (kit) return kit;
+    for (const h of ['https://identitytoolkit.googleapis.com', CFG.databaseURL]) { const l = document.createElement('link'); l.rel = 'preconnect'; l.href = h; l.crossOrigin = ''; document.head.append(l); }
+    kit = (async () => { for (const k of ['app', 'auth', 'database']) await soon(script(`https://www.gstatic.com/firebasejs/10.14.1/firebase-${k}-compat.js`)); })();
+    kit.catch(() => kit = null);
+    return kit;
+  }
   async function open() {
     if (uid) return;
-    if (!self.firebase?.database) for (const k of ['app', 'auth', 'database']) await soon(script(`https://www.gstatic.com/firebasejs/10.14.1/firebase-${k}-compat.js`));
+    const slow = setTimeout(() => { if (busy) $('lm').textContent = 'Связь медленная, подключаюсь. Подожди ещё немного…'; }, 6000);
+    try { await enterNet(); } finally { clearTimeout(slow); }
+  }
+  async function enterNet() {
+    await warm();
     if (!firebase.apps.length) firebase.initializeApp(CFG);
     await firebase.auth().setPersistence('session');
     uid = (await soon(firebase.auth().signInAnonymously())).user.uid;
@@ -2775,7 +2789,7 @@ const net = (() => {
     catch (e) { if (e.name !== 'AbortError') $('lm').textContent = url; }
   }
   return {
-    host, join, ready, leave,
+    host, join, ready, leave, warm,
     result(title, text) { after = [title, text]; status = ''; room ? show() : view(title, text, [['Назад', lobby]]); },
     tell(o) { if (race?.kind === 'net' && my) my.update(o).catch(() => {}); },
     /* положение: до девяти раз в секунду, а смена полосы, прыжок и кувырок сразу */
