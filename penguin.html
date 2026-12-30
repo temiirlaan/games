@@ -23,6 +23,24 @@ button:active{transform:translateY(3px);box-shadow:0 2px 0 #a81d35}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:calc(clamp(70px,13vh,130px) + var(--t)) calc(20px + var(--r)) calc(24px + var(--b)) calc(20px + var(--l));text-align:center;overflow-y:auto}
 #menu[hidden]{display:none}
+#lobby{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;gap:14px;padding:calc(clamp(74px,14vh,140px) + var(--t)) calc(16px + var(--r)) calc(20px + var(--b)) calc(16px + var(--l));text-align:center;overflow-y:auto}
+#lobby[hidden],#ljoin[hidden],#lcode[hidden],#race[hidden]{display:none}
+#lm,#lh{margin:0;max-width:38ch;font-size:17px;line-height:1.4;background:rgba(255,250,246,.92);border-radius:14px;padding:9px 16px;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+#lh{margin-top:auto;font-size:15px}
+#lb,#ljoin{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+#lcode{font-weight:900;font-size:46px;line-height:1;letter-spacing:.16em;padding:14px 14px 14px 24px;border-radius:16px;background:var(--ink);color:#fff;user-select:text;-webkit-user-select:text}
+#lin{width:190px;height:56px;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);font:700 20px/1 Rubik,system-ui,sans-serif;text-align:center;text-transform:uppercase;user-select:text;-webkit-user-select:text}
+#lin::placeholder{text-transform:none;color:#6d6388}
+#lin:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button.soft{background:var(--snow);color:var(--ink);box-shadow:0 5px 0 #c9a9b8}
+#duo{background:#1f6fd0;box-shadow:0 5px 0 #154c93}
+#hud .rc{display:none}
+body.race #hud .rc{display:block}
+body.race #hud div:not(.rc),body.race #hud #lives{display:none}
+#race{position:fixed;left:50%;transform:translateX(-50%);top:calc(76px + var(--t));width:min(420px,calc(100vw - 28px));pointer-events:none;background:rgba(255,250,246,.92);border-radius:14px;padding:12px 18px 7px;box-shadow:0 4px 0 rgba(74,40,104,.22);text-align:center;font-weight:700;font-size:16px;line-height:1.2}
+#bar{position:relative;height:8px;border-radius:4px;background:#d9c9e0;margin-bottom:9px}
+#bar i{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 3px rgba(43,31,77,.5)}
+#dotme{background:var(--hot)}#dotfoe{background:#1f6fd0}
 h1{margin:0;font-weight:900;font-size:clamp(38px,8.6vw,68px);line-height:1.05;color:#fff;-webkit-text-stroke:.18em var(--ink);paint-order:stroke fill;filter:drop-shadow(0 5px 0 rgba(43,31,77,.4))}
 #msg{margin:14px 0 20px;max-width:36ch;font-size:17px;line-height:1.4;background:rgba(255,250,246,.9);border-radius:14px;padding:9px 16px}
 #keys{margin:0;background:rgba(255,250,246,.9);border-radius:14px;padding:10px 18px}
@@ -47,10 +65,12 @@ h1{margin:0;font-weight:900;font-size:clamp(38px,8.6vw,68px);line-height:1.05;co
 body:not([data-mode=play]) #pause{display:none}
 @media(max-width:400px){#hud{gap:14px}#hud div{font-size:23px}}
 @media(max-width:480px) and (min-height:481px){body:not([data-mode=play]) #hud{display:none}h1{font-size:clamp(27px,9vw,40px)}#menu{padding-left:calc(14px + var(--l));padding-right:calc(14px + var(--r))}#msg{margin:12px 0 16px}#skins{gap:10px 8px}}
-@media(max-height:480px){#menu{padding-top:calc(16px + var(--t));padding-bottom:calc(12px + var(--b))}h1{font-size:34px}#msg{margin:6px 0 12px;font-size:16px;max-width:none}#keys{font-size:14px;padding:6px 14px}#extras{margin-bottom:8px;padding-top:8px}#purse{min-height:46px;padding-top:1px;padding-bottom:1px}body:not([data-mode=play]) #hud{display:none}#boss{top:calc(14px + var(--t))!important}#pop{top:calc(44px + var(--t))!important}}
+@media(max-height:480px){#menu{padding-top:calc(16px + var(--t));padding-bottom:calc(12px + var(--b))}h1{font-size:34px}#msg{margin:6px 0 12px;font-size:16px;max-width:none}#keys{font-size:14px;padding:6px 14px}#extras{margin-bottom:8px;padding-top:8px}#purse{min-height:46px;padding-top:1px;padding-bottom:1px}body:not([data-mode=play]) #hud{display:none}#lobby{padding-top:calc(14px + var(--t));gap:9px}#lcode{font-size:30px;padding:8px 10px 8px 16px}#race{top:calc(12px + var(--t));width:300px}#boss{top:calc(14px + var(--t))!important}#pop{top:calc(44px + var(--t))!important}}
 #home{position:fixed;top:calc(14px + var(--t));right:calc(16px + var(--r));height:44px;display:flex;align-items:center;padding:0 16px;border-radius:14px;background:var(--snow);color:var(--ink);font-weight:700;text-decoration:none;box-shadow:0 4px 0 #c9a9b8}
 #home:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 body[data-mode=play] #home{display:none}
+body.race #pop{top:calc(150px + var(--t))}
+@media(max-height:480px){body.race #pop{top:calc(84px + var(--t))!important;font-size:23px}}
 #pop{position:fixed;left:8px;right:8px;top:calc(124px + var(--t));text-align:center;font-weight:900;font-size:30px;line-height:1.15;color:#fff;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;opacity:0;transform:scale(.8);pointer-events:none;transition:opacity .2s,transform .3s cubic-bezier(.2,1.7,.4,1)}
 #boss{position:fixed;left:50%;transform:translateX(-50%);white-space:nowrap;top:calc(80px + var(--t));text-align:center;font-weight:900;font-size:19px;line-height:1;pointer-events:none;background:rgba(255,250,246,.9);border-radius:14px;padding:9px 16px;box-shadow:0 4px 0 rgba(74,40,104,.22)}
 #boss[hidden]{display:none}
@@ -64,14 +84,17 @@ body[data-mode=play] #home{display:none}
   <div><span id="score">0</span><small>очки</small></div>
   <div><span id="fish">0</span><small>рыба</small></div>
   <div id="lives" role="img" aria-label="Жизни: 3">♥&#xFE0E;♥&#xFE0E;♥&#xFE0E;</div>
+  <div class="rc"><span id="nball">0</span><small>снежки</small></div>
+  <div class="rc"><span id="nfuel">0</span><small>до турбо</small></div>
   <button id="pause" aria-label="Пауза">II</button>
 </div>
 <div id="boss" hidden><b id="bossname">Босс</b> <span id="bosshp"></span></div>
 <div id="pop" aria-live="polite"></div>
+<div id="race" hidden><div id="bar"><i id="dotfoe"></i><i id="dotme"></i></div><span id="gap"></span></div>
 <main id="menu">
   <h1 id="title">Пингвин с горки</h1>
   <p id="msg">Загружаю склон…</p>
-  <div id="row"><button id="go" disabled>Поехали</button><button id="full" aria-label="На весь экран" title="На весь экран" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+  <div id="row"><button id="go" disabled>Поехали</button><button id="duo">Вдвоём</button><button id="full" aria-label="На весь экран" title="На весь экран" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     <div id="skins" role="group" aria-label="Скин пингвина">
       <button data-skin="pink" aria-label="Розовая пингвиниха" title="Розовая пингвиниха"><svg viewBox="0 0 44 44"><circle cx="22" cy="23" r="18" fill="#e57fb4"/><g fill="#fff"><circle cx="15" cy="21" r="8"/><circle cx="29" cy="21" r="8"/><ellipse cx="22" cy="30" rx="15" ry="8.5"/></g><path d="M11 22q3.500-5 7 0M26 22q3.500-5 7 0" fill="none" stroke="#15122b" stroke-width="2" stroke-linecap="round"/><ellipse cx="22" cy="26.500" rx="5.500" ry="2.800" fill="#f8cb2c"/><path d="M31 8l-7-5v10zM31 8l7-5v10z" fill="#e8374a"/></svg></button>
       <button data-skin="classic" aria-label="Классический пингвин" title="Классический пингвин"><svg viewBox="0 0 44 44"><circle cx="22" cy="21" r="18" fill="#2a2752"/><ellipse cx="22" cy="25" rx="13" ry="11" fill="#fff"/><circle cx="16" cy="21" r="2.300" fill="#15122b"/><circle cx="28" cy="21" r="2.300" fill="#15122b"/><path d="M17 25h10l-5 6z" fill="#ff8a1f"/><path d="M6 33q16 9 32 0v6q-16 7-32 0z" fill="#e8374a"/></svg></button>
@@ -85,6 +108,14 @@ body[data-mode=play] #home{display:none}
     <div id="purse"><span id="money" aria-live="polite"></span><button id="buy" hidden></button></div>
   </div>
   <p id="keys">← → сменить полосу, ↑ прыжок, ↓ кувырок. Пауза: Esc.</p>
+</main>
+<main id="lobby" hidden>
+  <h1 id="lt"></h1>
+  <p id="lm" aria-live="polite"></p>
+  <div id="lcode" hidden></div>
+  <div id="lb"></div>
+  <form id="ljoin" hidden><input id="lin" maxlength="8" placeholder="Код друга" aria-label="Код комнаты" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="soft">Войти</button></form>
+  <p id="lh">Рыба заряжает турбо. Снежок летит вперёд по твоей полосе: тапни по экрану, на компьютере F или Enter. Щит гасит один удар.</p>
 </main>
 <a id="home" href="index.html">Все игры</a>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -299,42 +330,48 @@ const snowTex = tiled(canvasTex(1024, 1024, (g, w, h) => {
   stains(g, w, h, 60, ['rgba(180,150,210,.3)', 'rgba(255,255,255,.9)'], 8, 26);
   glitter(g, w, h, 900);
 }), 12, 12);
-/* трасса: четыре накатанные полосы с лыжнёй, между ними снежные валики и синий пунктир */
-const roadTex = tiled(canvasTex(1024, 1024, (g, w, h) => {
-  const X = x => (x + 8.4) / 16.8 * w, U = w / 16.8;
+/* трасса: накатанные полосы с лыжнёй, между ними снежные валики и синий пунктир. Обычно полос четыре, в гонке пять */
+const lanesOf = n => Array.from({length: n}, (_, i) => (i - (n - 1) / 2) * 3.4);
+const roadMap = N => tiled(canvasTex(1024, 1024, (g, w, h) => {
+  const W = N * 3.4 + 3.2, X = x => (x + W / 2) / W * w, U = w / W;
   g.fillStyle = '#fffaf7'; g.fillRect(0, 0, w, h);
-  for (const [i, c] of [-5.1, -1.7, 1.7, 5.1].entries()) {
+  for (const [i, c] of lanesOf(N).entries()) {
     g.fillStyle = i % 2 ? '#eadff4' : '#f2e8f6'; g.fillRect(X(c - 1.5), 0, 3 * U, h);
     for (let x = X(c - 1.42); x < X(c + 1.4); x += 13) { g.fillStyle = 'rgba(168,142,212,.2)'; g.fillRect(x, 0, 5, h); g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(x + 6, 0, 3, h); }
     for (const s of [-1, 1]) { g.fillStyle = 'rgba(140,108,190,.42)'; g.fillRect(X(c + s * .62) - 6, 0, 12, h); g.fillStyle = 'rgba(255,255,255,.95)'; g.fillRect(X(c + s * .62) + 6, 0, 4, h); }
   }
   stains(g, w, h, 46, ['rgba(255,250,248,.6)', 'rgba(255,255,255,.55)', 'rgba(200,176,226,.22)'], 20, 90);
-  for (const x of [-6.8, -3.4, 0, 3.4, 6.8]) {
+  for (const x of lanesOf(N + 1)) {
     const q = g.createLinearGradient(X(x - .24), 0, X(x + .24), 0); q.addColorStop(0, 'rgba(150,118,200,0)'); q.addColorStop(.25, '#fff'); q.addColorStop(.6, '#fff'); q.addColorStop(.85, 'rgba(140,108,190,.75)'); q.addColorStop(1, 'rgba(150,118,200,0)');
     g.fillStyle = q; g.fillRect(X(x - .24), 0, .48 * U, h);
-    if (Math.abs(x) < 5) for (let y = 0; y < h; y += 256) { g.fillStyle = '#3f8fe0'; g.fillRect(X(x) - 5, y + 40, 10, 130); }
+    if (Math.abs(x) < N * 1.7 - 1) for (let y = 0; y < h; y += 256) { g.fillStyle = '#3f8fe0'; g.fillRect(X(x) - 5, y + 40, 10, 130); }
   }
   glitter(g, w, h, 700);
 }), 1, 12);
+let road, shapeSnow;
 const slopes = [], FLAT = (map, o = {}) => { const m = new THREE.MeshPhongMaterial({map, specular: lin('#6a4a40'), shininess: 40, ...o}); m.defines = {FLAT: ''}; return m; };
 {
   const xs = [-120, -90, -66, -48, -38, -30, -26, -11, -10.2, -9.5, -8.9, -8.3], hs = [11, 8.5, 5.6, 2.8, 1.3, .3, 0, 0, .3, .46, .3, 0];
   const line = [...xs.map((x, i) => [x, hs[i]]), ...xs.map((x, i) => [-x, hs[i]]).reverse()], g = new THREE.PlaneGeometry(240, 240, line.length - 1, 40), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const [x, h] = line[i % line.length], y = p.getY(i);
-    p.setXYZ(i, x, y, Math.abs(x) > 30 ? h * (1 + .25 * Math.sin(y * .05 + x)) : h);
-    g.attributes.uv.setX(i, x / 240 + .5);
-  }
-  g.computeVertexNormals();
+  shapeSnow = more => {
+    for (let i = 0; i < p.count; i++) {
+      const [x0, h] = line[i % line.length], y = p.getY(i), x = Math.abs(x0) < 12 ? x0 + Math.sign(x0) * more : x0;
+      p.setXYZ(i, x, y, Math.abs(x) > 30 ? h * (1 + .25 * Math.sin(y * .05 + x)) : h);
+      g.attributes.uv.setX(i, x / 240 + .5);
+    }
+    p.needsUpdate = g.attributes.uv.needsUpdate = true; g.computeVertexNormals();
+  };
+  shapeSnow(0);
   const ground = new THREE.Mesh(g, FLAT(snowTex));
   ground.rotation.x = -Math.PI / 2; ground.position.z = -80; ground.receiveShadow = true;
-  const track = new THREE.Mesh(new THREE.PlaneGeometry(16.8, 240), FLAT(roadTex));
+  const track = road = new THREE.Mesh(new THREE.PlaneGeometry(16.8, 240), FLAT(roadMap(4)));
   track.rotation.x = -Math.PI / 2; track.position.set(0, .012, -80); track.receiveShadow = true;
   scene.add(ground, track); slopes.push(ground.material, track.material);
 }
 
 /* Ограждение: полосы едут вместе со склоном, столбики живут в общем списке */
-const FENCE = 8.5;
+let FENCE = 8.5;
+const fences = [];
 const rails = [-1, 1].map(s => {
   const tex = canvasTex(64, 8, (g, w, h) => {
     g.fillStyle = '#fff4ee'; g.fillRect(0, 0, w, h);
@@ -343,12 +380,12 @@ const rails = [-1, 1].map(s => {
   tex.wrapS = THREE.RepeatWrapping; tex.repeat.x = 30;
   for (const y of [.55, 1.15]) {
     const cap = new THREE.Mesh(G.box, M.snow);
-    cap.scale.set(.15, .07, 150); cap.position.set(s * (FENCE - .12), y + .17, -61); scene.add(cap);
+    cap.scale.set(.15, .07, 150); cap.position.set(s * (FENCE - .12), y + .17, -61); scene.add(cap); fences.push(cap);
     const r = new THREE.Mesh(new THREE.PlaneGeometry(150, .3), new THREE.MeshPhongMaterial({map: tex, side: THREE.DoubleSide, shininess: 50, specular: lin('#6a5a60')}));
     r.position.set(s * (FENCE - .12), y, -61);
     r.rotation.y = -s * Math.PI / 2;
     r.castShadow = true;
-    scene.add(r);
+    scene.add(r); fences.push(r);
   }
   return {tex, s};
 });
@@ -457,7 +494,7 @@ function cape(g, m, size = 1) {
 }
 function flap(t, sway) {
   for (const o of capes) {
-    if (!o.parent.visible) continue;
+    if (!o.parent.visible && !o.userData.foe) continue;
     const p = o.geometry.attributes.position, uv = o.geometry.attributes.uv, k = o.userData.size;
     for (let i = 0; i < p.count; i++) {
       const u = uv.getX(i) * 2 - 1, v = 1 - uv.getY(i), x = u * (.3 + .58 * Math.sqrt(v)) * k;
@@ -1062,6 +1099,15 @@ const make = {
     const m = new THREE.MeshPhongMaterial({specular: lin('#8a9aff'), shininess: 40, map: canvasTex(256, 128, (q, w, h) => { q.fillStyle = '#7a4ae0'; q.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 5) { q.fillStyle = ['rgba(255,140,210,.6)', 'rgba(70,40,170,.6)', 'rgba(150,190,255,.5)'][Math.random() * 3 | 0]; q.fillRect(0, y, w, rnd(2, 8)); } q.fillStyle = 'rgba(255,220,240,.8)'; q.beginPath(); q.ellipse(170, 74, 22, 10, 0, 0, 7); q.fill(); })});
     part(g, G.ball, m, [0, 1.35, 0], [1.25, 1.25, 1.25]); part(g, new THREE.TorusGeometry(1.62, .09, 6, 44), LAVA, [0, 1.35, 0], [1, 1, .4], [1.25, .2, 0]);
   },
+  /* горка снежков и щит, их подбирают в гонке */
+  snowb(g) { const m = mat('#e9f8ff', {emissive: '#2a7fb8'}); for (const [x, y, z] of [[-.42, .5, 0], [.42, .5, 0], [0, 1.12, .05]]) part(g, G.ball, m, [x, y, z], [.46, .46, .46]); part(g, new THREE.TorusGeometry(1.05, .07, 8, 32), new THREE.MeshBasicMaterial({color: lin('#38c6ff')}), [0, .12, 0], [1, 1, 1], [Math.PI / 2, 0, 0]); },
+  shield(g) { const m = new THREE.MeshBasicMaterial({color: lin('#38e0ff')}); part(g, G.ball, new THREE.MeshPhongMaterial({color: lin('#a8f0ff'), emissive: lin('#1f9fd8'), specular: lin('#ffffff'), shininess: 120, transparent: true, opacity: .45, depthWrite: false}), [0, 1.25, 0], [1.1, 1.1, 1.1]); part(g, G.beak, m, [0, .98, 0], [.52, .8, .16], [Math.PI, .628, 0]); part(g, G.box, m, [0, 1.55, 0], [.86, .4, .16]); part(g, new THREE.TorusGeometry(1.1, .06, 8, 36), m, [0, 1.25, 0], [1, 1, 1]); },
+  finish(g) {
+    const m = new THREE.MeshPhongMaterial({side: THREE.DoubleSide, map: canvasTex(1024, 128, (q, w, h) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 32; x++) { q.fillStyle = (x + y) % 2 ? '#fff' : '#2b1f4d'; q.fillRect(x * 32, y * 32, 32, 32); } q.fillStyle = '#e8374a'; q.fillRect(312, 0, 400, h); q.fillStyle = '#fff'; q.font = '900 92px Rubik,sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('ФИНИШ', 512, 70); })});
+    part(g, new THREE.PlaneGeometry(1, 1), m, [0, 5.6, 0], [19, 2.3, 1]);
+    for (const s of [-1, 1]) { part(g, G.cyl, M.red, [s * 9.5, 3.4, 0], [.26, 6.8, .26]); part(g, G.ball, M.gold, [s * 9.5, 7, 0], [.45, .45, .45]); part(g, G.puff, M.snow, [s * 9.5, .1, 0], [.9, .4, .9]); }
+    for (let i = 0; i < 40; i++) part(g, G.box, i % 2 ^ (i > 19) ? M.black : M.white, [-9 + (i % 20) * .95, .03, i > 19 ? .5 : -.45], [.95, .04, .95]);
+  },
   wlow(g) { wave(g, .85, .5, false); },
   whigh(g) { wave(g, 1.7, 2.1, true); },
   tree(g) {
@@ -1427,7 +1473,7 @@ function flatten(g) {
 
 /* rx — полуширина столкновения, top — высота, которую надо перепрыгнуть */
 const HIT = {tree: [.75, 9, .7], rock: [.95, 1, .7], log: [1.2, .85, .45], snowman: [.85, 9, .7], ramp: [1.1, 0, 1], fish: [1, 0, .9], life: [1.1, 0, .9], heart: [.7, 1.45, .5], gold: [1.2, 0, .9],
-  beam: [1.2, 3, .2, 1], cat: [1.15, 9, 1.9], ice: [1.2, 9, .5], ball: [.95, 1.35, .6], planet: [1.2, 9, .9], wlow: [99, .95, .15], whigh: [99, 9, .15, 1]}; /* четвёртое число: под этим можно проехать кувырком */
+  beam: [1.2, 3, .2, 1], cat: [1.15, 9, 1.9], ice: [1.2, 9, .5], ball: [.95, 1.35, .6], planet: [1.2, 9, .9], snowb: [1.1, 0, .9], shield: [1.2, 0, .9], wlow: [99, .95, .15], whigh: [99, 9, .15, 1]}; /* четвёртое число: под этим можно проехать кувырком */
 const pool = {}, live = [], ready = {};
 function build(type) {
   if (type === 'rock') { const g = new THREE.Group(); make.rock(g); return bake(g); }
@@ -1450,7 +1496,7 @@ function put(type, x, z, y = 0) {
   let o = (pool[type] = pool[type] || []).pop();
   if (!o) { o = build(type); o.userData = {type}; }
   o.position.set(x, y, z);
-  o.visible = true; o.scale.setScalar(type === 'tree' || type.startsWith('story') ? o.scale.x : 1); Object.assign(o.userData, {done: false, y, vz: 0, back: false});
+  o.visible = true; o.scale.setScalar(type === 'tree' || type.startsWith('story') ? o.scale.x : 1); Object.assign(o.userData, {done: false, y, vz: 0, back: false, id: -1});
   o.rotation.y = type === 'tree' ? o.rotation.y : 0;
   scene.add(o); live.push(o);
   return o;
@@ -1551,15 +1597,15 @@ function beep(f0, f1, t, type = 'sine', vol = .12) {
 }
 
 /* ---------- Правила ---------- */
-const FULL = 3, LANES = [-5.1, -1.7, 1.7, 5.1], GAP = 17, ROLL = .66;
-let best = 0;
+const FULL = 3, LANES = lanesOf(4), GAP = 17, ROLL = .66;
+let best = 0, race = null, dice = Math.random;
 try { best = +localStorage.getItem('penguin-best') || 0; } catch {}
 const S = {mode: 'menu', dist: 0, fish: 0, lives: 3, lane: 1, x: 0, vx: 0, y: 0, vy: 0, roll: 0, safe: 1, fly: false, next: 0, side: 0, hurt: 0, shake: 0, t: 0, bonus: 0, wins: 0, from: 0, bossAt: 600, boss: null, story: 0, lifeAt: 0, taught: false};
 let jumpWish = 0, rollWish = 0, overAt = -1e9;
 const buzz = ms => { try { navigator.vibrate?.(ms); } catch {} };
-const speed = () => S.mode === 'menu' ? 13 : S.mode === 'over' ? 0 : Math.min(25, 16 + S.dist / 300);
+const speed = () => S.mode === 'menu' ? 13 : S.mode === 'over' ? 0 : race ? S.v : Math.min(25, 16 + S.dist / 300);
 const score = () => Math.floor(S.dist) + S.fish * 25 + S.bonus;
-const pick = a => a[Math.floor(Math.random() * a.length)];
+const pick = a => a[Math.floor(dice() * a.length)];
 
 /* Ряд из четырёх полос. safe — полоса, где всегда можно проехать: пустая или с тем, что берётся прыжком или кувырком */
 function row(z) {
@@ -1583,7 +1629,7 @@ function row(z) {
     put(r < .24 ? 'tree' : r < .38 ? 'snowman' : r < .54 ? 'rock' : r < .7 ? 'log' : r < .86 ? 'beam' : 'cat', LANES[i], z);
   }
 }
-const chapter = () => PLAN[S.wins] || [];
+const chapter = () => race ? [] : PLAN[S.wins] || [];
 const since = () => S.dist - S.from;
 function storyStep() {
   const next = chapter()[S.story];
@@ -1612,9 +1658,10 @@ function shoot(type, lane, vz) {
 /* Удар по полосе: сначала она светится (warn), потом бьёт (live). wait — отсрочка */
 const strikes = [];
 function strike(kind, lane, warn, life, wait = 0) { strikes.push({kind, lane, warn, life, t: -wait, hit: false, pulls: 0}); S.boss.nod = 1; }
-const beside = l => pick([l - 1, l + 1].filter(i => i >= 0 && i < 4));
+const beside = l => pick([l - 1, l + 1].filter(i => i >= 0 && i < LANES.length));
 /* все полосы, кроме одной соседней: туда можно успеть */
-const allBut = gap => [0, 1, 2, 3].filter(i => i !== gap);
+/* в гонке просветов два: игроки едут по разным полосам, и каждому должно хватить */
+const allBut = gap => LANES.map((_, i) => i).filter(i => i !== gap && !(race && i === (gap + 2) % 5));
 /* У каждого босса свой набор приёмов. n — номер приёма, возвращается пауза до следующего */
 const ATTACKS = [
   /* простак: сердечки, прицельно и парами */
@@ -1639,12 +1686,12 @@ const ATTACKS = [
   /* огненный дух: полосы горят подолгу, шары катятся по земле */
   (l, n) => {
     if (n % 3 === 0) { strike('fire', l, 1, 1.5); strike('fire', pick(allBut(l).filter(i => Math.abs(i - l) !== 1)) ?? beside(l), 1, 1.5); return 1.7; }
-    if (n % 3 === 1) { [0, 1, 2, 3].forEach(i => shoot('ball', i)); return 1.45; }
+    if (n % 3 === 1) { LANES.forEach((_, i) => shoot('ball', i)); return 1.45; }
     const gap = beside(l); allBut(gap).forEach(i => strike('fire', i, 1.15, .8)); return 2;
   },
   /* кибер-босс: лазер бежит по полосам, потом лучи снизу и сверху подряд */
   (l, n) => {
-    if (n % 3 === 0) { const left = l > 1; for (let i = 0; i < 4; i++) strike('laser', left ? i : 3 - i, .9, .24, i * .54); return 2.9; }
+    if (n % 3 === 0) { const left = l > 1, m = LANES.length; for (let i = 0; i < m; i++) strike('laser', left ? i : m - 1 - i, .9, .24, i * .54); return m > 4 ? 3.4 : 2.9; }
     if (n % 3 === 1) { shoot('wlow'); S.boss.later = [.85, 'whigh']; return 2; }
     strike('laser', l, .95, .5); strike('laser', beside(l), .95, .5); return 1.5;
   },
@@ -1680,7 +1727,7 @@ function fx(kind) {
 }
 const calmDown = () => { for (const s of strikes) if (s.fx) s.fx.visible = false; strikes.length = 0; };
 /* светящиеся дорожки: красным (или в цвет босса) опасно, золотым летит сердце */
-const strips = LANES.map(x => {
+const strips = lanesOf(5).map(x => {
   const o = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 27), new THREE.MeshBasicMaterial({transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false, map: canvasTex(64, 512, (g, w, h) => {
     const s = g.createLinearGradient(0, 0, w, 0); [[0, 1], [.1, .85], [.2, .5], [.8, .5], [.9, .85], [1, 1]].forEach(([k, a]) => s.addColorStop(k, `rgba(255,255,255,${a})`)); g.fillStyle = s; g.fillRect(0, 0, w, h);
     g.globalCompositeOperation = 'destination-in'; const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(.25, '#000'); f.addColorStop(.88, '#000'); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(0, 0, w, h);
@@ -1690,9 +1737,11 @@ const strips = LANES.map(x => {
 });
 const DANGER = ['#ff2a4a', '#ff2a7a', '#c44aff', '#2a9aff', '#ff4a0a', '#ff2fc0', '#d05aff'].map(lin), GOLD = lin('#ffc21a');
 function lanesGlow() {
-  const heat = [0, 0, 0, 0], gold = [0, 0, 0, 0], form = S.boss ? S.boss.form : 0;
+  const heat = [0, 0, 0, 0, 0], gold = [0, 0, 0, 0, 0], form = S.boss ? S.boss.form : 0;
   for (const s of strikes) if (s.t > 0) heat[s.lane] = Math.max(heat[s.lane], s.t < s.warn ? .5 + .4 * (s.t / s.warn) + .14 * Math.sin(s.t * 22) : .9);
   for (const o of live) { const u = o.userData; if (!u.vz || u.back || u.lane < 0 || o.position.z > 1) continue; if (u.type === 'gold') gold[u.lane] = .55; else heat[u.lane] = Math.max(heat[u.lane], .55); }
+  /* снежок соперника уже летит сюда */
+  if (race) for (const q of shots) if (!q.mine && !q.past) heat[q.lane] = .9;
   strips.forEach((o, i) => { const a = Math.max(heat[i], gold[i]); o.visible = a > 0; o.material.opacity = Math.min(.95, a); o.material.color.copy(heat[i] ? DANGER[form] : GOLD); });
 }
 /* удары, шаг правил: возвращает true, если задело */
@@ -1740,19 +1789,24 @@ function bossStep(dt) {
   if (b.phase !== 'fight') return;
   if (b.later && (b.later[0] -= dt) <= 0) { shoot(b.later[1]); b.later = null; }
   b.shot -= dt;
+  if (race && (b.n >= 9 && b.shot <= 0 || S.dist > ZONES[b.zone] + ZONE - 30)) return raceBossOut();
   if (b.shot > 0) return;
   b.n++;
+  /* в гонке удары выбирает общее число, поэтому у обоих игроков они одинаковые */
+  if (race) dice = seeded(race.seed + b.zone * 1000 + b.n * 77);
   const pace = Math.max(.82, 1 - S.wins * .02);
   if (b.n % 3 === 0) {
     /* золотое сердце летит на полосу рядом, где сейчас ничего не горит */
     const free = [S.lane - 1, S.lane, S.lane + 1].filter(i => i >= 0 && i < 4 && !strikes.some(s => s.lane === i));
-    shoot('gold', free.length ? pick(free) : S.lane, 13.5); b.shot = 1.25 * pace;
-  } else b.shot = ATTACKS[b.form](S.lane, b.move++) * pace;
+    shoot('gold', race ? Math.floor(dice() * 5) : free.length ? pick(free) : S.lane, 13.5); b.shot = 1.25 * pace;
+  } else b.shot = ATTACKS[b.form](race ? Math.floor(dice() * 5) : S.lane, b.move++) * pace;
+  dice = Math.random;
   beep(520, 340, .12, 'triangle', .07);
 }
 function bossHit() {
   const b = S.boss;
   if (!b || b.phase !== 'fight') return;
+  if (race) { b.hit = 1.1; boost('Попал! Турбо!'); return; }
   b.hp--; b.hit = 1.1; beep(500, 1400, .25, 'triangle');
   if (b.hp > 0) { pop('Попал!'); return; }
   b.phase = 'out'; b.t = 0; b.later = null;
@@ -1766,6 +1820,7 @@ function bossHit() {
 }
 /* потерянная жизнь; возвращает true, если это была последняя */
 function ouch() {
+  if (race) { stumble('Ой!'); return false; }
   S.lives--; S.hurt = 2.2; S.shake = 1; buzz(70); puff(40, 4); beep(170, 50, .3, 'square', .1);
   if (S.lives > 0) return false;
   over(); return true;
@@ -1778,6 +1833,7 @@ function pop(text, ms = S.boss ? 2400 : 900) {
 let shown = '';
 function hud() {
   if (document.body.dataset.mode !== S.mode) document.body.dataset.mode = S.mode;
+  document.body.classList.toggle('race', !!race);
   const now = [score(), S.fish, S.lives, S.boss ? S.boss.hp + 'f' + S.boss.form : -1].join();
   if (now === shown) return;
   shown = now;
@@ -1794,23 +1850,44 @@ function menu(title, msg, button) {
   save(); shop();
   $('go').disabled = false; $('menu').hidden = false; $('go').focus({preventScroll: true});
 }
+/* четыре полосы или пять: разметка, забор и сугробы раздвигаются */
+const roads = {};
+function setLanes(n) {
+  if (LANES.length === n) return;
+  LANES.splice(0, 9, ...lanesOf(n));
+  const more = (n - 4) * 1.7, was = FENCE;
+  roads[9 - n] = road.material.map; road.material.map = roads[n] = roads[n] || roadMap(n); road.scale.x = 1 + more / 8.4;
+  FENCE = 8.5 + more; shapeSnow(more);
+  for (const o of fences) o.position.x = Math.sign(o.position.x) * (FENCE - .12);
+  for (const o of live) { const p = o.position; if (o.userData.type === 'post') p.x = Math.sign(p.x) * FENCE; else if (o.userData.type === 'tree' && Math.abs(p.x) > was - .5) p.x = Math.sign(p.x) * Math.max(Math.abs(p.x), FENCE + 2.3); }
+  S.lane = Math.min(S.lane, n - 1);
+}
+function sound() { try { ac = ac || new (self.AudioContext || self.webkitAudioContext)(); ac.resume().catch(() => {}); } catch {} }
 function start() {
   /* прыжок в момент аварии не должен сразу запускать новый заезд */
   if (S.mode === 'over' && performance.now() - overAt < 600) return;
-  try { ac = ac || new (self.AudioContext || self.webkitAudioContext)(); ac.resume().catch(() => {}); } catch {}
+  sound();
   $('menu').hidden = true; $('go').blur();
   if (!mine(look)) wear(worn);
   if (S.mode !== 'pause') {
-    for (let i = live.length; i--;) if (Math.abs(live[i].position.x) < 8 || live[i].userData.type.startsWith('story')) drop(i);
-    Object.assign(S, {dist: 0, fish: 0, lives: FULL, lane: 1, x: LANES[1], vx: 0, y: 0, vy: 0, roll: 0, safe: 1, fly: false, next: 0, hurt: 0, bonus: 0, wins: 0, from: 0, bossAt: 600, boss: null, story: 0, lifeAt: 0});
-    calmDown(); mood.k = 0; jumpWish = rollWish = 0;
-    boss.visible = false; path.length = 0;
+    race = null; setLanes(4); reset();
     for (let z = -45; z > -130; z -= GAP) row(z);
   }
   S.mode = 'play';
 }
+/* убирает с дороги всё, кроме забора и ёлок */
+function sweep() { for (let i = live.length; i--;) if (!/^(tree|post)$/.test(live[i].userData.type) || Math.abs(live[i].position.x) < FENCE - .5) drop(i); }
+function reset() {
+  {
+    sweep();
+    Object.assign(S, {dist: 0, fish: 0, lives: FULL, lane: 1, x: LANES[1], vx: 0, y: 0, vy: 0, roll: 0, safe: 1, fly: false, next: 0, hurt: 0, bonus: 0, wins: 0, from: 0, bossAt: 600, boss: null, story: 0, lifeAt: 0});
+    calmDown(); mood.k = 0; jumpWish = rollWish = 0;
+    boss.visible = false; path.length = 0;
+  }
+}
 function pause() {
   if (S.mode !== 'play') return;
+  if (race) return racePause();
   S.mode = 'pause';
   body.visible = true; swipes.clear(); jumpWish = rollWish = 0;
   menu('Пауза', 'Пингвин ждёт. Очки сохранятся.', 'Дальше');
@@ -1825,6 +1902,7 @@ function over() {
 }
 
 function step(dt) {
+  if (race && S.mode === 'play') raceStep(dt);
   const v = speed(), play = S.mode === 'play';
   S.t += dt;
   S.hurt = Math.max(0, S.hurt - dt);
@@ -1839,10 +1917,10 @@ function step(dt) {
   S.vx += ((S.x - was) / Math.max(dt, 1e-4) - S.vx) * Math.min(1, dt * 20);
 
   /* прыжок и кувырок; кувырок в воздухе роняет вниз */
-  if (play && jumpWish && S.y === 0) { S.vy = 10.5; S.roll = jumpWish = rollWish = 0; beep(260, 620, .18); puff(12, 2); }
+  if (play && jumpWish && S.y === 0) { S.vy = 10.5; S.roll = jumpWish = rollWish = 0; beep(260, 620, .18); puff(12, 2); if (race) { race.jumpN++; race.jumpV = 10.5; } }
   if (play && rollWish) {
     if (S.y > 0) S.vy = Math.min(S.vy, -24);
-    else { S.roll = ROLL; rollWish = 0; beep(420, 200, .16, 'triangle'); puff(14, 2.2); }
+    else { S.roll = ROLL; if (race) race.rollN++; rollWish = 0; beep(420, 200, .16, 'triangle'); puff(14, 2.2); }
   }
   if (S.y > 0 || S.vy > 0) {
     S.vy -= 27 * dt; S.y += S.vy * dt;
@@ -1852,24 +1930,25 @@ function step(dt) {
 
   /* мир едет навстречу */
   const d = v * dt;
-  roadTex.offset.y = snowTex.offset.y = (snowTex.offset.y + d / 20) % 1;
+  road.material.map.offset.y = snowTex.offset.y = (snowTex.offset.y + d / 20) % 1;
   for (const r of rails) r.tex.offset.x = (r.tex.offset.x - r.s * d / 5) % 1;
   S.side -= d;
   if (S.side <= 0) {
-    for (const s of [-1, 1]) { if (!quiet(s)) put('tree', s * rnd(11, 26), -130 - S.side - d); put('post', s * FENCE, -130 - S.side - d); }
+    for (const s of [-1, 1]) { if (!quiet(s)) put('tree', s * rnd(FENCE + 2.5, 26), -130 - S.side - d); put('post', s * FENCE, -130 - S.side - d); }
     S.side += 5;
   }
   if (play) {
     /* перед боссом дорога пустеет, чтобы бой был только с сердечками */
     S.next -= d;
-    if (S.next <= 0) { S.next += GAP; if (S.dist < S.bossAt - 140) row(-130); }
-    if (!S.boss && S.dist >= S.bossAt) {
+    if (S.next <= 0) { S.next += GAP; if (!race && S.dist < S.bossAt - 140) row(-130); }
+    if (!S.boss && (race ? raceBossDue() : S.dist >= S.bossAt)) {
       const f = formOf(S.wins), F = FORMS[f];
       S.boss = {phase: 'in', form: f, t: 0, hp: Math.min(6, 3 + Math.ceil(S.wins / 2)), shot: 1, n: 0, move: 0, later: null, x: 0, hit: 0, nod: 0};
       form(f); forms.forEach((g, i) => g.visible = i === f);
       boss.visible = true; boss.scale.setScalar(F.size);
       aura.material.color = lin(F.aura);
-      pop(F.tip, 3000);
+      if (race) raceBossIn();
+      pop(F.tip, race ? 1600 : 3000);
     }
     if (S.boss) bossStep(dt);
     storyStep();
@@ -1893,7 +1972,7 @@ function step(dt) {
       if (u.ground) {
         /* вырастает из-под земли перед боссом и едет на игрока */
         const q = Math.min(1, u.age * 4);
-        if (u.lane < 0) { o.scale.set(1, q, 1); for (const c of o.children) if (c.material.opacity) c.material.color.copy(DANGER[S.boss ? S.boss.form : 0]); }
+        if (u.lane < 0) { o.scale.set(race ? 1.24 : 1, q, 1); for (const c of o.children) if (c.material.opacity) c.material.color.copy(DANGER[S.boss ? S.boss.form : 0]); }
         else { o.scale.setScalar(Math.max(.05, q)); if (u.type === 'ball') { o.position.y = .78; o.rotation.x += dt * 9; } if (u.type === 'planet') o.rotation.y += dt * 2; }
       } else {
         /* сердце быстро выходит на свою полосу, чтобы было видно, куда летит */
@@ -1926,7 +2005,7 @@ function step(dt) {
     if (Math.abs(o.position.z) > rz + .5 || Math.abs(o.position.x - S.x) > rx + .4) continue;
     if (u.type === 'fish') {
       if (Math.abs(S.y + .7 - o.position.y) > 1.35) continue;
-      S.fish++; bank++; glint(o.position, 9);
+      S.fish++; bank++; if (race) fuel(); glint(o.position, 9);
       beep(700 + S.fish % 6 * 90, 1300, .12); drop(i);
     } else if (u.type === 'life') {
       if (S.y > 1.9) continue;
@@ -1935,9 +2014,12 @@ function step(dt) {
       if (!S.boss || S.boss.phase !== 'fight') { drop(i); continue; }
       glint(o.position, 24);
       Object.assign(u, {back: true, q: 0, x0: S.x}); beep(800, 1600, .15);
+    } else if (u.type === 'snowb' || u.type === 'shield') {
+      if (S.y > 2.2 || u.type === 'snowb' && S.balls > 3 || u.type === 'shield' && S.shield) continue;
+      glint(o.position, 18); grab(u); drop(i);
     } else if (u.type === 'ramp') {
       if (S.y > .8) continue;
-      u.done = true; S.y = Math.max(S.y, .1); S.vy = 14; beep(220, 900, .35, 'triangle'); puff(20, 3);
+      u.done = true; S.y = Math.max(S.y, .1); S.vy = 14; if (race) { race.jumpN++; race.jumpV = 14; } beep(220, 900, .35, 'triangle'); puff(20, 3);
     } else if (S.y < top && !S.hurt && !(under && S.roll > 0 && S.y < .5)) {
       u.done = true;
       if (u.vz && u.lane >= 0) drop(i);
@@ -1982,7 +2064,7 @@ function animate(dt) {
     for (const m of blush) m.visible = b.hit > 0 || b.phase === 'out';
   }
   if (!air && v > 1 && Math.random() < dt * (18 + Math.abs(S.vx) * 3)) puff(2, 1.2 + Math.abs(S.vx) * .06);
-  trail(v * dt); garland(); strikesDraw(); lanesGlow(); weather(dt, v);
+  trail(v * dt); garland(); strikesDraw(); lanesGlow(); raceDraw(dt); weather(dt, v);
   aura.scale.setScalar(4.3 + Math.sin(S.t * 5) * .25);
   for (const c of [spray, glints]) {
     for (let i = 0; i < c.n; i++) {
@@ -1997,13 +2079,13 @@ function animate(dt) {
   const tall = innerHeight > innerWidth, idle = S.mode === 'menu';
   const k = calm ? 0 : S.shake * .35;
   /* узкий экран: камера плотнее идёт за пингвином, иначе он уедет за кадр */
-  const tx = S.x * (tall ? .7 : .55), ty = idle ? 3.6 : tall ? 6.6 : 5, tz = idle ? 6.2 : tall ? 10.5 : 7.8;
+  const duel = !!race, wait = duel && clock() < race.t0, foeNear = duel && Math.abs(race.foe.dist - S.dist) < 45 ? race.foe.x : S.x, tx = duel && tall ? clamp(S.x * .45 + foeNear * .3, S.x - 3.7, S.x + 3.7) : S.x * (wait ? .1 : tall ? .7 : .55), ty = idle ? 3.6 : tall ? duel ? 8.8 : 6.6 : 5, tz = idle ? 6.2 : tall ? wait ? 17 : duel ? 14.5 : 10.5 : duel ? 9 : 7.8;
   const e = Math.min(1, dt * 6);
   cam.position.x += (tx - cam.position.x) * e;
   cam.position.y += (ty + S.y * .3 - cam.position.y) * e;
   cam.position.z += (tz - cam.position.z) * e;
   /* на телефоне часть меню внизу, поэтому пингвин в нём показан выше */
-  aim += ((idle ? tall || innerHeight < 480 ? -.9 : .1 : 1.3) - aim) * e;
+  aim += ((idle ? tall || innerHeight < 480 ? -.9 : .1 : race && tall ? 3.3 : 1.3) - aim) * e;
   /* на скорости угол обзора чуть шире */
   const fov = (tall ? 68 : 58) + (calm || idle ? 0 : clamp(v - 16, 0, 9) * .7);
   if (Math.abs(fov - cam.fov) > .05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 2); cam.updateProjectionMatrix(); }
@@ -2216,18 +2298,21 @@ const post = (() => {
 
 /* ---------- Управление ---------- */
 const MOVES = {
-  left() { if (S.lane > 0) { S.lane--; beep(360, 460, .07, 'sine', .05); } }, right() { if (S.lane < 3) { S.lane++; beep(360, 460, .07, 'sine', .05); } },
-  up() { jumpWish = .2; rollWish = 0; }, down() { rollWish = .3; jumpWish = 0; }
+  left() { if (S.lane > 0 && !held()) { S.lane--; beep(360, 460, .07, 'sine', .05); } }, right() { if (S.lane < LANES.length - 1 && !held()) { S.lane++; beep(360, 460, .07, 'sine', .05); } },
+  up() { if (held()) return; jumpWish = .2; rollWish = 0; }, down() { if (held()) return; rollWish = .3; jumpWish = 0; }
 };
+const held = () => race && !alive();
 const map = {ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', Space: 'up', ArrowDown: 'down', KeyS: 'down'};
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (map[e.code] && S.mode === 'play') { if (!e.repeat) MOVES[map[e.code]](); e.preventDefault(); }
+  if (race && /^(KeyF|KeyE|Enter)$/.test(e.code) && S.mode === 'play') { if (!e.repeat) throwBall(); e.preventDefault(); }
+  if (race && S.mode === 'pause') return;
   if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) S.mode === 'pause' ? start() : pause();
 });
 /* Свайпы. Срабатывают на ходу, не дожидаясь, пока палец поднимут. Не отрывая пальца, можно сделать следующий */
 const swipes = new Map(), SWIPE = 26;
-$('c').addEventListener('pointerdown', e => { if (!e.button && S.mode === 'play') swipes.set(e.pointerId, {x: e.clientX, y: e.clientY, last: ''}); });
+$('c').addEventListener('pointerdown', e => { if (!e.button && S.mode === 'play') swipes.set(e.pointerId, {x: e.clientX, y: e.clientY, last: '', t: performance.now()}); });
 addEventListener('pointermove', e => {
   const o = swipes.get(e.pointerId);
   if (!o || S.mode !== 'play') return;
@@ -2236,6 +2321,8 @@ addEventListener('pointermove', e => {
   if (far < (way === o.last ? 96 : SWIPE)) return;
   MOVES[way](); o.x = e.clientX; o.y = e.clientY; o.last = way;
 });
+/* короткое касание без свайпа: бросок снежка в гонке */
+addEventListener('pointerup', e => { const o = swipes.get(e.pointerId); if (o && race && !o.last && performance.now() - o.t < 400) throwBall(); });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => swipes.delete(e.pointerId));
 const touch = () => {
   document.body.classList.add('touch');
@@ -2252,8 +2339,8 @@ $('full').onclick = async () => {
 document.addEventListener('fullscreenchange', () => $('full').title = $('full').ariaLabel = document.fullscreenElement ? 'Свернуть' : 'На весь экран');
 $('go').onclick = start;
 $('pause').onclick = () => { $('pause').blur(); S.mode === 'pause' ? start() : pause(); };
-addEventListener('blur', () => { swipes.clear(); pause(); });
-document.addEventListener('visibilitychange', () => document.hidden && pause());
+addEventListener('blur', () => { swipes.clear(); if (!race) pause(); });
+document.addEventListener('visibilitychange', () => document.hidden && !race && pause());
 addEventListener('pagehide', save);
 
 function size() {
@@ -2265,20 +2352,463 @@ function size() {
 addEventListener('resize', size);
 size();
 
+/* ---------- Гонка на двоих ----------
+   Трасса, босс и его удары у обоих строятся из одного числа (seed), поэтому дорога одинаковая.
+   По сети ходят только положение игрока, снежки, подобранные предметы и финиш */
+const LEN = 2400, ZONES = [380, 1330], ZONE = 410, FUEL = 20, FLY = 56, FAR = 70;
+const LOW = {rock: 1, log: 1}, BREAK = {rock: 1, log: 1, beam: 1, snowman: 1}, BLOCK = {rock: 1, log: 1, beam: 1, snowman: 1, tree: 1, cat: 1};
+const seeded = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+let clockOff = 0;
+const clock = () => Date.now() + clockOff;
+
+function course(seed) {
+  const r = seeded(seed), list = [], add = (type, lane, at, y = 0) => list.push({type, lane, at, y}), I = n => Math.floor(r() * n);
+  let safe = 2, snow = 1, bub = 7, k = 0;
+  for (let at = 62; at < LEN - 40; at += GAP, k++) {
+    const hard = at / LEN, boss = ZONES.some(z => at > z - 14 && at < z + ZONE);
+    safe = clamp(safe + I(3) - 1, 0, 4);
+    if (boss) {
+      /* во время босса на дороге только полезное */
+      if (k % 3 === 0) add('snowb', I(5), at);
+      if (k % 9 === 4) add('shield', I(5), at);
+      if (k % 2) { const l = I(5); for (let i = 0; i < 3; i++) add('fish', l, at + i * 2.2, .9); }
+      continue;
+    }
+    const free = [];
+    for (let i = 0; i < 5; i++) {
+      if (i === safe) continue;
+      if (r() > .46 + hard * .24) { free.push(i); continue; }
+      const q = r();
+      add(q < .2 ? 'tree' : q < .34 ? 'snowman' : q < .52 ? 'rock' : q < .7 ? 'log' : q < .87 ? 'beam' : 'cat', i, at);
+    }
+    const q = r();
+    if (q < .2 + hard * .22 && at > 100) { const t = ['rock', 'log', 'beam'][I(3)]; add(t, safe, at); for (let i = 0; i < 4; i++) add('fish', safe, at - 4.2 + i * 2.8, t === 'beam' ? .7 : .9 + 1.5 * Math.sin((i + .5) / 4 * Math.PI)); }
+    else if (q < .8) for (let i = 0; i < 4; i++) add('fish', safe, at - 3 + i * 2.2, .9);
+    /* снежки и щиты лежат между рядами, так что до них всегда можно доехать */
+    if (--snow <= 0) { add('snowb', I(5), at + 8.5); snow = 2 + I(2); }
+    else if (--bub <= 0) { add('shield', free.length ? free[I(free.length)] : safe, at + 8.5); bub = 8 + I(5); }
+  }
+  add('finish', 2, LEN);
+  list.sort((a, b) => a.at - b.at).forEach((o, i) => o.id = i);
+  const a = I(FORMS.length), b = (a + 1 + I(FORMS.length - 1)) % FORMS.length;
+  return {list, bosses: [a, b]};
+}
+
+/* щит: прозрачный шар в сотах */
+const bubbleMat = new THREE.MeshPhongMaterial({color: lin('#bff4ff'), emissive: lin('#1f9fd8'), specular: lin('#ffffff'), shininess: 120, transparent: true, opacity: .62, depthWrite: false, map: tiled(canvasTex(256, 256, (g, w) => {
+  g.fillStyle = 'rgba(150,230,255,.28)'; g.fillRect(0, 0, w, w); g.strokeStyle = '#fff'; g.lineWidth = 5;
+  const s = w / 6, h = w / 4;
+  for (let y = -1; y < 6; y++) for (let x = -1; x < 5; x++) { const cx = (x + (y & 1) * .5) * s * 1.5, cy = y * h * .8; g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + Math.PI / 6; g.lineTo(cx + Math.cos(a) * s * .82, cy + Math.sin(a) * s * .82); } g.closePath(); g.stroke(); }
+}), 3, 2)});
+const bubble = p => { const o = new THREE.Mesh(G.ball, bubbleMat); o.position.set(0, .85, -.2); o.scale.setScalar(1.75); o.visible = false; o.renderOrder = 3; p.add(o); return o; };
+const myBubble = bubble(hero);
+
+/* соперник: копия скина со своими крыльями */
+const foe = new THREE.Group(), foeBody = new THREE.Group(), foeWings = [];
+foe.add(foeBody); foe.visible = false; scene.add(foe);
+const foeBubble = bubble(foe);
+let foeTag;
+{
+  const o = foeTag = new THREE.Sprite(new THREE.SpriteMaterial({map: canvasTex(256, 80, (g, w, h) => {
+    g.fillStyle = '#1f6fd0'; g.beginPath(); g.moveTo(22, 4); g.arcTo(w - 4, 4, w - 4, 60, 20); g.arcTo(w - 4, 60, 4, 60, 20); g.lineTo(146, 60); g.lineTo(128, 78); g.lineTo(110, 60); g.arcTo(4, 60, 4, 4, 20); g.arcTo(4, 4, w, 4, 20); g.fill();
+    g.fillStyle = '#fff'; g.font = '700 36px Rubik,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Соперник', w / 2, 34);
+  }), fog: false, toneMapped: false, depthTest: false, transparent: true}));
+  o.position.y = 3; o.scale.set(2.7, .84, 1); o.renderOrder = 5; foe.add(o);
+}
+function dressFoe(name) {
+  const k = looks[name] ? name : 'classic';
+  if (foe.userData.k === k) return;
+  foe.userData.k = k;
+  while (foeBody.children.length) foeBody.remove(foeBody.children[0]);
+  const c = looks[k].clone(); c.visible = true; foeBody.add(c);
+  foeWings.length = 0; for (const o of c.children) if (o.userData.s) foeWings.push(o);
+  for (const o of capes) o.userData.foe = o.parent === looks[k];
+  flap(0, 0);
+}
+
+/* летящие снежки */
+const shots = [], shotPool = [];
+function lob(mine, lane, d0, t0, n) {
+  let o = shotPool.pop();
+  if (!o) { o = new THREE.Group(); part(o, G.stone, M.white, [0, 0, 0], [.46, .46, .46]); const q = new THREE.Sprite(new THREE.SpriteMaterial({map: softTex, color: lin('#7fd4ff'), transparent: true, opacity: .8, depthWrite: false, fog: false, toneMapped: false})); q.scale.setScalar(1.9); o.add(q); }
+  scene.add(o); o.visible = true;
+  shots.push({o, mine, lane, d0, t0, n, was: d0});
+}
+function unlob(i) { const q = shots[i]; scene.remove(q.o); shotPool.push(q.o); shots.splice(i, 1); }
+function splat(x, y, z, n = 26) {
+  for (let k = 0; k < n; k++) {
+    const i = sprayAt = (sprayAt + 1) % spray.n;
+    spray.p.set([x + rnd(-.4, .4), y + rnd(-.3, .5), z], i * 3);
+    Object.assign(spray.v[i], {x: rnd(-4, 4), y: rnd(1, 6), z: rnd(-3, 4)});
+  }
+}
+const alive = () => race && S.mode === 'play' && !race.done && clock() >= race.t0;
+function throwBall() {
+  if (!alive()) return;
+  if (!S.balls) { if (S.t - race.dry > 1.5) { race.dry = S.t; pop('Нет снежков', 700); } return; }
+  S.balls--; race.balls++;
+  const t = clock();
+  lob(true, S.lane, S.dist, t, race.balls);
+  net.tell({ball: [race.balls, S.lane, S.dist.toFixed(1), Math.round(t)].join()});
+  beep(300, 900, .12, 'triangle', .12); buzz(15);
+}
+/* предмет исчез у обоих: подобран или разбит снежком */
+function gone(id, tell) {
+  const q = race.track.list[id];
+  if (!q || q.gone) return;
+  q.gone = true;
+  if (tell) { race.got += (race.got ? ',' : '') + id; net.tell({got: race.got}); }
+  else { const i = live.findIndex(o => o.userData.id === id); if (i >= 0) { const p = live[i].position; if (BREAK[q.type]) splat(p.x, .8, p.z); drop(i); } }
+}
+function grab(u) {
+  gone(u.id, true);
+  if (u.type === 'shield') { S.shield = 1; pop('Щит!', 700); beep(420, 980, .3, 'sine', .14); }
+  else { S.balls = Math.min(4, S.balls + 2); beep(600, 760, .1, 'triangle', .12); }
+}
+function boost(text) { S.turbo = 2.4; S.slow = 0; pop(text, 900); beep(260, 1500, .5, 'sawtooth', .06); puff(30, 4); }
+/* удар: щит гасит любой, иначе пингвин притормаживает. true, если сработал щит */
+function stumble(text) {
+  S.hurt = 1.7;
+  if (S.shield) { S.shield = 0; pop('Щит спас!', 900); beep(1400, 500, .25, 'sine', .14); splat(S.x, 1, 0, 30); return true; }
+  S.slow = 1.15; S.turbo = 0; S.shake = 1; buzz(70); puff(40, 4); beep(170, 50, .3, 'square', .1);
+  pop(text, 900); return false;
+}
+const fuel = () => { if (++S.fuel >= FUEL) { S.fuel = 0; boost('Турбо!'); } };
+
+/* ---------- Ход гонки ---------- */
+const newFoe = lane => ({d: 0, v: 0, lane, t: 0, dist: 0, x: LANES[lane], vx: 0, y: 0, vy: 0, roll: 0, jumpN: 0, rollN: 0, slow: 0, shield: 0, turbo: 0, fin: 0, balls: 0, hitN: 0, ballN: 0, seen: 0, lost: 0, boss: [], think: 0});
+function raceStart({kind, seed, t0, n, side, skin}) {
+  setLanes(5); S.mode = 'play'; reset();
+  race = {kind, seed, t0, n, track: course(seed), at: 0, zone: 0, balls: 0, got: '', dry: 0, knead: 0, done: 0, count: 9, jumpN: 0, jumpV: 0, rollN: 0, foe: newFoe(side ? 1 : 3)};
+  Object.assign(S, {lane: side ? 3 : 1, x: LANES[side ? 3 : 1], v: 0, slow: 0, turbo: 0, balls: 1, shield: 0, fuel: 0, bossAt: ZONES[0], wins: race.track.bosses[0]});
+  while (shots.length) unlob(0);
+  dressFoe(skin); foe.visible = true;
+  $('lobby').hidden = $('menu').hidden = true; $('race').hidden = false; document.activeElement?.blur();
+}
+function raceStop() {
+  race = null; S.mode = 'menu'; S.boss = null; S.hurt = 0; boss.visible = foe.visible = myBubble.visible = foeBubble.visible = false;
+  calmDown(); while (shots.length) unlob(0);
+  sweep(); $('race').hidden = true; body.visible = true; save();
+}
+/* босс прилетает к обоим в один момент: по первому, кто доехал */
+function raceBossDue() {
+  if (race.zone >= ZONES.length) return false;
+  const at = ZONES[race.zone], q = race.foe.boss[race.zone];
+  return S.dist >= at || q && S.dist > at - 70 && clock() >= q;
+}
+function raceBossIn() {
+  const q = race.foe.boss[race.zone], late = q ? clamp((clock() - q) / 1000, 0, 4) : 0;
+  S.boss.hp = 0; S.boss.zone = race.zone; S.boss.t = Math.min(late, 1.25); S.boss.shot = 1 - Math.max(0, late - 1.3);
+  if (!q) net.tell({boss: race.zone + ',' + Math.round(clock())});
+}
+function raceBossOut() {
+  const b = S.boss; b.phase = 'out'; b.t = 0; b.later = null;
+  for (let i = live.length; i--;) if (live[i].userData.vz) drop(i);
+  race.zone++; S.bossAt = ZONES[race.zone] ?? 1e9; S.wins = race.track.bosses[race.zone] ?? S.wins;
+}
+function raceStep(dt) {
+  const R = race, now = clock(), f = R.foe, hold = now < R.t0;
+  if (hold) { const c = Math.ceil((R.t0 - now) / 1000); if (c < R.count && c <= 3) { R.count = c; pop(String(c), 700); beep(440, 440, .14, 'square', .06); } }
+  else if (R.count > 0) { R.count = 0; pop('Вперёд!', 800); beep(880, 880, .35, 'square', .07); }
+  S.slow = Math.max(0, S.slow - dt); S.turbo = Math.max(0, S.turbo - dt);
+  /* кто отстал, едет чуть быстрее: гонка остаётся плотной */
+  const lag = f.dist - S.dist, tow = lag > 60 ? 1.09 : lag > 6 ? 1.05 : 1;
+  /* отстающий сам лепит снежки, иначе их собирает тот, кто впереди */
+  if (!hold && lag > 6 && S.balls < 2) { if ((R.knead += dt) > 6) { R.knead = 0; S.balls++; beep(500, 700, .1, 'triangle', .08); } }
+  const want = hold || R.done ? 0 : Math.min(25, 17 + S.dist / 300) * (S.slow ? .36 : 1) * (S.turbo ? 1.36 : 1) * tow;
+  S.v += (want - S.v) * Math.min(1, dt * (S.slow ? 9 : R.done ? 1.6 : 3.2));
+  if (S.v < .02) S.v = 0;
+
+  const list = R.track.list;
+  while (R.at < list.length && list[R.at].at - S.dist < 132) {
+    const q = list[R.at++];
+    if (!q.gone) put(q.type, LANES[q.lane], S.dist - q.at, q.y).userData.id = q.id;
+  }
+  foeStep(dt, now, hold);
+
+  for (let i = shots.length; i--;) {
+    const q = shots[i], at = q.d0 + FLY * (now - q.t0) / 1000, x = LANES[q.lane], prey = q.mine ? f : S;
+    q.o.position.set(x, 1 + Math.sin(clamp((at - q.d0) / FAR, 0, 1) * Math.PI) * 1.1, S.dist - at);
+    if (q.mine) for (let k = live.length; k--;) {
+      const o = live[k], u = o.userData;
+      if (u.id >= 0 && BREAK[u.type] && Math.abs(o.position.x - x) < 1 && S.dist - o.position.z > q.was - 1 && S.dist - o.position.z <= at) { splat(x, .8, o.position.z); gone(u.id, true); drop(k); beep(240, 90, .15, 'square', .07); }
+    }
+    if (!R.done && !q.past && at >= prey.dist) {
+      q.past = true;
+      if (q.d0 < prey.dist && Math.abs(prey.x - x) < 1.35 && prey.y < 1.5) {
+        splat(x, 1, S.dist - prey.dist);
+        if (!q.mine) { const r = S.hurt ? 2 : stumble('В тебя попали!') ? 1 : 0; net.tell({hit: q.n + ',' + r}); }
+        else if (R.kind === 'bot') { hitFoe(f.shield); if (f.shield) f.shield = 0; else f.slow = 1.15; }
+        unlob(i); continue;
+      }
+    }
+    q.was = at;
+    if (at - q.d0 > FAR) unlob(i);
+  }
+  if (!R.done && S.dist >= LEN) { R.done = now; R.time = now - R.t0; R.gap = Math.max(1, Math.round(LEN - f.dist)); pop('Финиш!', 1200); net.tell({fin: Math.round(R.time)}); beep(520, 1560, .5, 'triangle', .14); for (let i = 0; i < 4; i++) glint({x: S.x + rnd(-2, 2), y: 1, z: -1}, 20); }
+}
+const hitFoe = shield => { pop(shield ? 'У соперника щит!' : 'Попал!', 800); beep(500, 1400, .2, 'triangle'); };
+function foeStep(dt, now, hold) {
+  const f = race.foe;
+  f.slow = Math.max(0, f.slow - dt); f.roll = Math.max(0, f.roll - dt);
+  if (race.kind === 'bot') bot(f, dt, hold);
+  else {
+    /* достраиваем движение между сообщениями: где соперник сейчас, а не где был */
+    const ago = f.t ? clamp((now - f.t) / 1000, 0, 1.2) : 0, aim = f.d + f.v * ago;
+    f.dist += f.v * dt; f.dist += (aim - f.dist) * Math.min(1, Math.abs(aim - f.dist) > 25 ? 1 : dt * 7);
+  }
+  const was = f.x, q = LANES[f.lane] - f.x, m = clamp(Math.abs(q) * 17, 5, 27) * dt;
+  f.x += clamp(q, -m, m); f.vx += ((f.x - was) / Math.max(dt, 1e-4) - f.vx) * Math.min(1, dt * 20);
+  if (f.y > 0 || f.vy > 0) { f.vy -= 27 * dt; f.y += f.vy * dt; if (f.y <= 0) f.y = f.vy = 0; }
+  /* рыбу, которую съел соперник, съел соперник */
+  const z = S.dist - f.dist;
+  for (let i = live.length; i--;) { const o = live[i]; if (o.userData.type === 'fish' && Math.abs(o.position.z - z) < .8 && Math.abs(o.position.x - f.x) < 1.2 && Math.abs(f.y + .7 - o.position.y) < 1.35) drop(i); }
+}
+function foeJump(v) { const f = race.foe; f.y = Math.max(f.y, .01); f.vy = v; f.roll = 0; }
+function foeRoll() { const f = race.foe; if (f.y > 0) f.vy = Math.min(f.vy, -24); f.roll = ROLL; }
+
+/* соперник-бот: видит ту же трассу, иногда ошибается */
+function bot(f, dt, hold) {
+  if (hold) return;
+  const list = race.track.list, lag = S.dist - f.dist;
+  f.turbo = Math.max(0, f.turbo - dt);
+  const want = f.fin ? 0 : Math.min(25, 17 + f.dist / 300) * .985 * (f.slow ? .36 : 1) * (f.turbo ? 1.36 : 1) * (lag > 60 ? 1.09 : lag > 6 ? 1.05 : 1);
+  f.v += (want - f.v) * Math.min(1, dt * (f.slow ? 9 : 3.2)); f.dist += f.v * dt;
+  f.i = f.i || 0;
+  for (; f.i < list.length && list[f.i].at <= f.dist; f.i++) {
+    const q = list[f.i];
+    if (q.gone || q.lane !== f.lane) continue;
+    if (q.type === 'shield') { f.shield = 1; gone(q.id); }
+    else if (q.type === 'snowb') { if (f.balls < 4) { f.balls = Math.min(4, f.balls + 2); gone(q.id); } }
+    else if (q.type === 'fish') { if (++f.fuel >= FUEL || !f.fuel) { f.fuel = 0; f.turbo = 2; } }
+    else if (BLOCK[q.type] && !(LOW[q.type] && f.y > .6) && !(q.type === 'beam' && f.roll)) f.shield ? f.shield = 0 : f.slow = 1.15;
+  }
+  f.fuel = f.fuel || 0;
+  if (S.boss && S.boss.phase === 'fight' && (f.zap = (f.zap ?? 4) - dt) < 0) { f.zap = rnd(3, 6); if (Math.random() < .45) f.shield ? f.shield = 0 : f.slow = 1.15; }
+  if (!f.fin && f.dist >= LEN) f.fin = Math.round(clock() - race.t0);
+  if ((f.think -= dt) > 0) return;
+  f.think = rnd(.2, .34);
+  const near = list.filter(q => !q.gone && q.at > f.dist + 1 && q.at < f.dist + 17), bad = l => near.reduce((a, q) => a + (q.lane !== l ? 0 : q.type === 'shield' ? -1 : q.type === 'snowb' ? -.8 : q.type === 'fish' ? -.1 : LOW[q.type] || q.type === 'beam' ? 1 : BLOCK[q.type] ? 6 : 0), 0);
+  let to = f.lane, best = bad(f.lane);
+  for (const l of [f.lane - 1, f.lane + 1]) if (l >= 0 && l < 5) { const c = bad(l) + .3 - (f.balls && lag > 2 && lag < 45 && Math.abs(S.lane - l) < Math.abs(S.lane - f.lane) ? .9 : 0); if (c < best && Math.random() < .93) { best = c; to = l; } }
+  for (const q of shots) if (q.mine && q.lane === f.lane && q.d0 < f.dist && Math.random() < .3) to = clamp(f.lane + pick([-1, 1]), 0, 4);
+  f.lane = to;
+  const next = near.find(q => q.lane === f.lane && BLOCK[q.type]);
+  if (next && next.at - f.dist < 8 && f.y === 0 && Math.random() < .9) { if (LOW[next.type]) foeJump(10.5); else if (next.type === 'beam') foeRoll(); }
+  if (f.balls && lag > 3 && lag < 45 && S.lane === f.lane && Math.random() < .5) { f.balls--; lob(false, f.lane, f.dist, clock(), ++f.ballN); beep(300, 900, .12, 'triangle', .06); }
+}
+
+/* картинка соперника и щитов */
+function raceDraw(dt) {
+  myBubble.visible = !!S.shield; if (S.shield) { myBubble.rotation.y = S.t * .7; myBubble.scale.setScalar(1.75 + Math.sin(S.t * 5) * .05); }
+  if (!race) return;
+  const f = race.foe, z = S.dist - f.dist, q = f.roll > 0 ? 1 - f.roll / ROLL : 0, spin = f.roll > 0 ? q * Math.PI * 2 * (f.vx > 1 ? -1 : 1) : 0, ball = Math.sin(Math.min(1, q * 1.15) * Math.PI) ** .5 || 0, small = 1 - .36 * ball, mid = .72 * small;
+  foe.visible = z < 7 && z > -125 && !f.lost;
+  foe.position.set(f.x, f.y, z); foeTag.visible = z < 3;
+  foeBody.rotation.set(f.y > 0 ? clamp(f.vy * .04, -.45, .45) : 0, -f.vx * .022, -f.vx * .022 + spin); foeBody.scale.setScalar(small);
+  foeBody.position.set(Math.sin(spin) * mid, mid * (1 - Math.cos(spin)), 0);
+  foeBody.visible = !(f.slow && Math.floor(S.t * 12) % 2);
+  for (const w of foeWings) w.rotation.z = w.userData.s * (f.y > 0 ? .3 + Math.sin(S.t * 28) * .5 : .1 + Math.sin(S.t * 5 + 1) * .06);
+  foeBubble.visible = !!f.shield; foeBubble.rotation.y = -S.t * .7;
+  for (const o of live) { const t = o.userData.type; if (t === 'snowb' || t === 'shield') { o.rotation.y = S.t * 1.6; o.position.y = Math.sin(S.t * 3 + o.position.x) * .12; } }
+  for (const s of shots) s.o.rotation.x -= dt * 14;
+}
+let raceShown = '';
+function raceHud() {
+  if (!race) return;
+  const f = race.foe, gap = Math.round(S.dist - f.dist), a = clamp(S.dist / LEN, 0, 1), b = clamp(f.dist / LEN, 0, 1);
+  $('dotme').style.left = a * 100 + '%'; $('dotfoe').style.left = b * 100 + '%';
+  const now = [gap, S.balls, S.fuel, f.lost ? 1 : 0].join();
+  if (now === raceShown) return;
+  raceShown = now;
+  $('gap').textContent = f.lost ? 'Соперник пропал из сети' : Math.abs(gap) < 2 ? 'Вровень' : gap > 0 ? `Ты впереди на ${gap} м` : `Соперник впереди на ${-gap} м`;
+  $('nball').textContent = S.balls; $('nfuel').textContent = `${S.fuel}/${FUEL}`;
+}
+/* каждый кадр, даже на паузе: связь и конец гонки */
+function raceTick() {
+  if (!race) return;
+  net.pulse();
+  const R = race, f = R.foe, now = clock();
+  if (f.lost && now - f.lost > 7000) return raceEnd(true, 'Соперник вышел из гонки.');
+  if (f.fin && !f.finAt) f.finAt = now;
+  if (!R.done && !f.finAt) return;
+  /* ждём чуть-чуть: вдруг финиш соперника ещё в пути */
+  if (now - (R.done && f.finAt ? Math.max(R.done, f.finAt) : R.done || f.finAt) < (R.done && f.finAt ? 900 : 1500)) return;
+  if (R.done && (!f.fin || R.time <= f.fin)) raceEnd(true, f.fin ? `Отрыв ${((f.fin - R.time) / 1000).toFixed(1)} с.` : `Отрыв: ${R.gap} м.`);
+  else raceEnd(false, R.done ? `До победы не хватило ${((R.time - f.fin) / 1000).toFixed(1)} с.` : `До финиша оставалось ${Math.max(1, Math.round(LEN - S.dist))} м.`);
+}
+function raceEnd(win, why) {
+  const kind = race.kind, gift = win ? kind === 'bot' ? 10 : 20 : 0;
+  bank += gift; raceStop();
+  beep(win ? 520 : 300, win ? 1560 : 90, .6, 'triangle', .14);
+  const title = win ? 'Победа!' : 'Соперник первый', text = why + (gift ? ` Награда: ${gift} рыб.` : ' В следующий раз получится!');
+  if (kind === 'bot') view(title, text, [['Ещё раз', versusBot], ['Назад', lobby, 1]]);
+  else net.result(title, text);
+}
+function racePause() {
+  S.mode = 'pause'; swipes.clear(); jumpWish = rollWish = 0; net.pulse(true);
+  view('Гонка идёт', 'Твой пингвин стоит, а соперник едет дальше!', [['Продолжить', () => { $('lobby').hidden = true; S.mode = 'play'; }], ['Сдаться', () => { const k = race.kind; raceStop(); k === 'bot' ? lobby() : net.leave(); }, 1]]);
+}
+
+/* ---------- Окно гонки ---------- */
+function view(title, text, buttons, {code = '', input = false} = {}) {
+  $('menu').hidden = true; $('lobby').hidden = false; hud();
+  $('lt').textContent = title; $('lm').textContent = text; $('lcode').textContent = code; $('lcode').hidden = !code; $('ljoin').hidden = !input;
+  $('lb').replaceChildren(...buttons.map(([t, f, quiet]) => { const b = document.createElement('button'); b.textContent = t; if (quiet) b.className = 'soft'; b.onclick = () => { sound(); f(); }; return b; }));
+}
+function lobby() {
+  view('Гонка на двоих', 'Пять полос, 2400 метров, два босса. Кто первый на финише, тот и победил!', [['Создать комнату', () => net.host()], ['Против бота', versusBot, 1], ['Назад', () => { $('lobby').hidden = true; setLanes(4); home(); }, 1]], {input: true});
+}
+function versusBot() {
+  if (!mine(look)) wear(worn);
+  raceStart({kind: 'bot', seed: Math.random() * 2 ** 31 | 0, t0: clock() + 3400, n: 1, side: 0, skin: pick(Object.keys(looks).filter(k => k !== look))});
+}
+$('duo').onclick = () => { sound(); if (!mine(look)) wear(worn); lobby(); };
+$('ljoin').onsubmit = e => { e.preventDefault(); sound(); net.join($('lin').value); };
+
+/* ---------- Связь: Firebase Realtime Database ---------- */
+const net = (() => {
+  const CFG = {apiKey: 'AIzaSyDKp0iQiTvxl3suPGzyBj-67-ik1JZm1WI', authDomain: 'games-74458.firebaseapp.com', databaseURL: 'https://games-74458-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'games-74458', appId: '1:279553097231:web:53ab7adacdb02d706a2d7a'};
+  const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let db, uid, room = null, my, code = '', isHost = false, other = null, played = 0, sent = 0, lastS = '', status = '', busy = false, after = null;
+  const soon = (p, ms = 12000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+  const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('blocked')); document.head.append(s); });
+  async function open() {
+    if (uid) return;
+    if (!self.firebase?.database) for (const k of ['app', 'auth', 'database']) await soon(script(`https://www.gstatic.com/firebasejs/10.14.1/firebase-${k}-compat.js`));
+    if (!firebase.apps.length) firebase.initializeApp(CFG);
+    await firebase.auth().setPersistence('session');
+    uid = (await soon(firebase.auth().signInAnonymously())).user.uid;
+    db = firebase.database();
+    db.ref('.info/serverTimeOffset').on('value', s => clockOff = s.val() || 0);
+    /* связь моргнула: снова отмечаемся в комнате */
+    db.ref('.info/connected').on('value', s => { if (s.val() && my) here(); });
+  }
+  const here = () => { my.child('on').onDisconnect().set(false); my.child('on').set(true).catch(() => {}); };
+  const card = () => ({skin: worn, on: true, ready: false, n: 0});
+  const fail = (e, text) => { busy = false; console.warn('net', e); view('Не вышло', e.message === 'blocked' || e.message === 'timeout' ? 'Нет связи с сервером гонок. Проверь интернет или открой игру на сайте temiirlaan.github.io/games.' : text, [['Назад', lobby]]); };
+  function enter(ref, c, host) {
+    room = ref; code = c; isHost = host; my = ref.child('p/' + uid); other = null; played = 0; busy = false; status = '';
+    here(); room.on('value', s => heard(s.val()), () => { if (room) closed(); });
+    show();
+  }
+  function shut() { room?.off(); my?.child('on').onDisconnect().cancel(); room = my = null; if (race?.kind === 'net') raceStop(); }
+  function closed() {
+    const r = room; room = null; r.off(); my.child('on').onDisconnect().cancel(); my = null;
+    if (race?.kind === 'net') raceEnd(true, 'Соперник вышел из гонки.'); else view('Комната закрыта', 'Соперник вышел.', [['Назад', lobby]]);
+  }
+  function show() {
+    if (!room || race) return;
+    const me = my.isReady, q = other, now = [!!q, q?.on, q?.ready, me].join();
+    if (now === status) return;
+    status = now;
+    const [title, pre, go] = after ? [after[0], after[1] + ' ', 'Реванш'] : ['Комната', '', 'Готов'];
+    if (!q) return view(title, pre + 'Отправь ссылку другу или продиктуй код. Гонка начнётся, когда вы оба нажмёте «Готов».', [['Отправить ссылку', share], ['Выйти', leave, 1]], {code});
+    view(title, pre + (!q.on ? 'Соперник пропал из сети. Ждём, когда вернётся.' : me ? q.ready ? 'Стартуем!' : `Ждём, когда соперник нажмёт «${go}».` : q.ready ? 'Соперник готов и ждёт тебя!' : after ? '' : 'Соперник здесь! Жмите «Готов» оба.'), [...(me ? [] : [[go, ready]]), ['Выйти', leave, 1]], {code});
+  }
+  function heard(v) {
+    if (!room) return;
+    if (!v || !v.host || !isHost && v.guest !== uid) return closed();
+    const id = isHost ? v.guest : v.host, q = id && v.p?.[id];
+    other = q || null; my.isReady = !!v.p?.[uid]?.ready;
+    const go = v.go;
+    if (go && go.n > played && !race) {
+      played = go.n;
+      if (go.at > clock() - 1500 && q) {
+        lastS = ''; sent = 0; after = null; my.update({skin: worn, on: true, ready: false, n: go.n, s: null, ball: null, hit: null, got: null, boss: null, fin: null});
+        raceStart({kind: 'net', seed: go.seed | 0, t0: +go.at, n: go.n, side: isHost ? 0 : 1, skin: String(q.skin)}); status = '';
+        return;
+      }
+    }
+    if (race?.kind === 'net') return hear(q);
+    /* старт назначает тот, кто создал комнату */
+    if (isHost && q?.on && q.ready && my.isReady && !busy) { busy = true; room.child('go').set({n: played + 1, seed: Math.random() * 2 ** 31 | 0, at: Math.round(clock() + 4200)}).catch(e => fail(e, 'Не получилось начать.')).finally(() => busy = false); }
+    show();
+  }
+  function hear(q) {
+    const f = race.foe;
+    f.lost = q && q.on ? 0 : f.lost || clock();
+    if (!q || q.n !== race.n) return;
+    const num = (s, n) => { const a = String(s ?? '').split(',').map(Number); return a.length >= n && a.every(Number.isFinite) ? a : null; };
+    const s = q.s !== f.raw && num(f.raw = q.s, 9);
+    if (s) {
+      f.d = clamp(s[0], 0, LEN + 60); f.v = clamp(s[1], 0, 45); f.lane = clamp(s[2] | 0, 0, 4); f.t = Math.min(s[8], clock());
+      if (s[3] > f.jumpN) { f.jumpN = s[3]; foeJump(clamp(s[4], 0, 16)); }
+      if (s[5] > f.rollN) { f.rollN = s[5]; foeRoll(); }
+      f.slow = s[6] ? Math.max(f.slow, .25) : f.slow; f.shield = s[7];
+    }
+    const b = num(q.ball, 4); if (b && b[0] > f.ballN) { f.ballN = b[0]; lob(false, clamp(b[1] | 0, 0, 4), b[2], b[3], b[0]); beep(300, 900, .12, 'triangle', .06); }
+    const h = num(q.hit, 2); if (h && h[0] > f.hitN) { f.hitN = h[0]; if (h[1] < 2) hitFoe(h[1]); if (!h[1]) f.slow = 1.15; }
+    if (q.got && q.got.length !== f.seen) { for (const id of String(q.got).slice(f.seen).split(',')) if (id) gone(+id); f.seen = q.got.length; }
+    const z = num(q.boss, 2); if (z && ZONES[z[0]]) f.boss[z[0]] = z[1];
+    if (q.fin > 0 && !f.fin) f.fin = +q.fin;
+  }
+  async function host() {
+    if (busy) return; busy = true;
+    view('Гонка на двоих', 'Создаю комнату…', []);
+    try {
+      await open(); after = null;
+      for (let k = 0; ; k++) {
+        const c = Array.from(crypto.getRandomValues(new Uint8Array(5)), x => ABC[x % 32]).join(''), ref = db.ref('rooms/' + c);
+        try { await soon(ref.set({host: uid, made: firebase.database.ServerValue.TIMESTAMP, p: {[uid]: card()}})); return enter(ref, c, true); }
+        catch (e) { if (k > 2 || e.message === 'timeout') throw e; }
+      }
+    } catch (e) { fail(e, 'Комната не создалась. Попробуй ещё раз.'); }
+  }
+  async function join(text) {
+    const c = String(text).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (busy) return;
+    if (c.length !== 5) { $('lm').textContent = 'В коде пять знаков: буквы и цифры.'; return; }
+    busy = true; view('Гонка на двоих', 'Захожу в комнату…', []);
+    try { await open(); after = null; const ref = db.ref('rooms/' + c); await soon(ref.update({guest: uid, ['p/' + uid]: card()})); enter(ref, c, false); }
+    catch (e) { fail(e, 'Такой комнаты нет, или она уже занята. Проверь код.'); }
+  }
+  function ready() { if (!room) return lobby(); my.update({ready: true, skin: worn}).catch(() => {}); }
+  function leave() {
+    const r = room, m = my, h = isHost; shut(); after = null;
+    if (r) (h ? r.remove() : r.update({guest: null, ['p/' + uid]: null})).catch(() => {});
+    lobby();
+  }
+  async function share() {
+    const url = location.origin + location.pathname + '?room=' + code;
+    try { if (navigator.share && phone) await navigator.share({title: 'Пингвин с горки', text: 'Погнали наперегонки! Код: ' + code, url}); else { await navigator.clipboard.writeText(url); $('lm').textContent = 'Ссылка скопирована. Отправь её другу!'; } }
+    catch (e) { if (e.name !== 'AbortError') $('lm').textContent = url; }
+  }
+  return {
+    host, join, ready, leave,
+    result(title, text) { after = [title, text]; status = ''; room ? show() : view(title, text, [['Назад', lobby]]); },
+    tell(o) { if (race?.kind === 'net' && my) my.update(o).catch(() => {}); },
+    /* положение: до девяти раз в секунду, а смена полосы, прыжок и кувырок сразу */
+    pulse(stop) {
+      if (race?.kind !== 'net' || !my) return;
+      const now = performance.now(), key = [S.lane, race.jumpN, race.rollN, S.slow > 0, S.shield, S.mode].join();
+      if (!stop && now - sent < (key === lastS ? 110 : 35)) return;
+      sent = now; lastS = key;
+      my.update({s: [S.dist.toFixed(2), S.mode === 'play' ? S.v.toFixed(2) : 0, S.lane, race.jumpN, race.jumpV, race.rollN, S.slow > 0 ? 1 : 0, S.shield, Math.round(clock())].join()}).catch(() => {});
+    }
+  };
+})();
+{
+  const c = new URLSearchParams(location.search).get('room');
+  if (c) setTimeout(() => { history.replaceState(null, '', location.pathname); lobby(); net.join(c); }, 300);
+}
+
+
 /* ---------- Запуск ---------- */
 for (let z = 5; z > -130; z -= 5) for (const s of [-1, 1]) { put('tree', s * rnd(11, 26), z); put('post', s * FENCE, z); }
 cam.position.set(0, 3.6, 6.2);
-menu('Пингвин с горки', best ? `Собирай рыбу и готовься к боссу на 600 метрах. Рекорд: ${best}.` : 'Собирай рыбу и не врезайся. На 600 метрах ждёт босс.', 'Поехали');
+function home() { menu('Пингвин с горки', best ? `Собирай рыбу и готовься к боссу на 600 метрах. Рекорд: ${best}.` : 'Собирай рыбу и не врезайся. На 600 метрах ждёт босс.', 'Поехали'); }
+home();
 
 /* сцены, головы боссов и небо собираются заранее, пока открыто меню, чтобы не дёргаться на ходу */
 {
-  const jobs = [...STORIES.map((_, i) => () => build('story' + i)), ...FORMS.flatMap((_, i) => [() => form(i), () => renderer.initTexture(skyOf(i))]), ...['beam', 'cat', 'ice', 'ball', 'planet', 'wlow', 'whigh'].map(k => () => build(k)),
+  const jobs = [...STORIES.map((_, i) => () => build('story' + i)), ...FORMS.flatMap((_, i) => [() => form(i), () => renderer.initTexture(skyOf(i))]), ...['beam', 'cat', 'ice', 'ball', 'planet', 'wlow', 'whigh', 'snowb', 'shield', 'finish'].map(k => () => build(k)),
     () => { forms.forEach(g => g.traverse(o => { const m = o.material; if (m) for (const k of ['map', 'emissiveMap']) m[k] && renderer.initTexture(m[k]); })); renderer.compile(scene, cam); }];
   (function warm() { const f = jobs.shift(); if (f) setTimeout(() => { f(); warm(); }, S.mode === 'play' ? 700 : 40); })();
 }
 
 const hot = self.claude?.hot;
-hot?.snapshot(() => ({dist: S.dist, fish: S.fish, lives: S.lives, bonus: S.bonus, wins: S.wins, bossAt: S.bossAt, from: S.from, on: S.mode === 'play' || S.mode === 'pause'}));
+hot?.snapshot(() => ({dist: S.dist, fish: S.fish, lives: S.lives, bonus: S.bonus, wins: S.wins, bossAt: S.bossAt, from: S.from, on: !race && (S.mode === 'play' || S.mode === 'pause')}));
 renderer.compile(scene, cam); /* иначе первый заезд дёргается на сборке красок */
 const back = d => {
   if (!d?.on) return;
@@ -2290,7 +2820,7 @@ hot?.ready ? hot.ready(back) : back(hot?.data);
 
 let last = 0, slow = .016, calmUntil = 0;
 renderer.setAnimationLoop(now => {
-  const raw = (now - last) / 1000 || 0, dt = Math.min(.05, raw);
+  const raw = (now - last) / 1000 || 0, dt = Math.min(race ? .25 : .05, raw);
   last = now;
   /* телефон не успевает: снижаем чёткость, а не скорость игры */
   if (S.mode === 'play' && raw < .2) {
@@ -2306,10 +2836,10 @@ renderer.setAnimationLoop(now => {
     for (let i = 0; i < n; i++) step(dt / n);
     animate(dt);
   }
-  hud();
+  raceTick(); hud(); raceHud();
   post.draw();
 });
-self.penguin = {wear, forms, form, FORMS, MOODS, mood, strikes, post, start, over, HIT, LANES, MOVES, S, live, step, animate, put, menu, boss, bossHead, cam, scene, renderer}; /* удобно крутить из консоли */
+self.penguin = {R: () => race, net, lobby, versusBot, raceStart, raceTick, raceHud, raceStep, throwBall, course, animate, clock, wear, forms, form, FORMS, MOODS, mood, strikes, post, start, over, HIT, LANES, MOVES, S, live, step, animate, put, menu, boss, bossHead, cam, scene, renderer}; /* удобно крутить из консоли */
 }
 }
 </script>
