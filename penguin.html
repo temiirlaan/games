@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Пингвин с горки</title>
-<meta name="claude:search" content="Браузерная 3D-игра: розовый плюшевый пингвин с бантиком скользит на животе по снежному склону на закате. Есть семь скинов: розовая пингвиниха, классический пингвин в красном шарфе, Гермиона, а за собранную рыбу можно купить Снейпа, Беллатрису, Волан-де-Морта и золотого в короне. Потерянную жизнь можно вернуть, подобрав сердечко на дороге. Игрок рулит влево и вправо, прыгает через камни и брёвна, объезжает ёлки и собирает рыбу. Дорога огорожена полосатым забором. Каждые несколько сотен метров появляется босс, летающая голова, и кидается сердечками. С каждой победой он меняет облик: простак, k-pop айдол, демон в чёрной шляпе. Между боями за забором видна история пары: предложение, глэмпинг, свадьба, Египет, Стамбул и новый дом. Есть три жизни, трамплины и рекорд. На телефоне можно выбрать управление: касанием или стрелками. Бесконечный раннер, endless runner, лоу-поли, Three.js.">
+<meta name="claude:search" content="Браузерная 3D-игра: розовый плюшевый пингвин с бантиком скользит на животе по снежному склону на закате. Есть семь скинов: розовая пингвиниха, классический пингвин в красном шарфе, Гермиона, а за собранную рыбу можно купить Снейпа, Беллатрису, Волан-де-Морта и золотого в короне. Потерянную жизнь можно вернуть, подобрав сердечко на дороге. Дорога разделена на четыре полосы, как в Subway Surfers: свайп влево и вправо меняет полосу, вверх прыжок, вниз кувырок под балкой. Дорога огорожена полосатым забором. Каждые несколько сотен метров появляется босс, летающая голова, и у каждого свои атаки, небо и погода: простак, k-pop айдол, демон под луной и молниями, снежная королева, огненный дух, кибер-босс, звёздный император. Между боями за забором видна история пары: предложение, глэмпинг, свадьба, Египет, Стамбул и новый дом. Есть три жизни, трамплины и рекорд. Бесконечный раннер, endless runner, лоу-поли, Three.js.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&display=swap">
 <style>
 :root{color-scheme:light;--ink:#2b1f4d;--snow:#fff6f0;--hot:#e8374a;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
@@ -39,27 +39,15 @@ h1{margin:0;font-weight:900;font-size:clamp(38px,8.6vw,68px);line-height:1.05;co
 #skins .locked .lock{display:block}
 #skins .locked svg>:not(.lock){opacity:.55}
 #extras{display:flex;flex-wrap:wrap;gap:10px 14px;justify-content:center;align-items:center;margin:auto 0 10px;padding-top:16px}
-#purse,#ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;background:var(--snow);border-radius:14px;padding:4px 6px 4px 14px;min-height:52px}
+#purse{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;background:var(--snow);border-radius:14px;padding:4px 6px 4px 14px;min-height:52px}
 #purse{padding-right:14px}
 #extras button{height:44px;font-size:16px;padding:0 14px;border-radius:10px;box-shadow:none}
 #extras button:active{transform:none}
 #buy[hidden]{display:none}
-#ctl{gap:4px;padding-left:12px;font-size:15px}
-#ctl button{background:transparent;color:var(--ink);padding:0 11px}
-#ctl button[aria-pressed=true]{background:var(--ink);color:#fff}
-body:not(.touch) #ctl{display:none}
-body:not([data-mode=play]) #pause,body:not([data-mode=play]) #pad,body:not(.touch) #pad,body:not([data-ctl=pad]) #left,body:not([data-ctl=pad]) #right{display:none}
-#stick{position:fixed;left:0;top:0;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.05) 40%,rgba(255,255,255,.2));border:2px solid rgba(255,255,255,.55);box-shadow:0 0 0 2px rgba(24,18,36,.22),inset 0 0 0 1px rgba(24,18,36,.16)}
-#stick::before,#stick::after{content:"";position:absolute;top:50%;margin-top:-8px;border:8px solid transparent}
-#stick::before{left:0;border-right-color:rgba(255,255,255,.75);border-left-width:0;margin-left:7px}#stick::after{right:0;border-left-color:rgba(255,255,255,.75);border-right-width:0;margin-right:7px}
-#stick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.5);border:2px solid rgba(255,255,255,.8);box-shadow:0 2px 8px rgba(24,18,36,.35)}#pad{position:fixed;inset:auto calc(16px + var(--r)) calc(clamp(40px,11vh,96px) + var(--b)) calc(16px + var(--l));display:flex;gap:12px;align-items:flex-end;pointer-events:none}
-#pad button{pointer-events:auto;touch-action:none;width:72px;height:72px;padding:0;border-radius:50%;background:rgba(255,246,240,.78);color:var(--ink);box-shadow:0 4px 0 rgba(43,31,77,.35)}
-#pad button.on{transform:translateY(3px);background:#fff;box-shadow:none}
-#pad #up{margin-left:auto;width:88px;height:88px;background:var(--hot);color:#fff;box-shadow:0 5px 0 #a81d35}
-#pad svg{width:34px;height:34px;display:block;margin:auto;pointer-events:none}
-@media(max-width:400px){#hud{gap:14px}#hud div{font-size:23px}#pad button{width:66px;height:66px}}
-@media(max-width:480px) and (min-height:481px){body:not([data-mode=play]) #hud{display:none}h1{font-size:clamp(27px,9vw,40px)}#menu{padding-left:calc(14px + var(--l));padding-right:calc(14px + var(--r))}#msg{margin:12px 0 16px}#skins{gap:10px 8px}#ctl span{display:none}#ctl{padding-left:6px}}
-@media(max-height:480px){#menu{padding-top:calc(16px + var(--t));padding-bottom:calc(12px + var(--b))}h1{font-size:34px}#msg{margin:6px 0 12px;font-size:16px;max-width:none}#keys{font-size:14px;padding:6px 14px}#extras{margin-bottom:8px;padding-top:8px}#purse,#ctl{min-height:46px;padding-top:1px;padding-bottom:1px}body:not([data-mode=play]) #hud{display:none}#boss{top:calc(14px + var(--t))!important}#pop{top:calc(44px + var(--t))!important}}
+body:not([data-mode=play]) #pause{display:none}
+@media(max-width:400px){#hud{gap:14px}#hud div{font-size:23px}}
+@media(max-width:480px) and (min-height:481px){body:not([data-mode=play]) #hud{display:none}h1{font-size:clamp(27px,9vw,40px)}#menu{padding-left:calc(14px + var(--l));padding-right:calc(14px + var(--r))}#msg{margin:12px 0 16px}#skins{gap:10px 8px}}
+@media(max-height:480px){#menu{padding-top:calc(16px + var(--t));padding-bottom:calc(12px + var(--b))}h1{font-size:34px}#msg{margin:6px 0 12px;font-size:16px;max-width:none}#keys{font-size:14px;padding:6px 14px}#extras{margin-bottom:8px;padding-top:8px}#purse{min-height:46px;padding-top:1px;padding-bottom:1px}body:not([data-mode=play]) #hud{display:none}#boss{top:calc(14px + var(--t))!important}#pop{top:calc(44px + var(--t))!important}}
 #home{position:fixed;top:calc(14px + var(--t));right:calc(16px + var(--r));height:44px;display:flex;align-items:center;padding:0 16px;border-radius:14px;background:var(--snow);color:var(--ink);font-weight:700;text-decoration:none;box-shadow:0 4px 0 #c9a9b8}
 #home:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 body[data-mode=play] #home{display:none}
@@ -95,17 +83,10 @@ body[data-mode=play] #home{display:none}
     </div></div>
   <div id="extras">
     <div id="purse"><span id="money" aria-live="polite"></span><button id="buy" hidden></button></div>
-    <div id="ctl" role="group" aria-label="Управление"><span>Управление</span><button data-ctl="touch">Джойстик</button><button data-ctl="pad">Стрелки</button></div>
   </div>
-  <p id="keys">Рулить: ← → или A D. Прыжок: пробел. Пауза: Esc.</p>
+  <p id="keys">← → сменить полосу, ↑ прыжок, ↓ кувырок. Пауза: Esc.</p>
 </main>
 <a id="home" href="index.html">Все игры</a>
-<div id="stick" hidden><i></i></div>
-<div id="pad">
-  <button id="left" aria-label="Влево"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 4v16L5 12z"/></svg></button>
-  <button id="right" aria-label="Вправо"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 4v16l11-8z"/></svg></button>
-  <button id="up" aria-label="Прыжок"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 10h-5v8H8v-8H3z"/></svg></button>
-</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
@@ -139,7 +120,12 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
   return min(color, vec3(.7)) + .3 * (1. - exp(-max(color - .7, 0.) / .3)); }`);
 THREE.ShaderLib.phong.fragmentShader = THREE.ShaderLib.phong.fragmentShader.replace('#include <envmap_fragment>', `#ifndef FLAT
   float rim = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.);
-  outgoingLight += rim * (diffuseColor.rgb * .75 + .07) * vec3(1., .74, .62);
+  outgoingLight += rim * (diffuseColor.rgb * .75 + .07) *
+  #ifdef USE_FOG
+    fogColor;
+  #else
+    vec3(1., .74, .62);
+  #endif
 #endif
 #include <envmap_fragment>`);
 const cam = new THREE.PerspectiveCamera(60, 1, .1, 400);
@@ -186,7 +172,7 @@ const softTex = canvasTex(64, 64, (g, w) => {
   far.position.set(0, 72, -245); far.renderOrder = -2; scene.add(far);
 }
 
-scene.add(new THREE.HemisphereLight('#dcd2ff', '#c39ad6', .68));
+const hemi = new THREE.HemisphereLight('#dcd2ff', '#c39ad6', .68), peaks = []; scene.add(hemi);
 const sun = new THREE.DirectionalLight('#ffd2a0', .74);
 sun.position.set(-21, 20, -9);
 sun.castShadow = true;
@@ -271,9 +257,10 @@ function bake(g) {
   }
   for (const [m, list] of sets) {
     const n = list.reduce((a, [geo]) => a + geo.attributes.position.count, 0);
-    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+    const uvs = m.map && new Float32Array(n * 2), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
     let at = 0;
     for (const [geo, c, snow] of list) {
+      if (uvs) uvs.set(geo.attributes.uv.array, at / 3 * 2);
       pos.set(geo.attributes.position.array, at); nor.set(geo.attributes.normal.array, at);
       /* низ темнее и холоднее, а сверху на камнях и ветках лежит снег */
       for (let i = 0; i < geo.attributes.position.count; i++) {
@@ -284,6 +271,7 @@ function bake(g) {
     }
     const all = new THREE.BufferGeometry();
     [['position', pos], ['normal', nor], ['color', col]].forEach(([k, a]) => all.setAttribute(k, new THREE.BufferAttribute(a, 3)));
+    if (uvs) all.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
     part(g, all, m, [0, 0, 0], [1, 1, 1]);
   }
   return g;
@@ -311,23 +299,24 @@ const snowTex = tiled(canvasTex(1024, 1024, (g, w, h) => {
   stains(g, w, h, 60, ['rgba(180,150,210,.3)', 'rgba(255,255,255,.9)'], 8, 26);
   glitter(g, w, h, 900);
 }), 12, 12);
-/* укатанная трасса: рубчик от ратрака и следы лыж */
+/* трасса: четыре накатанные полосы с лыжнёй, между ними снежные валики и синий пунктир */
 const roadTex = tiled(canvasTex(1024, 1024, (g, w, h) => {
-  g.fillStyle = '#fff8f4'; g.fillRect(0, 0, w, h);
-  for (let x = 0; x < w; x += 16) { g.fillStyle = 'rgba(186,162,220,.2)'; g.fillRect(x, 0, 6, h); g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(x + 7, 0, 4, h); }
-  stains(g, w, h, 60, ['rgba(255,244,238,.85)', 'rgba(255,255,255,.7)', 'rgba(206,180,226,.3)'], 24, 110);
-  g.lineCap = 'round';
-  for (let i = 0; i < 5; i++) {
-    const x = w * (.12 + i * .19), a = rnd(14, 46), f = 1 + i % 2, p = rnd(0, 6);
-    for (const off of [-9, 9]) for (const [c, lw, sh] of [['rgba(255,255,255,.9)', 9, 3], ['rgba(176,144,206,.42)', 6, 0]]) {
-      g.strokeStyle = c; g.lineWidth = lw; g.beginPath();
-      for (let y = -20; y <= h + 20; y += 16) g.lineTo(x + off + sh + Math.sin(y / h * 6.283 * f + p) * a, y);
-      g.stroke();
-    }
+  const X = x => (x + 8.4) / 16.8 * w, U = w / 16.8;
+  g.fillStyle = '#fffaf7'; g.fillRect(0, 0, w, h);
+  for (const [i, c] of [-5.1, -1.7, 1.7, 5.1].entries()) {
+    g.fillStyle = i % 2 ? '#eadff4' : '#f2e8f6'; g.fillRect(X(c - 1.5), 0, 3 * U, h);
+    for (let x = X(c - 1.42); x < X(c + 1.4); x += 13) { g.fillStyle = 'rgba(168,142,212,.2)'; g.fillRect(x, 0, 5, h); g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(x + 6, 0, 3, h); }
+    for (const s of [-1, 1]) { g.fillStyle = 'rgba(140,108,190,.42)'; g.fillRect(X(c + s * .62) - 6, 0, 12, h); g.fillStyle = 'rgba(255,255,255,.95)'; g.fillRect(X(c + s * .62) + 6, 0, 4, h); }
+  }
+  stains(g, w, h, 46, ['rgba(255,250,248,.6)', 'rgba(255,255,255,.55)', 'rgba(200,176,226,.22)'], 20, 90);
+  for (const x of [-6.8, -3.4, 0, 3.4, 6.8]) {
+    const q = g.createLinearGradient(X(x - .24), 0, X(x + .24), 0); q.addColorStop(0, 'rgba(150,118,200,0)'); q.addColorStop(.25, '#fff'); q.addColorStop(.6, '#fff'); q.addColorStop(.85, 'rgba(140,108,190,.75)'); q.addColorStop(1, 'rgba(150,118,200,0)');
+    g.fillStyle = q; g.fillRect(X(x - .24), 0, .48 * U, h);
+    if (Math.abs(x) < 5) for (let y = 0; y < h; y += 256) { g.fillStyle = '#3f8fe0'; g.fillRect(X(x) - 5, y + 40, 10, 130); }
   }
   glitter(g, w, h, 700);
 }), 1, 12);
-const FLAT = (map, o = {}) => { const m = new THREE.MeshPhongMaterial({map, specular: lin('#6a4a40'), shininess: 40, ...o}); m.defines = {FLAT: ''}; return m; };
+const slopes = [], FLAT = (map, o = {}) => { const m = new THREE.MeshPhongMaterial({map, specular: lin('#6a4a40'), shininess: 40, ...o}); m.defines = {FLAT: ''}; return m; };
 {
   const xs = [-120, -90, -66, -48, -38, -30, -26, -11, -10.2, -9.5, -8.9, -8.3], hs = [11, 8.5, 5.6, 2.8, 1.3, .3, 0, 0, .3, .46, .3, 0];
   const line = [...xs.map((x, i) => [x, hs[i]]), ...xs.map((x, i) => [-x, hs[i]]).reverse()], g = new THREE.PlaneGeometry(240, 240, line.length - 1, 40), p = g.attributes.position;
@@ -341,7 +330,7 @@ const FLAT = (map, o = {}) => { const m = new THREE.MeshPhongMaterial({map, spec
   ground.rotation.x = -Math.PI / 2; ground.position.z = -80; ground.receiveShadow = true;
   const track = new THREE.Mesh(new THREE.PlaneGeometry(16.8, 240), FLAT(roadTex));
   track.rotation.x = -Math.PI / 2; track.position.set(0, .012, -80); track.receiveShadow = true;
-  scene.add(ground, track);
+  scene.add(ground, track); slopes.push(ground.material, track.material);
 }
 
 /* Ограждение: полосы едут вместе со склоном, столбики живут в общем списке */
@@ -365,6 +354,7 @@ const rails = [-1, 1].map(s => {
 });
 
 /* Горы и солнце на горизонте */
+let sunGlow;
 {
   const light = new THREE.Vector3(-.72, .5, .48).normalize(), haze = new THREE.Color(HAZE).convertSRGBToLinear(), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Vector3();
   const ridge = (z, top, dip, mist, [lit, dark, snowLit, snowDark]) => {
@@ -384,12 +374,12 @@ const rails = [-1, 1].map(s => {
     }
     n.setAttribute('color', new THREE.BufferAttribute(C, 3));
     const m = new THREE.Mesh(n, new THREE.MeshBasicMaterial({vertexColors: true, fog: false, toneMapped: false}));
-    m.position.set(0, -2, z); scene.add(m);
+    m.position.set(0, -2, z); scene.add(m); peaks.push(m);
   };
   ridge(-212, 62, .55, .16, ['#f09bb0', '#9670c4', '#ffeadd', '#c79ade']);
   ridge(-182, 41, .6, 0, ['#d97fa8', '#7655ac', '#fff2e8', '#ab86d4']);
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(230, 150), new THREE.MeshBasicMaterial({map: softTex, color: lin('#ffb46a'), transparent: true, opacity: .16, blending: THREE.AdditiveBlending, fog: false, toneMapped: false, depthWrite: false}));
-  glow.position.set(-42, 24, -150); scene.add(glow);
+  sunGlow = new THREE.Mesh(new THREE.PlaneGeometry(230, 150), new THREE.MeshBasicMaterial({map: softTex, color: lin('#ffb46a'), transparent: true, opacity: .16, blending: THREE.AdditiveBlending, fog: false, toneMapped: false, depthWrite: false}));
+  sunGlow.position.set(-42, 24, -150); scene.add(sunGlow);
 }
 
 /* ---------- Пингвин (едет на животе, головой вперёд) ---------- */
@@ -654,7 +644,7 @@ $('buy').onclick = () => {
   $('go').focus({preventScroll: true});
 };
 
-/* ---------- Босс: летающая голова с шеей, смотрит на игрока ---------- */
+/* ---------- Боссы: летающие головы с шеей, смотрят на игрока ---------- */
 G.heart = (() => {
   const s = new THREE.Shape();
   s.moveTo(0, -.9);
@@ -664,54 +654,154 @@ G.heart = (() => {
   g.center();
   return g;
 })();
-G.head = (() => {
-  const g = new THREE.SphereGeometry(1, 36, 28), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i), k = Math.max(0, -y);
-    p.setXYZ(i, p.getX(i) * .8 * (1 + .1 * Math.sin(k * Math.PI) - .16 * k * k), y * 1.12, p.getZ(i) * .9 * (1 + (p.getZ(i) > 0 ? .1 * k : -.25 * k)));
-  }
-  g.computeVertexNormals();
-  return g;
-})();
 const boss = new THREE.Group(), bossHead = new THREE.Group();
 boss.scale.setScalar(2.5); boss.visible = false; scene.add(boss); boss.add(bossHead);
-/* прядь: сверху округлая, книзу сужается и чуть загибается к лицу */
-G.lock = (() => {
-  const g = new THREE.SphereGeometry(1, 14, 16), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i), k = .12 + .88 * Math.pow((y + 1) / 2, .6);
-    p.setXYZ(i, p.getX(i) * k, y, p.getZ(i) * k);
-  }
-  g.computeVertexNormals();
-  return g;
-})();
-/* три облика: простак, айдол, демон. Виден только один */
-const forms = [M.skin2, M.idol2, M.demon2].map((m, i) => {
-  const g = new THREE.Group(), k = i ? .88 : 1;
-  g.visible = !i; bossHead.add(g);
-  part(g, new THREE.CylinderGeometry(.4, .47, 1.1, 20), m, [0, -1.15, -.16], [k, 1, .92 * k], [.12, 0, 0]);
-  part(g, G.ball, m, [0, -1.69, -.22], [.47 * k, .16, .43 * k], [.12, 0, 0]);
-  return g;
-});
-/* точка на поверхности лица, чтобы пряди и узоры лежали по форме головы */
+/* точка на поверхности лица, чтобы пряди ложились по форме головы */
 function onFace(x, y, lift = 0) {
   const v = y / 1.12, k = Math.max(0, -v), u = x / .95 / (.8 * (1 + .1 * Math.sin(k * Math.PI) - .16 * k * k));
   return Math.sqrt(Math.max(.02, 1 - u * u - v * v)) * .9 * (1 + .1 * k) + lift;
 }
-/* прядь вдоль кривой, к концу сужается */
+/* прядь вдоль кривой, к концу сужается. Развёртка повёрнута, чтобы волоски текстуры шли вдоль пряди */
 function strand(h, m, points, r, N = 18) {
   const c = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p))), R = 8;
-  const g = new THREE.TubeGeometry(c, N, r, R), p = g.attributes.position;
+  const g = new THREE.TubeGeometry(c, N, r, R), p = g.attributes.position, uv = g.attributes.uv;
   for (let i = 0; i <= N; i++) {
     const t = i / N, q = c.getPointAt(t), k = Math.min(1, .45 + t * 2.6) * Math.min(1, .06 + (1 - t) * 2.6);
     for (let j = 0; j <= R; j++) {
       const n = i * (R + 1) + j;
       p.setXYZ(n, q.x + (p.getX(n) - q.x) * k, q.y + (p.getY(n) - q.y) * k, q.z + (p.getZ(n) - q.z) * k);
+      uv.setXY(n, j / R + points[0][0], 1 - t);
     }
   }
   g.computeVertexNormals();
-  part(h, g, m, [0, 0, 0], [1, 1, 1]);
+  return part(h, g, m, [0, 0, 0], [1, 1, 1]);
 }
+/* лицо вылеплено из одной сетки: нос, глазницы, скулы, губы и подбородок без швов */
+function sculpt({nose = 1, wide = 1, lip = 1, brow = 1, chin = 1, cheek = 1} = {}) {
+  const g = new THREE.SphereGeometry(1, phone ? 80 : 116, phone ? 60 : 88), p = g.attributes.position, uv = g.attributes.uv, e = (d, s) => Math.exp(-((d / s) ** 2));
+  for (let i = 0; i < p.count; i++) {
+    const y0 = p.getY(i), z0 = p.getZ(i), k = Math.max(0, -y0);
+    const x = p.getX(i) * .8 * (1 + .1 * Math.sin(k * Math.PI) - .16 * k * k), y = y0 * 1.12, a = Math.abs(x);
+    let z = z0 * .9 * (1 + (z0 > 0 ? .1 * k : -.25 * k));
+    if (z0 > 0) {
+      const t = clamp((.22 - y) / .47, 0, 1);
+      z += nose * (.03 + .15 * t ** 1.3) * e(x, (.07 + .04 * t * t) * wide) * (y > .22 ? e(y - .22, .12) : y < -.25 ? e(y + .25, .055) : 1);
+      z += nose * .045 * e(a - .09 * wide, .045) * e(y + .235, .05);
+      z -= .085 * e(a - .315, .17) * e(y - .05, .12);
+      z += brow * .035 * e(a - .3, .22) * e(y - .25, .07);
+      z += cheek * .035 * e(a - .47, .18) * e(y + .2, .15);
+      z += lip * .05 * e(x, .17) * e(y + .57, .075) + chin * .05 * e(x, .17) * e(y + .9, .1);
+    }
+    p.setXYZ(i, x, y, z); uv.setXY(i, .5 + x / 2.1, .5 + y / 2.4);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+/* кисти: координаты те же, что у деталей головы, поэтому рисунок совпадает с рельефом */
+const FACE = phone ? 512 : 1024;
+function brush(g, N) {
+  const X = x => (.5 + x / .95 / 2.1) * N, Y = y => (.5 - y / 2.4) * N, U = N / 2.1;
+  return {g, N, X, Y, U,
+    blob(x, y, rx, ry, c, a) {
+      g.save(); g.translate(X(x), Y(y)); g.scale(rx * U, ry * U);
+      const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, `rgba(${c},${a})`); q.addColorStop(.5, `rgba(${c},${a * .45})`); q.addColorStop(1, `rgba(${c},0)`);
+      g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore();
+    },
+    pair(x, ...r) { this.blob(x, ...r); this.blob(-x, ...r); },
+    line(pts, w, c) {
+      g.strokeStyle = c; g.lineWidth = w * U; g.lineCap = g.lineJoin = 'round'; g.beginPath();
+      pts.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.stroke();
+    }
+  };
+}
+const pores = canvasTex(512, 512, (g, w) => {
+  g.fillStyle = '#808080'; g.fillRect(0, 0, w, w);
+  for (let i = 0; i < 9000; i++) { const v = 128 + rnd(-46, 40) | 0; g.fillStyle = `rgba(${v},${v},${v},.5)`; g.beginPath(); g.arc(rnd(0, w), rnd(0, w), rnd(.5, 1.7), 0, 7); g.fill(); }
+});
+pores.encoding = THREE.LinearEncoding;
+const pulse = [];
+/* c: base, warm (румянец), shade (тень), light (блик), lips, brow, tilt, extra(кисть), glow(кисть) */
+function faceMat(c) {
+  const map = canvasTex(FACE, FACE, (g, N) => {
+    const b = brush(g, N);
+    g.fillStyle = c.base; g.fillRect(0, 0, N, N);
+    for (let i = 0; i < 260; i++) b.blob(rnd(-.9, .9), rnd(-1.1, 1.1), rnd(.03, .14), rnd(.03, .12), i % 3 ? c.shade : c.warm, .07);
+    b.blob(0, .5, .5, .3, c.light, .34); b.blob(0, 1.1, 1, .3, c.shade, .5); b.blob(0, -1.12, .8, .28, c.shade, .75);
+    b.pair(.31, .08, .27, .17, c.shade, .55); b.pair(.2, .02, .1, .16, c.shade, .35); b.pair(.31, -.07, .2, .06, c.shade, .28);
+    b.pair(.5, -.22, .25, .2, c.warm, .5); b.pair(.5, -.08, .16, .09, c.light, .34); b.pair(.62, -.5, .2, .42, c.shade, .5); b.pair(.82, 0, .16, .9, c.shade, .55);
+    b.pair(.1, -.08, .06, .26, c.shade, .4); b.blob(0, -.02, .045, .3, c.light, .5); b.blob(0, -.215, .06, .06, c.light, .6); b.blob(0, -.27, .15, .07, c.warm, .45);
+    b.blob(0, -.31, .17, .045, c.shade, .6); b.blob(0, -.41, .03, .08, c.shade, .4); b.blob(0, -.71, .17, .05, c.shade, .7); b.blob(0, -.88, .13, .09, c.light, .35);
+    for (const s of [-1, 1]) {
+      /* ноздри, подводка и складка века */
+      g.save(); g.translate(b.X(s * .055), b.Y(-.275)); g.rotate(-s * .35); g.fillStyle = `rgba(${c.dark || '40,16,14'},.85)`; g.beginPath(); g.ellipse(0, 0, .032 * b.U, .014 * b.U, 0, 0, 7); g.fill(); g.restore();
+      b.line([[s * .14, .1], [s * .22, .165], [s * .33, .175], [s * .46, .115]], .008, `rgba(${c.dark || '40,16,14'},.4)`);
+      if (c.brow) for (let i = 0; i < 130; i++) {
+        const t = i / 129, a = .12 + t * .37, thick = (c.thick || .034) * (1 - t * .65), arch = .03 * (1 - ((t - .6) / .6) ** 2), y = .235 + arch + (a - .3) * Math.tan(c.tilt || 0) + rnd(-thick, thick);
+        b.line([[s * a, y], [s * (a + rnd(.03, .06)), y + .028 - t * .05]], .006, c.brow);
+      }
+    }
+    /* губы: дуга сверху, полнее снизу, тень между ними и блик */
+    const w = c.mouth || .17, lip = (pts, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(b.X(-w), b.Y(-.565)); for (const q of pts) g.quadraticCurveTo(b.X(q[0]), b.Y(q[1]), b.X(q[2]), b.Y(q[3])); g.closePath(); g.fill(); };
+    if (c.lips) {
+      lip([[-.09, -.515, -.04, -.505], [0, -.53, .04, -.505], [.09, -.515, w, -.565], [0, -.585, -w, -.565]], c.lips[0]);
+      lip([[0, -.575, w, -.565], [0, -.73, -w, -.565]], c.lips[1]);
+      b.blob(0, -.612, .085, .018, '255,255,255', .55); b.blob(0, -.53, .05, .01, '255,255,255', .25);
+      b.line([[-w, -.558], [-.08, -.572], [0, -.566], [.08, -.572], [w, -.558]], .009, `rgba(${c.dark || '40,16,14'},.9)`);
+    }
+    c.extra?.(b);
+  });
+  const o = {map, bumpMap: pores, bumpScale: .006, specular: lin(c.spec || '#4a3c3a'), shininess: c.shine || 22};
+  if (c.glow) Object.assign(o, {emissive: new THREE.Color(1, 1, 1), emissiveMap: canvasTex(FACE, FACE, (g, N) => { g.fillStyle = '#000'; g.fillRect(0, 0, N, N); c.glow(brush(g, N)); })});
+  const m = new THREE.MeshPhongMaterial(o);
+  if (c.glow) pulse.push(m);
+  return m;
+}
+/* гладкая кожа без рисунка: уши и шея */
+const skinMat = c => new THREE.MeshPhongMaterial({color: lin(c), specular: lin('#4a3c3a'), shininess: 22});
+/* волосы: сотни отдельных волосков и полоса блеска поперёк */
+function hairMat(dark, base, light, shine = .5, glow) {
+  const map = tiled(canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 420; i++) {
+      const x = rnd(0, w); g.strokeStyle = i % 3 ? dark : light; g.globalAlpha = rnd(.15, .55); g.lineWidth = rnd(.6, 2.2);
+      g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + rnd(-6, 6), h / 3, x + rnd(-6, 6), h * .66, x + rnd(-4, 4), h); g.stroke();
+    }
+    for (let x = 0; x < w; x += 2) {
+      const y = h * (.33 + .03 * Math.sin(x * .2)), t = rnd(14, 44), q = g.createLinearGradient(0, y - t, 0, y + t);
+      q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(.5, light); q.addColorStop(1, 'rgba(255,255,255,0)');
+      g.globalAlpha = rnd(.1, 1) * shine; g.fillStyle = q; g.fillRect(x, y - t, 2, t * 2);
+    }
+    g.globalAlpha = 1;
+  }), 2, 1);
+  return new THREE.MeshPhongMaterial({map, specular: lin(light).multiplyScalar(.5), shininess: 34, ...(glow && {emissive: lin(glow), emissiveMap: map})});
+}
+G.eye = (() => {
+  const g = new THREE.SphereGeometry(1, 28, 20), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) g.attributes.uv.setXY(i, .5 + p.getX(i) / 2, .5 + p.getY(i) / 2);
+  return g;
+})();
+/* глаз: белок с тенью от века, радужка с лучиками, зрачок и блик */
+function eyeMat({iris, rim, slit, white = '#f7f2f0', glow}) {
+  const map = canvasTex(256, 128, (g, w, h) => {
+    g.fillStyle = white; g.fillRect(0, 0, w, h);
+    const s = g.createRadialGradient(128, 70, 40, 128, 64, 128); s.addColorStop(0, 'rgba(120,70,70,0)'); s.addColorStop(1, 'rgba(110,60,70,.65)'); g.fillStyle = s; g.fillRect(0, 0, w, h);
+    const q = g.createRadialGradient(128, 72, 6, 128, 64, 45); q.addColorStop(0, iris); q.addColorStop(.72, iris); q.addColorStop(1, rim);
+    g.fillStyle = q; g.beginPath(); g.arc(128, 64, 45, 0, 7); g.fill();
+    for (let i = 0; i < 70; i++) { const a = i / 70 * 6.283; g.strokeStyle = i % 2 ? 'rgba(255,255,255,.28)' : 'rgba(0,0,0,.25)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(128 + Math.cos(a) * 18, 64 + Math.sin(a) * 18); g.lineTo(128 + Math.cos(a) * rnd(32, 42), 64 + Math.sin(a) * rnd(32, 42)); g.stroke(); }
+    g.fillStyle = '#0b070c'; g.beginPath(); slit ? g.ellipse(128, 64, 7, 40, 0, 0, 7) : g.arc(128, 64, 19, 0, 7); g.fill();
+    const t = g.createLinearGradient(0, 0, 0, 60); t.addColorStop(0, 'rgba(30,10,20,.7)'); t.addColorStop(1, 'rgba(30,10,20,0)'); g.fillStyle = t; g.fillRect(0, 0, w, 60);
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(144, 46, 10, 0, 7); g.fill(); g.globalAlpha = .6; g.beginPath(); g.arc(114, 82, 5, 0, 7); g.fill();
+  });
+  return new THREE.MeshPhongMaterial({map, specular: lin('#ffffff'), shininess: 90, ...(glow && {emissive: lin(glow), emissiveMap: map})});
+}
+function eyes(h, c, {size = 1, tilt = .1, lash = .022, lid = true, z = .765} = {}) {
+  for (const s of [-1, 1]) {
+    part(h, G.eye, c.eye, [s * .305, .05, z], [.152 * size, .082 * size, .075], [0, s * .3, s * tilt]);
+    if (lid) part(h, G.ball, c.skin, [s * .31, .12 * size, z - .006], [.17 * size, .044, .078], [0, s * .3, s * (tilt + .04)]);
+    part(h, G.ball, M.black, [s * .315, .092 * size, z + .036], [.16 * size, lash, .045], [0, s * .3, s * (tilt + .07)]);
+  }
+}
+const ears = (h, c, y = -.06) => { for (const s of [-1, 1]) { part(h, G.ball, c.skin, [s * .81, y, -.02], [.075, .2, .14], [0, 0, -s * .12]); part(h, G.ball, c.skin2, [s * .845, y, .03], [.045, .13, .08], [0, 0, -s * .12]); } };
 /* флоу: лоб открыт, волосы средней длины уложены назад волной, над ушами и у шеи концы отгибаются наружу */
 function flow(h, m, {hat = false, loose = true} = {}) {
   const top = y => hat ? Math.min(y, .88) : y;
@@ -744,80 +834,174 @@ function flow(h, m, {hat = false, loose = true} = {}) {
     strand(h, m, [[.06, top(.84), .56], [-.04, top(.88), .74], [-.2, .7, .82], [-.32, .47, .84]], .045);
   }
 }
-function handsome(h, c) {
-  part(h, G.head, c.skin, [0, 0, 0], [.95, 1, 1]);
-  flow(h, c.hair, {hat: c.slit});
-  for (const s of [-1, 1]) {
-    part(h, G.ball, c.skin, [s * .81, -.06, .02], [.07, .19, .13], [0, 0, -s * .12]);
-    part(h, G.ball, c.brow, [s * .3, .235, .85], [.185, .03, .05], [0, s * .3, s * c.tilt]);
-    part(h, G.ball, M.white, [s * .3, .05, .81], [.155, .078, .06], [0, s * .3, s * .1]);
-    part(h, G.ball, c.iris, [s * .29, .052, .853], [.068, .074, .035]);
-    part(h, G.ball, M.black, [s * .29, .052, .878], c.slit ? [.013, .066, .016] : [.034, .04, .016]);
-    part(h, G.ball, M.white, [s * .29 + .025, .082, .892], [.016, .016, .008]);
-    part(h, G.ball, M.black, [s * .315, .125, .838], [.18, .022, .05], [0, s * .3, s * .17]);
-    part(h, G.ball, c.skin, [s * .065, -.28, .93], [.045, .036, .06]);
-  }
-  part(h, G.ball, c.skin, [0, -.07, .9], [.052, .27, .09], [-.12, 0, 0]);
-  part(h, G.ball, c.skin, [0, -.255, .97], [.066, .058, .08]);
-  part(h, G.ball, c.lips, [0, -.535, .84], [.15, .034, .06]);
-  part(h, G.ball, c.lips, [0, -.6, .83], [.125, .05, .068]);
-  part(h, G.ball, M.black, [0, -.565, .886], [.125, .007, .018]);
-}
-handsome(forms[1], {skin: M.idol, hair: M.silver, brow: M.hair, iris: M.blue, lips: M.idolLips, tilt: -.02});
-{
-  /* серьги и звёздочка у глаза */
-  const h = forms[1];
-  for (const s of [-1, 1]) part(h, new THREE.TorusGeometry(.09, .022, 8, 16), M.bead, [s * .86, -.33, .06], [1, 1, 1], [0, Math.PI / 2, 0]);
-  part(h, G.rock, M.bead, [-.5, -.12, onFace(-.5, -.12, .01)], [.035, .035, .02]);
-  part(h, G.rock, M.bead, [-.42, -.17, onFace(-.42, -.17, .01)], [.022, .022, .015]);
-}
-handsome(forms[2], {skin: M.demon, hair: M.raven, brow: M.raven, iris: M.eye, lips: M.demonLips, tilt: .22, slit: true});
-{
-  /* чёрная шляпа кат с бусами, узоры на коже, клыки */
-  const h = forms[2];
-  part(h, new THREE.CylinderGeometry(1.7, 1.7, .05, 40), M.gat, [0, .98, -.05], [1, 1, 1], [-.1, 0, 0]);
-  part(h, new THREE.CylinderGeometry(.6, .7, .85, 28), M.gat, [0, 1.4, -.1], [1, 1, 1], [-.1, 0, 0]);
-  part(h, new THREE.CylinderGeometry(.71, .72, .09, 28), M.mark, [0, 1.05, -.06], [1, 1, 1], [-.1, 0, 0]);
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < 11; i++) part(h, G.ball, i % 3 ? M.gat : M.bead, [s * (.98 - i * .018), .86 - i * .19, .3], [.05, .07, .05]);
-    part(h, G.beak, M.white, [s * .085, -.605, .9], [.022, .09, .022], [Math.PI, 0, 0]);
-  }
-  for (const line of [
-    [[.7, .1], [.52, -.08], [.6, -.2], [.4, -.36], [.47, -.5], [.3, -.7]],
-    [[.6, -.2], [.68, -.36], [.58, -.5]],
-    [[-.7, -.02], [-.54, -.16], [-.61, -.3], [-.43, -.46], [-.46, -.62]],
-    [[-.54, -.16], [-.4, -.22], [-.34, -.32]]
-  ]) {
-    const c = new THREE.CatmullRomCurve3(line.map(([x, y]) => new THREE.Vector3(x, y, onFace(x, y, .008))), false, 'catmullrom', .1);
-    part(h, new THREE.TubeGeometry(c, 40, .024, 6), M.mark, [0, 0, 0], [1, 1, 1]);
-  }
-  for (const x of [-.22, .04, .24]) part(h, G.ball, M.mark, [x, -1.42 + x * .3, .24], [.028, .24, .03], [.1, 0, x * 2]);
-}
-{
-  const h = forms[0];
-  part(h, G.head, M.skin, [0, 0, 0], [1, 1, 1]);
-  flow(h, M.hair, {loose: false});
-  for (const s of [-1, 1]) {
+const neck = (g, m, k = .88) => {
+  part(g, new THREE.CylinderGeometry(.4, .47, 1.1, 28), m, [0, -1.15, -.16], [k, 1, .92 * k], [.12, 0, 0]);
+  part(g, G.ball, m, [0, -1.69, -.22], [.47 * k, .16, .43 * k], [.12, 0, 0]);
+};
+const wild = (n, f) => { for (let i = 0; i < n; i++) f(i); };
+/* светящаяся трещина или узор: ломаная рисуется широко и тускло, потом тонко и ярко */
+const vein = (b, pts, w, wide, core) => { b.line(pts, w * 3.4, wide.replace('A', '.18')); b.line(pts, w * 2, wide.replace('A', '.45')); b.line(pts, w, core); };
+const MARKS = [
+  [[.7, .1], [.52, -.08], [.6, -.2], [.4, -.36], [.47, -.5], [.3, -.7]], [[.6, -.2], [.68, -.36], [.58, -.5]],
+  [[-.7, -.02], [-.54, -.16], [-.61, -.3], [-.43, -.46], [-.46, -.62]], [[-.54, -.16], [-.4, -.22], [-.34, -.32]],
+  [[.12, .92], [.05, .72], [.12, .6], [.02, .44]], [[.05, .72], [-.08, .62]], [[-.5, .74], [-.42, .6], [-.5, .48]]
+];
 
-    part(h, G.ball, M.skin, [s * .83, -.05, -.05], [.1, .22, .15], [0, 0, -s * .12]);
-    /* прямые густые брови, спокойный взгляд */
-    part(h, G.ball, M.hair, [s * .31, .24, .84], [.215, .048, .06], [0, s * .3, s * .09]);
-    part(h, G.ball, M.white, [s * .31, .06, .81], [.145, .05, .055], [0, s * .3, 0]);
-    part(h, G.ball, M.iris, [s * .3, .06, .85], [.058, .054, .032]);
-    part(h, G.ball, M.white, [s * .3 + .02, .078, .879], [.012, .012, .008]);
-    part(h, G.ball, M.hair, [s * .31, .102, .84], [.165, .02, .045], [0, s * .3, -s * .06]);
-    part(h, G.ball, M.skin, [s * .09, -.29, .92], [.066, .05, .08]);
+const FORMS = [
+  {name: 'Босс', win: 'Босс растаял!', tip: 'Лови золотые сердца!', aura: '#ff8a5a', size: 2.5, y: 5.2, build(g) {
+    const c = {base: '#dba47b', shade: '120,62,38', warm: '214,98,74', light: '255,224,190', brow: 'rgba(28,19,16,.8)', thick: .046, tilt: .05, lips: ['#a65848', '#bd6e5c'], mouth: .2};
+    c.face = faceMat(c); c.skin = skinMat('#d59b72'); c.skin2 = skinMat('#b9764f');
+    c.eye = eyeMat({iris: '#5a3420', rim: '#1d0f0a'});
+    neck(g, skinMat('#c98c63'), 1); part(g, sculpt({wide: 1.25, nose: 1.1, lip: 1.1}), c.face, [0, 0, 0], [1, 1, 1]);
+    ears(g, c); flow(g, hairMat('#0d0908', '#241a16', '#6d5344', .4), {loose: false});
+    eyes(g, c, {tilt: 0, lash: .017, size: .97});
+  }},
+  {name: 'Айдол', win: 'Айдол растаял!', tip: 'Низкая волна: прыгай. Высокая: ныряй!', aura: '#ff6fb0', size: 2.5, y: 5.2, build(g) {
+    const c = {base: '#f6cfb0', shade: '176,104,92', warm: '255,120,138', light: '255,246,232', brow: 'rgba(58,44,44,.75)', thick: .026, tilt: -.03, lips: ['#d2506e', '#f0809a'], mouth: .155, spec: '#7a6660', shine: 40, extra(b) {
+      /* сценический макияж: розовые тени и блёстки */
+      b.pair(.36, .15, .22, .09, '255,90,170', .5); b.pair(.44, .06, .1, .06, '180,80,255', .4);
+      wild(70, () => { b.g.fillStyle = `rgba(255,255,255,${rnd(.5, 1)})`; const s = Math.random() < .5 ? -1 : 1; b.g.fillRect(b.X(s * rnd(.32, .6)), b.Y(rnd(-.2, .02)), rnd(1, 3), rnd(1, 3)); });
+    }};
+    c.face = faceMat(c); c.skin = skinMat('#f2c6a4'); c.skin2 = skinMat('#dd9c86'); c.eye = eyeMat({iris: '#4f8fe0', rim: '#12305e'});
+    neck(g, skinMat('#e2ae8b')); part(g, sculpt({nose: .85, wide: .85, cheek: 1.2}), c.face, [0, 0, 0], [.95, 1, 1]);
+    ears(g, c); flow(g, hairMat('#7f8fd0', '#b9c6f2', '#ffffff', .8)); eyes(g, c, {size: 1.05});
+    for (const s of [-1, 1]) part(g, new THREE.TorusGeometry(.09, .022, 8, 16), M.bead, [s * .86, -.33, .06], [1, 1, 1], [0, Math.PI / 2, 0]);
+    part(g, G.rock, M.bead, [-.5, -.12, onFace(-.5, -.12, .02)], [.035, .035, .02]); part(g, G.rock, M.bead, [-.42, -.17, onFace(-.42, -.17, .02)], [.022, .022, .015]);
+  }},
+  {name: 'Демон', win: 'Демон растаял!', tip: 'Полоса светится? Сейчас ударит молния!', aura: '#8a3cff', size: 2.25, y: 4.5, build(g) {
+    const c = {base: '#c6b2d6', shade: '74,34,110', warm: '150,70,170', light: '244,232,255', dark: '30,8,44', brow: 'rgba(20,12,28,.85)', thick: .03, tilt: .3, lips: ['#5c1f48', '#86365f'], spec: '#7a6a9a', shine: 46,
+      extra(b) { b.pair(.31, .06, .24, .15, '60,10,90', .6); for (const l of MARKS) vein(b, l, .017, 'rgba(90,20,170,A)', '#6a18c8'); },
+      glow(b) { for (const l of MARKS) vein(b, l, .013, 'rgba(120,40,255,A)', '#c07bff'); }};
+    c.face = faceMat(c); c.skin = skinMat('#b8a3c8'); c.skin2 = skinMat('#8a6aa6'); c.eye = eyeMat({iris: '#ffc62a', rim: '#d24a00', slit: true, white: '#2a1430', glow: '#c89a60'});
+    neck(g, skinMat('#a08bb4')); part(g, sculpt({brow: 1.7, cheek: 1.6, nose: 1.05, wide: .85}), c.face, [0, 0, 0], [.95, 1, 1]);
+    ears(g, c); flow(g, hairMat('#05030a', '#1a1326', '#7a55c0', .5), {hat: true}); eyes(g, c, {tilt: .22, lash: .026});
+    /* чёрная шляпа кат: плетёные поля просвечивают лиловым */
+    const weave = new THREE.MeshPhongMaterial({map: canvasTex(512, 512, (q, w) => {
+      q.fillStyle = '#0d0a14'; q.fillRect(0, 0, w, w); q.lineWidth = 1.4;
+      for (let i = 0; i < 180; i++) { const a = i / 180 * 6.283; q.strokeStyle = i % 2 ? 'rgba(150,110,220,.5)' : 'rgba(60,40,96,.8)'; q.beginPath(); q.moveTo(256, 256); q.lineTo(256 + Math.cos(a) * 256, 256 + Math.sin(a) * 256); q.stroke(); }
+      for (let r = 20; r < 256; r += 9) { q.strokeStyle = 'rgba(120,86,190,.45)'; q.beginPath(); q.arc(256, 256, r, 0, 7); q.stroke(); }
+      q.strokeStyle = '#a45cff'; q.lineWidth = 7; q.beginPath(); q.arc(256, 256, 251, 0, 7); q.stroke();
+    }), specular: lin('#6a4a9a'), shininess: 40, side: THREE.DoubleSide});
+    part(g, new THREE.CylinderGeometry(1.7, 1.7, .05, 48), weave, [0, .98, -.05], [1, 1, 1], [-.1, 0, 0]);
+    part(g, new THREE.CylinderGeometry(.6, .7, .85, 32), hairMat('#050308', '#130e1c', '#5a3f8c', .3), [0, 1.4, -.1], [1, 1, 1], [-.1, 0, 0]);
+    part(g, new THREE.CylinderGeometry(.71, .72, .09, 32), M.mark, [0, 1.05, -.06], [1, 1, 1], [-.1, 0, 0]);
+    for (const s of [-1, 1]) {
+      wild(11, i => part(g, G.ball, i % 3 ? M.mark : M.bead, [s * (.98 - i * .018), .86 - i * .19, .3], [.05, .07, .05]));
+      part(g, G.beak, M.white, [s * .085, -.615, .935], [.022, .1, .022], [Math.PI, 0, 0]);
+    }
+    for (const x of [-.22, .04, .24]) part(g, G.ball, M.mark, [x, -1.42 + x * .3, .24], [.028, .24, .03], [.1, 0, x * 2]);
+  }},
+  {name: 'Снежная королева', win: 'Королева растаяла!', tip: 'Ищи просвет в ледяной стене!', aura: '#6fd0ff', size: 2.25, y: 4.7, build(g) {
+    const c = {base: '#d5e8f6', shade: '70,112,170', warm: '150,160,230', light: '255,255,255', dark: '20,40,84', brow: 'rgba(120,160,205,.8)', thick: .02, tilt: .16, lips: ['#3f6fb8', '#6c9fe0'], mouth: .15, spec: '#a8c8e8', shine: 60, extra(b) {
+      b.pair(.33, .14, .24, .1, '60,120,230', .65);
+      /* иней: снежинки на скулах и на лбу */
+      for (const [x, y, r] of [[.52, -.12, .1], [-.54, -.2, .08], [.6, -.34, .06], [-.47, -.02, .05], [0, .58, .11]]) for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3, X = Math.cos(a), Y = Math.sin(a);
+        b.line([[x, y], [x + X * r, y + Y * r]], .008, 'rgba(255,255,255,.95)');
+        for (const k of [-.6, .6]) b.line([[x + X * r * .55, y + Y * r * .55], [x + Math.cos(a + k) * r * .85, y + Math.sin(a + k) * r * .85]], .005, 'rgba(255,255,255,.9)');
+      }
+      wild(260, () => { b.g.fillStyle = `rgba(255,255,255,${rnd(.4, 1)})`; b.g.fillRect(b.X(rnd(-.75, .75)), b.Y(rnd(-.4, .95)), rnd(1, 3), rnd(1, 3)); });
+    }};
+    c.face = faceMat(c); c.skin = skinMat('#c3dcef'); c.skin2 = skinMat('#8fb4d8'); c.eye = eyeMat({iris: '#7fe6ff', rim: '#1d5aa8', glow: '#4f6a78'});
+    neck(g, skinMat('#b2cfe6'), .78); part(g, sculpt({nose: .8, wide: .75, lip: 1.3, cheek: 1.5, brow: .6}), c.face, [0, 0, 0], [.9, 1, 1]);
+    const hair = hairMat('#8fb6de', '#dcecf9', '#ffffff', .9), ice = new THREE.MeshPhongMaterial({color: lin('#a8e2ff'), emissive: lin('#1f6fa8'), specular: lin('#ffffff'), shininess: 120, flatShading: true});
+    eyes(g, c, {size: 1.12, tilt: .16, lash: .024});
+    part(g, G.ball, hair, [0, .32, -.2], [.86, .9, .92]); part(g, G.ball, hair, [0, -.3, -.5], [.8, .9, .5]);
+    for (const s of [-1, 1]) {
+      wild(8, i => { const q = i / 7; strand(g, hair, [[s * .03, 1.1 - q * .1, .5 - q * 1.1], [s * (.42 + q * .1), 1.02, .56 - q * 1.05], [s * .8, .5, .44 - q * 1.05], [s * .93, -.15, .22 - q * .9], [s * (.88 + .06 * (i % 2)), -.85, .22 - q * .8], [s * (1.05 + .1 * (i % 3)), -1.45 - .12 * (i % 3), .3 - q * .8], [s * (.86 + .12 * (i % 2)), -1.95 - .1 * (i % 3), .2 - q * .7]], .17, 26); });
+      wild(3, i => strand(g, c.lash = c.lash || new THREE.MeshPhongMaterial({color: lin('#f4fbff')}), [[s * (.36 + i * .045), .13, .8], [s * (.42 + i * .05), .19 + i * .01, .85 - i * .02], [s * (.47 + i * .055), .25 - i * .01, .84 - i * .03]], .011, 6));
+      part(g, G.rock, ice, [s * .83, -.38, .1], [.06, .13, .06]); part(g, G.rock, ice, [s * .83, -.6, .1], [.04, .09, .04]);
+    }
+    /* корона из ледяных кристаллов */
+    wild(11, i => { const a = (i - 5) * .32, t = .95 - Math.abs(i - 5) * .1 + (i % 2 ? -.22 : 0); part(g, new THREE.ConeGeometry(.13, t, 5), ice, [Math.sin(a) * .78, .98 + t * .42, Math.cos(a) * .72 - .12], [1, 1, 1], [Math.cos(a) * .22, i, -Math.sin(a) * .3]); });
+    part(g, G.rock, M.lampWhite, [0, .98, .68], [.1, .13, .07]);
+  }},
+  {name: 'Огненный дух', win: 'Огонь погас!', tip: 'Полосы горят, огненные шары перепрыгивай!', aura: '#ff5a1a', size: 2.3, y: 4.6, build(g) {
+    const cracks = []; wild(30, () => { let x = rnd(-.75, .75), y = rnd(-1, 1), a = rnd(0, 6.283); const l = [[x, y]]; wild(6, () => { a += rnd(-.9, .9); x += Math.cos(a) * .1; y += Math.sin(a) * .1; l.push([x, y]); }); if (l.every(q => Math.hypot((Math.abs(q[0]) - .31) / .2, (q[1] - .05) / .13) > 1)) cracks.push(l); });
+    const maw = b => { b.line([[-.3, -.5], [-.18, -.62], [-.08, -.55], [0, -.64], [.08, -.55], [.18, -.62], [.3, -.5]], .05, '#ff8a1a'); b.line([[-.29, -.505], [-.18, -.62], [-.08, -.555], [0, -.64], [.08, -.555], [.18, -.62], [.29, -.505]], .024, '#ffe27a'); };
+    const c = {base: '#43211b', shade: '16,4,4', warm: '150,40,14', light: '150,84,58', dark: '10,2,2', spec: '#7a3a20', shine: 18, brow: null,
+      extra(b) { wild(500, i => { b.g.fillStyle = i % 2 ? 'rgba(14,5,5,.5)' : 'rgba(128,70,50,.35)'; b.g.fillRect(b.X(rnd(-.9, .9)), b.Y(rnd(-1.1, 1.1)), rnd(2, 9), rnd(2, 7)); }); for (const l of cracks) b.line(l, .035, 'rgba(12,2,2,.8)'); for (const l of cracks) vein(b, l, .014, 'rgba(255,90,10,A)', '#ffb02a'); maw(b); },
+      glow(b) { b.pair(.31, .05, .26, .17, '255,70,0', .8); for (const l of cracks) vein(b, l, .013, 'rgba(255,70,0,A)', '#ffb23c'); b.blob(0, -.57, .4, .14, '255,80,0', .7); maw(b); }};
+    c.face = faceMat(c); c.skin = skinMat('#3a1a15'); c.skin2 = skinMat('#7a2a10'); c.eye = eyeMat({iris: '#ffe27a', rim: '#ff6a00', slit: true, white: '#ff7a10', glow: '#ffffff'});
+    neck(g, skinMat('#3a1a15'), 1); part(g, sculpt({brow: 2.6, nose: 1.1, wide: 1.3, cheek: 1.8, chin: 1.7}), c.face, [0, 0, 0], [1, 1, 1]);
+    ears(g, c); eyes(g, c, {tilt: .3, lid: false, z: .775});
+    for (const s of [-1, 1]) part(g, G.stone, c.skin, [s * .3, .225, .86], [.23, .07, .1], [0, s * .3, s * .3]);
+    const horn = hairMat('#0c0606', '#2a1512', '#c4602a', .5);
+    for (const s of [-1, 1]) strand(g, horn, [[s * .5, .62, .3], [s * .85, 1, .25], [s * 1.25, 1.2, .15], [s * 1.35, 1.7, .1], [s * 1.12, 2.1, .12]], .2, 24);
+    const f = new THREE.Group(); f.name = 'flames'; g.add(f);
+    wild(34, i => { const a = i * 2.4, r = .72 * Math.sqrt(i / 34), x = Math.sin(a) * r, z = Math.cos(a) * r * .8 - .15, t = rnd(.9, 1.7) * (1.15 - r * .5); part(f, G.cone, i % 3 ? M.fire1 : M.fire2, [x * 1.05, .72 + t * .34 - r * .25, z], [.23, t, .23], [z * .3 - .15, 0, -x * .7]); });
+    wild(9, i => { const a = (i - 4) * .24; part(f, G.cone, i % 2 ? M.fire2 : M.fire1, [Math.sin(a) * .72, -1.12, Math.cos(a) * .55 + .05], [.13, .75 - Math.abs(i - 4) * .08, .13], [Math.PI, 0, a * .4]); });
+  }},
+  {name: 'Кибер-босс', win: 'Система отключена!', tip: 'Лазер идёт по полосам, успей перескочить!', aura: '#1fd0ff', size: 2.3, y: 4.8, build(g) {
+    const box = new THREE.SphereGeometry(1, 72, 52), p = box.attributes.position;
+    for (let i = 0; i < p.count; i++) { const v = [p.getX(i), p.getY(i), p.getZ(i)], n = Math.pow(v.reduce((s, q) => s + q ** 4, 0), .25); p.setXYZ(i, v[0] / n, v[1] / n, v[2] / n); box.attributes.uv.setXY(i, .5 + v[0] / n / 2, .5 + v[1] / n / 2); }
+    box.computeVertexNormals();
+    const plate = canvasTex(512, 512, (q, w) => {
+      q.fillStyle = '#8fa2bd'; q.fillRect(0, 0, w, w);
+      wild(900, i => { q.fillStyle = i % 2 ? 'rgba(255,255,255,.12)' : 'rgba(30,40,70,.12)'; q.fillRect(rnd(0, w), rnd(0, w), rnd(20, 120), 1); });
+      for (const [x, y, a, b] of [[14, 14, 150, 110], [180, 14, 152, 60], [348, 14, 150, 110], [14, 390, 150, 108], [348, 390, 150, 108], [180, 440, 152, 58]]) { q.strokeStyle = 'rgba(20,28,52,.85)'; q.lineWidth = 5; q.strokeRect(x, y, a, b); q.strokeStyle = 'rgba(255,255,255,.5)'; q.lineWidth = 1.5; q.strokeRect(x + 4, y + 4, a, b); for (const X of [x + 13, x + a - 13]) for (const Y of [y + 13, y + b - 13]) { q.fillStyle = '#33405e'; q.beginPath(); q.arc(X, Y, 4.5, 0, 7); q.fill(); } }
+      for (let i = 0; i < 9; i++) { q.fillStyle = i % 2 ? '#15122b' : '#f2b21c'; q.fillRect(186 + i * 16, 470, 16, 14); }
+    });
+    const metal = new THREE.MeshPhongMaterial({map: plate, specular: lin('#e6f2ff'), shininess: 70}), dark = new THREE.MeshPhongMaterial({color: lin('#2a3350'), specular: lin('#8fb4ff'), shininess: 60});
+    const neon = new THREE.MeshBasicMaterial({color: lin('#35e6ff')}), hot = new THREE.MeshBasicMaterial({color: lin('#ff3ad0')});
+    const shot = canvasTex(512, 512, (q, w) => {
+      q.fillStyle = '#050a1c'; q.fillRect(0, 0, w, w); q.shadowBlur = 26;
+      for (const s of [-1, 1]) { q.save(); q.translate(256 + s * 112, 205); q.rotate(s * -.16); q.shadowColor = '#22d8ff'; q.fillStyle = '#7ff2ff'; q.beginPath(); q.moveTo(-62, -20); q.lineTo(62, -34 * (s > 0 ? 1.2 : .3)); q.lineTo(56, 34); q.lineTo(-56, 34); q.closePath(); q.fill(); q.shadowBlur = 0; q.fillStyle = '#062a4a'; q.fillRect(-14, -18, 28, 44); q.restore(); q.shadowBlur = 26; }
+      q.shadowColor = '#ff2fd0'; q.fillStyle = '#ff7ae6'; for (let i = 0; i < 15; i++) { const h = 14 + 44 * Math.abs(Math.sin(i * 1.25)) * (1 - Math.abs(i - 7) / 11); q.fillRect(112 + i * 20, 360 - h, 12, h * 2); }
+      q.shadowBlur = 0; q.fillStyle = 'rgba(0,0,0,.28)'; for (let y = 0; y < w; y += 6) q.fillRect(0, y, w, 2);
+      const l = q.createLinearGradient(0, 0, w, w); l.addColorStop(.2, 'rgba(255,255,255,.12)'); l.addColorStop(.5, 'rgba(255,255,255,0)'); q.fillStyle = l; q.fillRect(0, 0, w, w);
+    });
+    const face = new THREE.MeshPhongMaterial({map: shot, emissive: new THREE.Color(1, 1, 1), emissiveMap: shot, specular: lin('#3a4a66'), shininess: 70}); pulse.push(face);
+    part(g, box, metal, [0, .05, 0], [.92, .98, .8]); part(g, box, dark, [0, .08, .07], [.8, .7, .8]); part(g, box, face, [0, .08, .1], [.74, .64, .8]);
+    part(g, new THREE.CylinderGeometry(.3, .36, .8, 20), dark, [0, -1.25, -.1], [1, 1, 1]); for (const y of [-1.05, -1.25, -1.45]) part(g, new THREE.TorusGeometry(.35, .05, 8, 24), y < -1.4 ? neon : metal, [0, y, -.1], [1, 1, 1], [Math.PI / 2, 0, 0]);
+    /* наушники и антенны */
+    part(g, new THREE.TorusGeometry(1.1, .09, 10, 40, Math.PI), dark, [0, .15, -.05], [1, 1.05, 1]);
+    for (const s of [-1, 1]) { part(g, new THREE.CylinderGeometry(.42, .42, .3, 28), dark, [s * 1.05, .1, -.05], [1, 1, 1], [0, 0, Math.PI / 2]); part(g, new THREE.TorusGeometry(.33, .05, 8, 30), s > 0 ? hot : neon, [s * 1.21, .1, -.05], [1, 1, 1], [0, Math.PI / 2, 0]); part(g, G.ball, s > 0 ? hot : neon, [s * 1.2, .1, -.05], [.05, .14, .14]); limb(g, dark, [s * .5, 1, -.1], [s * .72, 1.7, -.1], .035); part(g, G.ball, s > 0 ? neon : hot, [s * .73, 1.76, -.1], [.1, .1, .1]); }
+  }},
+  {name: 'Звёздный император', win: 'Император повержен!', tip: 'Метеоры, планеты и чёрная дыра. Держись!', aura: '#b06cff', size: 2.2, y: 4.6, build(g) {
+    const sky = []; wild(phone ? 260 : 420, () => sky.push([rnd(-.95, .95), rnd(-1.15, 1.15), rnd(.004, .011), rnd(.4, 1)]));
+    const sign = [[[-.12, .5], [0, .78], [.12, .5]], [[-.18, .66], [.18, .66]], [[.55, -.05], [.62, -.28], [.52, -.5]], [[-.55, -.05], [-.62, -.28], [-.52, -.5]]];
+    const c = {base: '#3a2c8c', shade: '14,8,50', warm: '190,60,190', light: '120,170,255', dark: '6,2,24', brow: 'rgba(214,190,255,.9)', thick: .026, tilt: .24, lips: ['#8a4ad0', '#c07cf0'], spec: '#8a9aff', shine: 60,
+      extra(b) { wild(26, i => b.blob(rnd(-.8, .8), rnd(-1, 1), rnd(.1, .4), rnd(.08, .3), ['255,80,190', '60,140,255', '130,50,230'][i % 3], .28)); for (const [x, y, r, a] of sky) { b.g.fillStyle = `rgba(255,255,255,${a})`; b.g.beginPath(); b.g.arc(b.X(x), b.Y(y), r * b.U * .6, 0, 7); b.g.fill(); } },
+      glow(b) { wild(12, i => b.blob(rnd(-.8, .8), rnd(-1, 1), .3, .2, ['255,60,190', '40,110,255'][i % 2], .16)); for (const [x, y, r, a] of sky) { b.g.fillStyle = `rgba(200,220,255,${a})`; b.g.beginPath(); b.g.arc(b.X(x), b.Y(y), r * b.U * .6, 0, 7); b.g.fill(); } for (const l of sign) vein(b, l, .013, 'rgba(255,190,60,A)', '#ffe9a0'); }};
+    c.face = faceMat(c); c.skin = skinMat('#35287e'); c.skin2 = skinMat('#6a3aa0'); c.eye = eyeMat({iris: '#ffffff', rim: '#9fd0ff', white: '#cfe6ff', glow: '#ffffff'});
+    neck(g, skinMat('#2c2068')); part(g, sculpt({brow: 1.6, cheek: 1.6, chin: 1.2}), c.face, [0, 0, 0], [.95, 1, 1]);
+    ears(g, c); flow(g, hairMat('#160a3e', '#4a2aa8', '#ff9cf0', .8, '#5a4a7a'), {loose: true}); eyes(g, c, {tilt: .2, lash: .026});
+    const gold = new THREE.MeshPhongMaterial({color: lin('#ffc83c'), emissive: lin('#7a4200'), specular: lin('#fff3c0'), shininess: 90});
+    part(g, new THREE.CylinderGeometry(.84, .8, .16, 40, 1, true), gold, [0, 1.02, -.12], [1, 1, .95], [-.12, 0, 0]);
+    wild(9, i => { const a = (i - 4) * .4, t = .85 - Math.abs(i - 4) * .11; part(g, new THREE.ConeGeometry(.12, t, 4), gold, [Math.sin(a) * .82, 1.05 + t / 2, Math.cos(a) * .78 - .14], [1, 1, .6], [.1, a, 0]); part(g, G.ball, M.lampWhite, [Math.sin(a) * .82, 1.1 + t, Math.cos(a) * .78 - .1], [.05, .05, .05]); });
+    /* кольцо, как у Сатурна */
+    const r = new THREE.Group(); r.name = 'ring'; g.add(r); r.rotation.set(1.32, .16, 0);
+    const o = new THREE.Mesh(new THREE.RingGeometry(1.4, 2.15, 80), new THREE.MeshBasicMaterial({transparent: true, side: THREE.DoubleSide, depthWrite: false, map: canvasTex(512, 512, (q, w) => {
+      for (let i = 0; i < 88; i++) { q.strokeStyle = `hsla(${255 + 60 * Math.sin(i * .21)},90%,${66 + 14 * Math.sin(i * 1.7)}%,${.25 + .6 * Math.abs(Math.sin(i * .53))})`; q.lineWidth = 1.4; q.beginPath(); q.arc(256, 256, 166 + i, 0, 7); q.stroke(); }
+      wild(160, () => { const a = rnd(0, 6.283), R = rnd(170, 252); q.fillStyle = 'rgba(255,255,255,.9)'; q.fillRect(256 + Math.cos(a) * R, 256 + Math.sin(a) * R, 2, 2); });
+    })})); r.add(o);
+  }}
+];
+const forms = [];
+/* голова собирается один раз: заранее, пока открыто меню, или в момент выхода */
+function form(i) {
+  if (!forms[i]) {
+    const g = forms[i] = new THREE.Group();
+    g.visible = false; bossHead.add(g);
+    FORMS[i].build(g); bake(g); g.children.forEach(o => o.isGroup && o.name !== 'ring' && o.name !== 'flames' && bake(o));
   }
-  part(h, G.ball, M.skin, [0, -.06, .9], [.085, .3, .11], [-.12, 0, 0]);
-  part(h, G.ball, M.skin, [0, -.25, .97], [.1, .085, .1]);
-  part(h, G.ball, M.lips, [0, -.55, .83], [.19, .034, .06]);
-  part(h, G.ball, M.lips, [0, -.615, .82], [.155, .046, .065]);
-  part(h, G.ball, M.black, [0, -.578, .872], [.165, .008, .02]);
+  return forms[i];
 }
-forms.forEach(bake);
-const blush = [-1, 1].map(s => part(bossHead, G.heart, M.blush, [s * .47, -.22, .78], [.13, .13, .1], [0, s * .5, 0]));
+const blush = [-1, 1].map(s => part(bossHead, G.heart, M.blush, [s * .47, -.22, .82], [.13, .13, .1], [0, s * .5, 0]));
 
 /* ---------- Препятствия и рыба ---------- */
+const waveMat = new THREE.MeshBasicMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false});
+/* волна во всю дорогу: стрелки подсказывают, прыгать или нырять */
+function wave(g, h, y, down) {
+  const m = waveMat.clone(); m.map = tiled(canvasTex(256, 128, (q, w, H) => {
+    q.fillStyle = 'rgba(255,255,255,.55)'; q.fillRect(0, 0, w, H); q.fillStyle = '#fff'; q.fillRect(0, 0, w, 18); q.fillRect(0, H - 18, w, 18);
+    q.strokeStyle = '#fff'; q.lineWidth = 20; q.lineCap = q.lineJoin = 'round'; const a = down ? 44 : 84, b = down ? 84 : 44; q.beginPath(); q.moveTo(86, a); q.lineTo(128, b); q.lineTo(170, a); q.stroke();
+  }), 7, 1); m.name = 'wave';
+  g.add(new THREE.Mesh(new THREE.PlaneGeometry(14.6, h), m)); g.children[0].position.y = y;
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(14.6, 1.6), new THREE.MeshBasicMaterial({map: softTex, transparent: true, opacity: .7, depthWrite: false, fog: false, toneMapped: false})); f.rotation.x = -Math.PI / 2; f.position.y = .07; g.add(f);
+  if (down) for (const s of [-1, 1]) part(g, G.cyl, M.navy, [s * 7.3, 1.5, 0], [.12, 3, .12]);
+}
 const make = {
   post(g) {
     part(g, G.cyl, M.wood, [0, .8, 0], [.13, 1.6, .13]);
@@ -854,6 +1038,32 @@ const make = {
     part(g, G.box, M.white, [0, 1.1, 0], [.17, .56, .42]);
     part(g, new THREE.TorusGeometry(.95, .07, 8, 28), M.lampWhite, [0, .08, 0], [1, 1, 1], [Math.PI / 2, 0, 0]);
   },
+  /* балка на столбах: под ней надо нырнуть */
+  beam(g) {
+    for (const s of [-1, 1]) { part(g, G.cyl, M.wood, [s * 1.5, 1.35, 0], [.13, 2.7, .13]); part(g, G.puff, M.snow, [s * 1.5, .06, 0], [.4, .2, .4]); part(g, G.puff, M.snow, [s * 1.5, 2.74, 0], [.2, .12, .2]); }
+    for (let i = 0; i < 7; i++) part(g, G.box, i % 2 ? M.white : M.red, [(i - 3) * .42, 1.95, 0], [.42, .72, .24]);
+    part(g, G.ball, M.snow, [0, 2.34, 0], [1.5, .15, .26]);
+    for (let i = 0; i < 9; i++) part(g, G.beak, M.ramp, [(i - 4) * .33, 1.42 - (i % 3) * .05, .02], [.07, .36 + (i % 3) * .1, .07], [Math.PI, 0, 0]);
+  },
+  /* ратрак стоит поперёк пути: только объезжать */
+  cat(g) {
+    part(g, G.box, M.red, [0, 1.02, -.2], [2.3, .8, 3.5]);
+    part(g, G.box, M.red, [0, 1.85, -.5], [1.9, 1, 1.9]); part(g, G.box, M.navy, [0, 1.92, .47], [1.7, .66, .06]); part(g, G.box, M.ramp, [.3, 1.98, .5], [.5, .5, .05], [0, 0, .3]);
+    for (const s of [-1, 1]) {
+      part(g, G.box, M.black, [s * 1.12, .46, -.2], [.62, .72, 3.7]); for (let i = 0; i < 8; i++) part(g, G.box, M.rock, [s * 1.12, .46, -1.85 + i * .47], [.66, .8, .1]);
+      part(g, G.box, M.navy, [s * .96, 1.92, -.5], [.06, .6, 1.5]); part(g, G.ball, M.lampWhite, [s * .75, 1.16, 1.58], [.2, .2, .1]); part(g, G.ball, M.gold, [s * .6, 2.48, .1], [.12, .1, .12]);
+    }
+    part(g, G.box, M.honey, [0, .55, 2.05], [2.9, .85, .14], [-.2, 0, 0]); part(g, G.box, M.black, [0, .55, 1.75], [1.2, .16, .6]);
+    part(g, G.box, M.snow, [0, 2.4, -.6], [1.9, .16, 1.7]); part(g, G.ball, M.snow, [0, .1, 2.2], [1.5, .3, .4]);
+  },
+  ice(g) { for (const [x, z, r, h, a] of [[0, 0, .8, 3.6, 0], [-.85, .15, .55, 2.5, .22], [.85, .1, .55, 2.7, -.22], [-.4, .5, .4, 1.8, .12], [.45, .5, .42, 1.6, -.15]]) part(g, G.beak, CRYSTAL, [x, h / 2 - .1, z], [r, h, r], [0, x * 3, a]); part(g, G.ball, M.snow, [0, .05, .2], [1.5, .3, .9]); },
+  ball(g) { part(g, G.stone, col('#3a1a14'), [0, 0, 0], [.78, .78, .78]); for (let i = 0; i < 12; i++) { const a = i * 2.4, y = 1 - (i + .5) / 6, r = Math.sqrt(1 - y * y) * .68; part(g, G.rock, LAVA, [Math.cos(a) * r, y * .68, Math.sin(a) * r], [.2, .2, .2]); } },
+  planet(g) {
+    const m = new THREE.MeshPhongMaterial({specular: lin('#8a9aff'), shininess: 40, map: canvasTex(256, 128, (q, w, h) => { q.fillStyle = '#7a4ae0'; q.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 5) { q.fillStyle = ['rgba(255,140,210,.6)', 'rgba(70,40,170,.6)', 'rgba(150,190,255,.5)'][Math.random() * 3 | 0]; q.fillRect(0, y, w, rnd(2, 8)); } q.fillStyle = 'rgba(255,220,240,.8)'; q.beginPath(); q.ellipse(170, 74, 22, 10, 0, 0, 7); q.fill(); })});
+    part(g, G.ball, m, [0, 1.35, 0], [1.25, 1.25, 1.25]); part(g, new THREE.TorusGeometry(1.62, .09, 6, 44), LAVA, [0, 1.35, 0], [1, 1, .4], [1.25, .2, 0]);
+  },
+  wlow(g) { wave(g, .85, .5, false); },
+  whigh(g) { wave(g, 1.7, 2.1, true); },
   tree(g) {
     part(g, G.cyl, M.trunk, [0, .4, 0], [.2, .9, .2]);
     part(g, G.puff, M.snow, [0, .02, 0], [.9, .2, .9]);
@@ -1203,7 +1413,7 @@ STORIES.forEach((f, i) => make['story' + i] = f);
 const CAPTION = ['Выходи за меня!', 'Глэмпинг на двоих', 'Горько!', 'Медовый месяц: Египет', 'Стамбул, Айя-София', 'Ключи от нового дома!'];
 /* [сцена, через сколько метров после начала отрезка]. Отрезок до босса 600 или 900 метров,
    сцена проезжает за 175, поэтому к бою за забором уже пусто */
-const PLAN = [[[0, 110]], [[1, 130]], [[2, 70], [3, 300], [4, 530]], [[5, 130]]];
+const PLAN = [[[0, 110]], [[1, 130]], [[2, 70], [3, 300], [4, 530]], [[5, 130]]]; /* дальше боссы важнее, сцен нет */
 const storySide = i => i % 2 ? 1 : -1;
 /* собирает вложенные группы в одну, чтобы сцену можно было склеить */
 function flatten(g) {
@@ -1216,7 +1426,8 @@ function flatten(g) {
 }
 
 /* rx — полуширина столкновения, top — высота, которую надо перепрыгнуть */
-const HIT = {tree: [.75, 9, .7], rock: [.95, 1, .7], log: [1.7, .85, .45], snowman: [.85, 9, .7], ramp: [1.3, 0, 1], fish: [1, 0, .9], life: [1, 0, .9], heart: [.55, 1.45, .5], gold: [1.1, 0, .9]};
+const HIT = {tree: [.75, 9, .7], rock: [.95, 1, .7], log: [1.2, .85, .45], snowman: [.85, 9, .7], ramp: [1.1, 0, 1], fish: [1, 0, .9], life: [1.1, 0, .9], heart: [.7, 1.45, .5], gold: [1.2, 0, .9],
+  beam: [1.2, 3, .2, 1], cat: [1.15, 9, 1.9], ice: [1.2, 9, .5], ball: [.95, 1.35, .6], planet: [1.2, 9, .9], wlow: [99, .95, .15], whigh: [99, 9, .15, 1]}; /* четвёртое число: под этим можно проехать кувырком */
 const pool = {}, live = [], ready = {};
 function build(type) {
   if (type === 'rock') { const g = new THREE.Group(); make.rock(g); return bake(g); }
@@ -1224,7 +1435,7 @@ function build(type) {
     const g = ready[type] = new THREE.Group(), story = type.startsWith('story');
     make[type](g);
     if (story) flatten(g);
-    bake(g);
+    if (type !== 'planet' && type[0] !== 'w') bake(g);
     if (story) {
       const love = new THREE.Group();
       love.name = 'love'; g.add(love); g.scale.setScalar(2.4);
@@ -1239,7 +1450,7 @@ function put(type, x, z, y = 0) {
   let o = (pool[type] = pool[type] || []).pop();
   if (!o) { o = build(type); o.userData = {type}; }
   o.position.set(x, y, z);
-  o.visible = true; o.userData.done = false; o.userData.y = y;
+  o.visible = true; o.scale.setScalar(type === 'tree' || type.startsWith('story') ? o.scale.x : 1); Object.assign(o.userData, {done: false, y, vz: 0, back: false});
   o.rotation.y = type === 'tree' ? o.rotation.y : 0;
   scene.add(o); live.push(o);
   return o;
@@ -1256,10 +1467,10 @@ function cloud(n, size, opacity, o2) {
   g.setAttribute('position', new THREE.BufferAttribute(p, 3));
   const o = new THREE.Points(g, new THREE.PointsMaterial({color: '#ffffff', size, transparent: true, opacity, map: softTex, depthWrite: false, toneMapped: false, ...o2}));
   o.frustumCulled = false; scene.add(o);
-  return {p, g, n, v: Array.from({length: n}, () => ({x: 0, y: 0, z: 0}))};
+  return {o, p, g, n, v: Array.from({length: n}, () => ({x: 0, y: 0, z: 0}))};
 }
 const LIGHT = {blending: THREE.AdditiveBlending, fog: false, toneMapped: false};
-const flakes = cloud(420, .24, .95), spray = cloud(220, .42, .9), glints = cloud(120, .34, 1, {fog: false, color: lin('#ffae00')});
+const flakes = cloud(420, .24, .95, {vertexColors: true}), spray = cloud(220, .42, .9), glints = cloud(120, .34, 1, {fog: false, color: lin('#ffae00')});
 /* сияние вокруг рыбы и сердец — одна сетка на всех */
 const halo = cloud(70, 2.3, .55, {color: lin('#ffb52e')});
 /* огоньки гирлянды на заборе */
@@ -1288,6 +1499,7 @@ function garland() {
   }
   lights.g.attributes.position.needsUpdate = halo.g.attributes.position.needsUpdate = true;
 }
+flakes.g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(flakes.n * 3).fill(1), 3));
 let glintAt = 0;
 function glint(o, n) {
   for (let k = 0; k < n; k++) {
@@ -1339,57 +1551,40 @@ function beep(f0, f1, t, type = 'sine', vol = .12) {
 }
 
 /* ---------- Правила ---------- */
-const FULL = 3, EDGE = 7, LANES = [-6, -4, -2, 0, 2, 4, 6], GAP = 17;
+const FULL = 3, LANES = [-5.1, -1.7, 1.7, 5.1], GAP = 17, ROLL = .66;
 let best = 0;
 try { best = +localStorage.getItem('penguin-best') || 0; } catch {}
-const S = {mode: 'menu', dist: 0, fish: 0, lives: 3, x: 0, vx: 0, y: 0, vy: 0, safe: 3, next: 0, side: 0, hurt: 0, shake: 0, t: 0, bonus: 0, wins: 0, bossAt: 600, boss: null, story: 0, lifeAt: 0};
-const keys = {l: false, r: false};
-let drag = null, jumpWish = 0, overAt = -1e9;
-/* джойстик под пальцем: появляется там, где коснулись, и едет следом, если палец ушёл далеко. Чем дальше отвёл, тем быстрее */
-const REACH = 52, stick = $('stick'), knob = stick.firstElementChild;
-const grip = e => ({stick: true, bx: e.clientX, by: e.clientY, n: 0, ky: 0});
-function tilt(o, e) {
-  let dx = e.clientX - o.bx;
-  if (Math.abs(dx) > REACH) { o.bx += dx - Math.sign(dx) * REACH; dx = Math.sign(dx) * REACH; }
-  /* у самого края экрана места мало, поэтому там хватает короткого движения */
-  o.n = clamp(dx / clamp(dx < 0 ? o.bx - 6 : innerWidth - o.bx - 6, 16, REACH), -1, 1);
-}
-const lean = (o, top) => Math.sign(o.n) * clamp((Math.abs(o.n) - .1) / .9, 0, 1) ** 1.2 * top;
-function showStick() {
-  const o = S.mode === 'play' && drag && drag.stick ? drag : null;
-  if (stick.hidden !== !o) stick.hidden = !o;
-  if (o) { stick.style.transform = `translate(${o.bx}px,${o.by}px)`; knob.style.transform = `translate(${o.n * REACH}px,${o.ky}px)`; }
-}const buzz = ms => { try { navigator.vibrate?.(ms); } catch {} };
+const S = {mode: 'menu', dist: 0, fish: 0, lives: 3, lane: 1, x: 0, vx: 0, y: 0, vy: 0, roll: 0, safe: 1, fly: false, next: 0, side: 0, hurt: 0, shake: 0, t: 0, bonus: 0, wins: 0, from: 0, bossAt: 600, boss: null, story: 0, lifeAt: 0, taught: false};
+let jumpWish = 0, rollWish = 0, overAt = -1e9;
+const buzz = ms => { try { navigator.vibrate?.(ms); } catch {} };
 const speed = () => S.mode === 'menu' ? 13 : S.mode === 'over' ? 0 : Math.min(25, 16 + S.dist / 300);
 const score = () => Math.floor(S.dist) + S.fish * 25 + S.bonus;
+const pick = a => a[Math.floor(Math.random() * a.length)];
 
+/* Ряд из четырёх полос. safe — полоса, где всегда можно проехать: пустая или с тем, что берётся прыжком или кувырком */
 function row(z) {
-  const hard = clamp(S.dist / 3600, 0, 1);
-  /* safe — всегда свободная дорожка, соседние ряды отличаются не больше чем на одну */
-  S.safe = clamp(S.safe + Math.floor(rnd(-1, 2)), 0, 6);
-  const roll = Math.random();
-  if (roll < .13) {
-    put('ramp', LANES[S.safe], z);
-    for (let i = 0; i < 5; i++) put('fish', LANES[S.safe], z - 4 - i * 2.6, 2.6 + Math.sin((i + 1) / 6 * Math.PI) * 1.5);
-  } else if (roll < .6) {
-    for (let i = 0; i < 4; i++) put('fish', LANES[S.safe], z + 3 - i * 2.2, .9);
-  }
-  /* сердечко лежит на свободной дорожке между рядами, только если жизнь потеряна */
-  if (S.lives < FULL && roll >= .13 && S.dist >= S.lifeAt && Math.random() < .5) {
-    put('life', LANES[S.safe], z - 8.5);
-    S.lifeAt = S.dist + 120;
-  }
-  let taken = -9;
-  for (let i = 0; i < 7; i++) {
-    if (i === S.safe || Math.random() > .24 + hard * .16) continue;
-    const r = Math.random(), free = taken < i - 1;
-    taken = i;
-    if (r < .2 && free && Math.abs(i - S.safe) > 1 && i > 0 && i < 6) { put('log', LANES[i], z); i++; }
-    else put(r < .5 ? 'rock' : r < .88 ? 'tree' : 'snowman', LANES[i] + rnd(-.25, .25), z + rnd(-1, 1));
+  const hard = clamp(S.dist / 3600, 0, 1), flown = S.fly;
+  S.fly = false;
+  if (!flown) S.safe = clamp(S.safe + Math.floor(rnd(-1, 2)), 0, 3);
+  const x = LANES[S.safe], roll = Math.random();
+  if (roll < .1 && !flown) {
+    S.fly = true; put('ramp', x, z);
+    for (let i = 0; i < 5; i++) put('fish', x, z - 4 - i * 2.6, 2.6 + Math.sin((i + 1) / 6 * Math.PI) * 1.5);
+  } else if (!flown && S.dist > 60 && Math.random() < .16 + hard * .42) {
+    const t = pick(['rock', 'log', 'beam']);
+    put(t, x, z);
+    for (let i = 0; i < 4; i++) put('fish', x, z + 4.2 - i * 2.8, t === 'beam' ? .7 : .9 + 1.5 * Math.sin((i + .5) / 4 * Math.PI));
+  } else if (roll < .62) for (let i = 0; i < 4; i++) put('fish', x, z + 3 - i * 2.2, .9);
+  /* сердечко лежит на свободной полосе между рядами, только если жизнь потеряна */
+  if (S.lives < FULL && !S.fly && S.dist >= S.lifeAt && Math.random() < .5) { put('life', x, z - 8.5); S.lifeAt = S.dist + 120; }
+  for (let i = 0; i < 4; i++) {
+    if (i === S.safe || Math.random() > .46 + hard * .32) continue;
+    const r = Math.random();
+    put(r < .24 ? 'tree' : r < .38 ? 'snowman' : r < .54 ? 'rock' : r < .7 ? 'log' : r < .86 ? 'beam' : 'cat', LANES[i], z);
   }
 }
-const chapter = () => PLAN[Math.min(3, S.wins)];
-const since = () => S.dist - (S.wins ? S.bossAt - 900 : 0);
+const chapter = () => PLAN[S.wins] || [];
+const since = () => S.dist - S.from;
 function storyStep() {
   const next = chapter()[S.story];
   if (!next || S.boss || since() < next[1]) return;
@@ -1401,14 +1596,136 @@ function storyStep() {
 }
 /* рядом со сценой ёлки не растут, чтобы её не закрывать */
 const quiet = s => S.mode === 'play' && chapter().some(([i, at]) => storySide(i) === s && since() > at - 8 && since() < at + 42);
+
 /* ---------- Бой с боссом ---------- */
-const BOSS_Z = -18;
-function throwHeart(type, tx) {
-  const b = S.boss, o = put(type, boss.position.x, BOSS_Z + 2.5, 4);
-  const vz = 13 + Math.min(3, S.wins);
-  Object.assign(o.userData, {vz, vx: (clamp(tx, -EDGE, EDGE) - o.position.x) / ((-BOSS_Z - 2.5) / vz), back: false});
-  if (type === 'heart') o.children.forEach((c, i) => c.visible = i === b.form);
+const BOSS_Z = -18, formOf = w => w % FORMS.length;
+const SHOTS = {heart: 1, gold: 1, wlow: 1, whigh: 1, ice: 1, ball: 1, planet: 1};
+/* предмет летит от босса к полосе */
+function shoot(type, lane, vz) {
+  const b = S.boss, wave = type === 'wlow' || type === 'whigh', ground = wave || type === 'ice' || type === 'planet' || type === 'ball';
+  const o = put(type, wave ? 0 : ground ? LANES[lane] : boss.position.x, BOSS_Z + 2.5, 0);
+  Object.assign(o.userData, {vz: vz || 13.5 + Math.min(4, S.wins * .8), lane: wave ? -1 : lane, x0: o.position.x, q: 0, back: false, ground, age: 0});
+  if (type === 'heart') o.children.forEach((c, i) => c.visible = i === Math.min(2, b.form));
   b.nod = 1;
+  return o;
+}
+/* Удар по полосе: сначала она светится (warn), потом бьёт (live). wait — отсрочка */
+const strikes = [];
+function strike(kind, lane, warn, life, wait = 0) { strikes.push({kind, lane, warn, life, t: -wait, hit: false, pulls: 0}); S.boss.nod = 1; }
+const beside = l => pick([l - 1, l + 1].filter(i => i >= 0 && i < 4));
+/* все полосы, кроме одной соседней: туда можно успеть */
+const allBut = gap => [0, 1, 2, 3].filter(i => i !== gap);
+/* У каждого босса свой набор приёмов. n — номер приёма, возвращается пауза до следующего */
+const ATTACKS = [
+  /* простак: сердечки, прицельно и парами */
+  (l, n) => { shoot('heart', l); if (n % 2) shoot('heart', beside(l)); return 1.25; },
+  /* айдол: танец. Низкая волна, строй сердец с одним просветом, высокая волна */
+  (l, n) => {
+    if (n % 3 === 0) { shoot('wlow'); return 1.3; }
+    if (n % 3 === 1) { const gap = beside(l); allBut(gap).forEach(i => shoot('heart', i)); return 1.4; }
+    shoot('whigh'); return 1.3;
+  },
+  /* демон: молнии по полосам и горящие сердца */
+  (l, n) => {
+    if (n % 3 === 0) { strike('bolt', l, 1, .28); strike('bolt', beside(l), 1, .28); return 1.5; }
+    if (n % 3 === 1) { shoot('heart', l); shoot('heart', beside(l)); return 1.2; }
+    const gap = beside(l); allBut(gap).forEach(i => strike('bolt', i, 1.15, .28)); return 1.75;
+  },
+  /* королева: ледяная стена с просветом и сосульки сверху одна за другой */
+  (l, n) => {
+    if (n % 2 === 0) { const gap = beside(l); allBut(gap).forEach(i => shoot('ice', i)); return 1.6; }
+    strike('icicle', l, .9, .45); const k = beside(l); strike('icicle', k, .9, .45, .65); return 1.9;
+  },
+  /* огненный дух: полосы горят подолгу, шары катятся по земле */
+  (l, n) => {
+    if (n % 3 === 0) { strike('fire', l, 1, 1.5); strike('fire', pick(allBut(l).filter(i => Math.abs(i - l) !== 1)) ?? beside(l), 1, 1.5); return 1.7; }
+    if (n % 3 === 1) { [0, 1, 2, 3].forEach(i => shoot('ball', i)); return 1.45; }
+    const gap = beside(l); allBut(gap).forEach(i => strike('fire', i, 1.15, .8)); return 2;
+  },
+  /* кибер-босс: лазер бежит по полосам, потом лучи снизу и сверху подряд */
+  (l, n) => {
+    if (n % 3 === 0) { const left = l > 1; for (let i = 0; i < 4; i++) strike('laser', left ? i : 3 - i, .9, .24, i * .54); return 2.9; }
+    if (n % 3 === 1) { shoot('wlow'); S.boss.later = [.85, 'whigh']; return 2; }
+    strike('laser', l, .95, .5); strike('laser', beside(l), .95, .5); return 1.5;
+  },
+  /* император: метеоры, чёрная дыра тянет к себе, парад планет */
+  (l, n) => {
+    if (n % 4 === 0) { const gap = beside(l); allBut(gap).forEach((i, k) => strike('meteor', i, 1.05, .4, k * .12)); return 1.8; }
+    if (n % 4 === 1) { strike('hole', l > 1 ? l - 2 : l + 2, 1.9, .5); pop('Чёрная дыра тянет!', 1100); return 2.5; }
+    if (n % 4 === 2) { const gap = beside(l); allBut(gap).forEach(i => shoot('planet', i)); return 1.6; }
+    shoot('wlow'); S.boss.later = [.85, 'whigh']; return 2;
+  }
+];
+/* как выглядит удар; группы переиспользуются */
+const LAVA = new THREE.MeshBasicMaterial({color: lin('#ffb03a')}), CRYSTAL = new THREE.MeshPhongMaterial({color: lin('#a8e2ff'), emissive: lin('#1f6fa8'), specular: lin('#ffffff'), shininess: 120, flatShading: true});
+const FX = {
+  icicle(g) { for (const [x, z, r, h] of [[0, 0, .7, 4], [-.8, -.6, .42, 2.8], [.8, .5, .46, 3], [.5, -1, .36, 2.4], [-.6, .9, .36, 2.5]]) part(g, G.beak, CRYSTAL, [x, h / 2, z], [r, h, r], [Math.PI, 0, 0]); },
+  fire(g) { for (let i = 0; i < 26; i++) { const z = 3 - i * .72, x = rnd(-1, 1), t = rnd(1.1, 2.3); part(g, G.cone, M.fire1, [x, t / 2 - .1, z], [.42, t, .42]).userData.h = t; part(g, G.cone, M.fire2, [x * .8, t * .3 - .1, z + .2], [.24, t * .62, .24]).userData.h = t * .62; } },
+  laser(g) { part(g, G.box, new THREE.MeshBasicMaterial({color: '#ffffff'}), [0, .9, -8], [.3, .3, 26]); const m = new THREE.MeshBasicMaterial({color: lin('#ff2fc0'), transparent: true, opacity: .55, depthWrite: false, ...LIGHT}); part(g, G.box, m, [0, .9, -8], [1.1, 1.1, 26]); part(g, G.box, m, [0, .06, -8], [2.6, .04, 26]); },
+  meteor(g) { part(g, G.stone, col('#4a3040'), [0, .9, 0], [1.15, 1.05, 1.1]); { const q = new THREE.Sprite(new THREE.SpriteMaterial({map: softTex, color: lin('#ff7a1a'), transparent: true, opacity: .9, depthWrite: false, ...LIGHT})); q.position.y = .9; q.scale.setScalar(5); g.add(q); } for (let i = 0; i < 9; i++) part(g, G.rock, LAVA, [Math.cos(i * 2.4) * .9, .9 + Math.sin(i * 1.7) * .8, .45 + Math.sin(i * 2.4) * .35], [.2, .2, .2]); for (const [m, r, h] of [[M.fire1, .95, 6], [M.fire2, .5, 4]]) part(g, G.cone, m, [0, .9 + h * .36, -h * .34], [r, h, r], [-.75, 0, 0]); },
+  hole(g) {
+    const d = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 5.4), new THREE.MeshBasicMaterial({transparent: true, depthWrite: false, toneMapped: false, map: canvasTex(256, 256, (q, w) => {
+      q.translate(128, 128); for (let i = 0; i < 360; i++) { const a = i * .37, r = 46 + (i % 90) * .85; q.strokeStyle = `hsla(${275 + i % 60},95%,${62 + i % 30}%,${.5 * (1 - (r - 46) / 80)})`; q.lineWidth = 3; q.beginPath(); q.arc(0, 0, r, a, a + .7); q.stroke(); }
+      q.fillStyle = '#000'; q.beginPath(); q.arc(0, 0, 48, 0, 7); q.fill(); q.strokeStyle = '#ffe0ff'; q.lineWidth = 4; q.stroke();
+    })})); d.rotation.x = -Math.PI / 2; d.position.y = .09; d.renderOrder = 2; g.add(d);
+  }
+};
+const fxPool = {};
+function fx(kind) {
+  const list = fxPool[kind] = fxPool[kind] || [];
+  let g = list.find(o => !o.visible);
+  if (!g) { g = new THREE.Group(); FX[kind](g); g.traverse(o => o.castShadow = kind === 'icicle' || kind === 'meteor'); scene.add(g); list.push(g); }
+  g.visible = true;
+  return g;
+}
+const calmDown = () => { for (const s of strikes) if (s.fx) s.fx.visible = false; strikes.length = 0; };
+/* светящиеся дорожки: красным (или в цвет босса) опасно, золотым летит сердце */
+const strips = LANES.map(x => {
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 27), new THREE.MeshBasicMaterial({transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false, map: canvasTex(64, 512, (g, w, h) => {
+    const s = g.createLinearGradient(0, 0, w, 0); [[0, 1], [.1, .85], [.2, .5], [.8, .5], [.9, .85], [1, 1]].forEach(([k, a]) => s.addColorStop(k, `rgba(255,255,255,${a})`)); g.fillStyle = s; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'destination-in'; const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(.25, '#000'); f.addColorStop(.88, '#000'); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(0, 0, w, h);
+  })}));
+  o.rotation.x = -Math.PI / 2; o.position.set(x, .05, -8); o.renderOrder = 1; o.visible = false; scene.add(o);
+  return o;
+});
+const DANGER = ['#ff2a4a', '#ff2a7a', '#c44aff', '#2a9aff', '#ff4a0a', '#ff2fc0', '#d05aff'].map(lin), GOLD = lin('#ffc21a');
+function lanesGlow() {
+  const heat = [0, 0, 0, 0], gold = [0, 0, 0, 0], form = S.boss ? S.boss.form : 0;
+  for (const s of strikes) if (s.t > 0) heat[s.lane] = Math.max(heat[s.lane], s.t < s.warn ? .5 + .4 * (s.t / s.warn) + .14 * Math.sin(s.t * 22) : .9);
+  for (const o of live) { const u = o.userData; if (!u.vz || u.back || u.lane < 0 || o.position.z > 1) continue; if (u.type === 'gold') gold[u.lane] = .55; else heat[u.lane] = Math.max(heat[u.lane], .55); }
+  strips.forEach((o, i) => { const a = Math.max(heat[i], gold[i]); o.visible = a > 0; o.material.opacity = Math.min(.95, a); o.material.color.copy(heat[i] ? DANGER[form] : GOLD); });
+}
+/* удары, шаг правил: возвращает true, если задело */
+function strikeStep(dt) {
+  let hurt = false;
+  for (let i = strikes.length; i--;) {
+    const s = strikes[i], was = s.t;
+    s.t += dt;
+    if (s.kind === 'hole' && s.pulls < 2 && s.t > .55 + s.pulls * .65) { s.pulls++; if (S.lane !== s.lane) { S.lane += Math.sign(s.lane - S.lane); beep(200, 70, .3, 'sine', .14); } }
+    if (was < s.warn && s.t >= s.warn) {
+      const x = LANES[s.lane];
+      if (s.kind === 'bolt') { bolt([x + rnd(-2, 2), 24, -3], [x, 0, 0], .16, '#a45cff', .3); mood.flash = Math.max(mood.flash, .5); boom(.2, .8, 320); S.shake = Math.max(S.shake, .4); }
+      else if (s.kind === 'laser') beep(1400, 500, .3, 'sawtooth', .05);
+      else if (s.kind === 'fire') boom(.12, .9, 420);
+      else if (s.kind === 'hole') beep(120, 40, .5, 'sine', .16);
+      else { boom(.2, .6, 240); S.shake = Math.max(S.shake, .5); }
+    }
+    if (s.t > s.warn + s.life) { if (s.fx) s.fx.visible = false; strikes.splice(i, 1); continue; }
+    if (s.t >= s.warn && !s.hit && Math.abs(S.x - LANES[s.lane]) < 1.3) { s.hit = true; hurt = true; }
+  }
+  return hurt;
+}
+function strikesDraw() {
+  for (const s of strikes) {
+    if (!FX[s.kind] || s.t < 0) continue;
+    const g = s.fx = s.fx || fx(s.kind), left = s.warn - s.t, x = LANES[s.lane], on = left <= 0;
+    g.position.set(x, 0, 0); g.scale.set(1, 1, 1);
+    if (s.kind === 'icicle') { const q = clamp(left / .32, 0, 1); g.visible = left < .32; g.position.y = q * 15 - .5; if (on) g.scale.y = 1 - .6 * clamp((-left - .25) / .2, 0, 1); }
+    else if (s.kind === 'meteor') { const q = clamp(left / .55, 0, 1); g.visible = left < .55; g.position.set(x, q * 20, -q * 16); if (on) g.scale.setScalar(1 - clamp((-left - .2) / .25, 0, .9)); }
+    else if (s.kind === 'fire') { const q = clamp(-left / .15, 0, 1) * clamp((s.life + left) / .25, 0, 1); g.visible = q > 0; g.scale.y = Math.max(.01, q); g.children.forEach((o, i) => o.scale.y = o.userData.h * (1 + .3 * Math.sin(S.t * 21 + i * 1.9))); }
+    else if (s.kind === 'laser') { const q = on ? 1 + .15 * Math.sin(S.t * 60) : .07; g.scale.set(q, on ? 1 : .07, 1); g.position.y = on ? 0 : .85; }
+    else { const q = clamp(s.t / .7, 0, 1) * clamp((s.life + left) / .3, 0, 1); g.scale.setScalar(Math.max(.01, q)); g.rotation.y = S.t * 4; }
+  }
 }
 function bossStep(dt) {
   const b = S.boss;
@@ -1417,17 +1734,20 @@ function bossStep(dt) {
   const k = b.phase === 'in' ? 1 - Math.min(1, b.t / 1.3) : b.phase === 'out' ? Math.min(1, b.t / 1.5) : 0;
   if (b.phase === 'fight') b.x += (Math.sin(b.t * .9) * 4 - b.x) * Math.min(1, dt * 3);
   /* летит восьмёркой */
-  boss.position.set(b.x, (b.form === 2 ? 4.5 : 5.2) + Math.sin(S.t * 1.8) * .7 * (1 - k) + k * k * 24, BOSS_Z);
-  if (b.phase === 'in' && k === 0) { b.phase = 'fight'; b.t = 0; S.shake = .7; beep(90, 40, .4, 'square', .1); }
+  boss.position.set(b.x, FORMS[b.form].y + Math.sin(S.t * 1.8) * .7 * (1 - k) + k * k * 24, BOSS_Z);
+  if (b.phase === 'in' && k === 0) { b.phase = 'fight'; b.t = 0; S.shake = .7; boom(.25, 1.2); mood.flash = .6; }
   if (b.phase === 'out' && k === 1) { S.boss = null; boss.visible = false; return; }
   if (b.phase !== 'fight') return;
+  if (b.later && (b.later[0] -= dt) <= 0) { shoot(b.later[1]); b.later = null; }
   b.shot -= dt;
   if (b.shot > 0) return;
   b.n++;
-  b.shot = Math.max(1.05, 1.3 - S.wins * .08);
-  if (b.n % 3 === 0) throwHeart('gold', S.x + rnd(-2, 2));
-  else if (b.n % 6 === 2) for (const off of [-4, 0, 4]) { if (Math.abs(S.x + off) <= EDGE) throwHeart('heart', S.x + off); }
-  else throwHeart('heart', S.x);
+  const pace = Math.max(.82, 1 - S.wins * .02);
+  if (b.n % 3 === 0) {
+    /* золотое сердце летит на полосу рядом, где сейчас ничего не горит */
+    const free = [S.lane - 1, S.lane, S.lane + 1].filter(i => i >= 0 && i < 4 && !strikes.some(s => s.lane === i));
+    shoot('gold', free.length ? pick(free) : S.lane, 13.5); b.shot = 1.25 * pace;
+  } else b.shot = ATTACKS[b.form](S.lane, b.move++) * pace;
   beep(520, 340, .12, 'triangle', .07);
 }
 function bossHit() {
@@ -1435,12 +1755,20 @@ function bossHit() {
   if (!b || b.phase !== 'fight') return;
   b.hp--; b.hit = 1.1; beep(500, 1400, .25, 'triangle');
   if (b.hp > 0) { pop('Попал!'); return; }
-  b.phase = 'out'; b.t = 0;
+  b.phase = 'out'; b.t = 0; b.later = null;
   S.wins++; S.bonus += 300; S.lives = FULL;
-  S.bossAt = S.dist + 900; S.next = 0; S.story = 0;
-  for (let i = live.length; i--;) if (live[i].userData.type === 'heart' || live[i].userData.type === 'gold') drop(i);
-  for (let i = 0; i < 12; i++) put('fish', Math.sin(i * .6) * 4, -30 - i * 3, .9);
-  pop(['Босс растаял! +300', 'Айдол растаял! +300', 'Демон растаял! +300'][b.form]);
+  /* первые главы длинные из-за сцен за забором, дальше боссы чаще */
+  S.from = S.dist; S.bossAt = S.dist + (S.wins < 4 ? 900 : 650); S.next = 0; S.story = 0; S.fly = false;
+  calmDown();
+  for (let i = live.length; i--;) if (SHOTS[live[i].userData.type]) drop(i);
+  for (let i = 0; i < 12; i++) put('fish', LANES[Math.floor(i / 3) % 2 ? 1 : 2], -30 - i * 3, .9);
+  pop(`${FORMS[b.form].win} +300`);
+}
+/* потерянная жизнь; возвращает true, если это была последняя */
+function ouch() {
+  S.lives--; S.hurt = 2.2; S.shake = 1; buzz(70); puff(40, 4); beep(170, 50, .3, 'square', .1);
+  if (S.lives > 0) return false;
+  over(); return true;
 }
 function pop(text, ms = S.boss ? 2400 : 900) {
   const e = $('pop');
@@ -1455,7 +1783,7 @@ function hud() {
   shown = now;
   $('score').textContent = score(); $('fish').textContent = S.fish;
   $('boss').hidden = !S.boss || !S.boss.hp;
-  if (S.boss) $('bossname').textContent = ['Босс', 'Айдол', 'Демон'][S.boss.form];
+  if (S.boss) $('bossname').textContent = FORMS[S.boss.form].name;
   /* \uFE0E: иначе iPhone рисует вместо сердечек эмодзи */
   if (S.boss) $('bosshp').textContent = '♥\uFE0E'.repeat(S.boss.hp);
   $('lives').textContent = '♥\uFE0E'.repeat(S.lives);
@@ -1474,7 +1802,8 @@ function start() {
   if (!mine(look)) wear(worn);
   if (S.mode !== 'pause') {
     for (let i = live.length; i--;) if (Math.abs(live[i].position.x) < 8 || live[i].userData.type.startsWith('story')) drop(i);
-    Object.assign(S, {dist: 0, fish: 0, lives: FULL, x: 0, vx: 0, y: 0, vy: 0, safe: 3, next: 0, hurt: 0, bonus: 0, wins: 0, bossAt: 600, boss: null, story: 0, lifeAt: 0});
+    Object.assign(S, {dist: 0, fish: 0, lives: FULL, lane: 1, x: LANES[1], vx: 0, y: 0, vy: 0, roll: 0, safe: 1, fly: false, next: 0, hurt: 0, bonus: 0, wins: 0, from: 0, bossAt: 600, boss: null, story: 0, lifeAt: 0});
+    calmDown(); mood.k = 0; jumpWish = rollWish = 0;
     boss.visible = false; path.length = 0;
     for (let z = -45; z > -130; z -= GAP) row(z);
   }
@@ -1483,12 +1812,12 @@ function start() {
 function pause() {
   if (S.mode !== 'play') return;
   S.mode = 'pause';
-  body.visible = true; drag = null; jumpWish = 0;
+  body.visible = true; swipes.clear(); jumpWish = rollWish = 0;
   menu('Пауза', 'Пингвин ждёт. Очки сохранятся.', 'Дальше');
 }
 function over() {
   S.mode = 'over';
-  overAt = performance.now(); drag = null; jumpWish = 0; buzz(200);
+  overAt = performance.now(); swipes.clear(); jumpWish = rollWish = 0; buzz(200);
   const s = score(), rec = s > best;
   if (rec) { best = s; try { localStorage.setItem('penguin-best', s); } catch {} }
   beep(300, 60, .6, 'sawtooth', .1);
@@ -1500,18 +1829,21 @@ function step(dt) {
   S.t += dt;
   S.hurt = Math.max(0, S.hurt - dt);
   S.shake = Math.max(0, S.shake - dt * 2.5);
-  jumpWish = Math.max(0, jumpWish - dt);
+  jumpWish = Math.max(0, jumpWish - dt); rollWish = Math.max(0, rollWish - dt); S.roll = Math.max(0, S.roll - dt);
   if (play) S.dist += v * dt;
 
-  /* руль */
-  let want = 0;
-  if (play) want = drag ? drag.stick ? lean(drag, 13) : clamp((drag.x - S.x) * 7, -13, 13) : ((keys.r ? 1 : 0) - (keys.l ? 1 : 0)) * 12;
-  else if (S.mode === 'menu') want = Math.cos(S.t * .8) * 2;
-  S.vx += (want - S.vx) * Math.min(1, dt * 11);
-  S.x = clamp(S.x + S.vx * dt, -EDGE, EDGE);
+  /* полосы: пингвин быстро переезжает на выбранную */
+  const was = S.x;
+  if (S.mode === 'menu') S.x = Math.sin(S.t * .8) * 2.5;
+  else { const q = LANES[S.lane] - S.x; S.x += clamp(q, -clamp(Math.abs(q) * 17, 5, 27) * dt, clamp(Math.abs(q) * 17, 5, 27) * dt); }
+  S.vx += ((S.x - was) / Math.max(dt, 1e-4) - S.vx) * Math.min(1, dt * 20);
 
-  /* прыжок */
-  if (play && jumpWish && S.y === 0) { S.vy = 10.5; jumpWish = 0; beep(260, 620, .18); puff(12, 2); }
+  /* прыжок и кувырок; кувырок в воздухе роняет вниз */
+  if (play && jumpWish && S.y === 0) { S.vy = 10.5; S.roll = jumpWish = rollWish = 0; beep(260, 620, .18); puff(12, 2); }
+  if (play && rollWish) {
+    if (S.y > 0) S.vy = Math.min(S.vy, -24);
+    else { S.roll = ROLL; rollWish = 0; beep(420, 200, .16, 'triangle'); puff(14, 2.2); }
+  }
   if (S.y > 0 || S.vy > 0) {
     S.vy -= 27 * dt; S.y += S.vy * dt;
     if (S.y <= 0) { S.y = 0; S.vy = 0; puff(16, 2.4); }
@@ -1532,21 +1864,22 @@ function step(dt) {
     S.next -= d;
     if (S.next <= 0) { S.next += GAP; if (S.dist < S.bossAt - 140) row(-130); }
     if (!S.boss && S.dist >= S.bossAt) {
-      S.boss = {phase: 'in', form: Math.min(2, S.wins), /* pop ниже читает S.boss: подсказка висит дольше */ t: 0, hp: 3 + Math.min(2, S.wins), shot: 1, n: 0, x: 0, hit: 0, nod: 0};
-      boss.visible = true;
-      boss.scale.setScalar(S.boss.form === 2 ? 2.25 : 2.5);
-      forms.forEach((g, i) => g.visible = i === S.boss.form);
-      aura.material.color = lin(['#ff8a5a', '#ff6fb0', '#8a3cff'][S.boss.form]);
-      pop(['Лови золотые сердца!', 'Босс похорошел!', 'Проснулся демон!'][S.boss.form]);
+      const f = formOf(S.wins), F = FORMS[f];
+      S.boss = {phase: 'in', form: f, t: 0, hp: Math.min(6, 3 + Math.ceil(S.wins / 2)), shot: 1, n: 0, move: 0, later: null, x: 0, hit: 0, nod: 0};
+      form(f); forms.forEach((g, i) => g.visible = i === f);
+      boss.visible = true; boss.scale.setScalar(F.size);
+      aura.material.color = lin(F.aura);
+      pop(F.tip, 3000);
     }
     if (S.boss) bossStep(dt);
     storyStep();
+    if (strikeStep(dt) && !S.hurt && ouch()) return;
   }
 
   let hits = 0;
   for (let i = live.length; i--;) {
     const o = live[i], u = o.userData;
-    if (u.type === 'heart' || u.type === 'gold') {
+    if (u.vz) {
       if (!play) continue;
       if (u.back) {
         /* пойманное золотое сердце летит обратно в босса */
@@ -1556,11 +1889,19 @@ function step(dt) {
         if (q === 1) { drop(i); hits++; }
         continue;
       }
-      o.position.z += u.vz * dt;
-      if (o.position.z < 0) o.position.x += u.vx * dt;
-      const far = clamp(-(o.position.z + 4) / 13, 0, 1);
-      o.position.y = .95 + far * far * 3.4;
-      o.rotation.y = Math.sin(S.t * 6) * .4;
+      o.position.z += u.vz * dt; u.age += dt;
+      if (u.ground) {
+        /* вырастает из-под земли перед боссом и едет на игрока */
+        const q = Math.min(1, u.age * 4);
+        if (u.lane < 0) { o.scale.set(1, q, 1); for (const c of o.children) if (c.material.opacity) c.material.color.copy(DANGER[S.boss ? S.boss.form : 0]); }
+        else { o.scale.setScalar(Math.max(.05, q)); if (u.type === 'ball') { o.position.y = .78; o.rotation.x += dt * 9; } if (u.type === 'planet') o.rotation.y += dt * 2; }
+      } else {
+        /* сердце быстро выходит на свою полосу, чтобы было видно, куда летит */
+        const q = clamp((o.position.z - BOSS_Z - 2.5) / 10, 0, 1), far = clamp(-(o.position.z + 4) / 13, 0, 1);
+        o.position.x = u.x0 + (LANES[u.lane] - u.x0) * q * (2 - q);
+        o.position.y = .95 + far * far * 3.4;
+        o.rotation.y = Math.sin(S.t * 6) * .4;
+      }
       const fire = u.type === 'heart' && o.children[2];
       if (fire && fire.visible) for (let k = 1; k < fire.children.length; k++) {
         const f = fire.children[k], h = f.userData.h = f.userData.h || f.scale.y;
@@ -1578,9 +1919,10 @@ function step(dt) {
       if (play && S.lives >= FULL) { drop(i); continue; }
       o.rotation.y = Math.sin(S.t * 3) * .6;
     }
+    if (u.type === 'beam' && play && !S.taught && o.position.z > -26 && Math.abs(o.position.x - S.x) < 1.5) { S.taught = true; pop(document.body.classList.contains('touch') ? 'Свайп вниз!' : 'Стрелка вниз!', 1300); }
     if (o.position.z > 14) { drop(i); continue; }
     if (!play || u.done || !HIT[u.type]) continue;
-    const [rx, top, rz] = HIT[u.type];
+    const [rx, top, rz, under] = HIT[u.type];
     if (Math.abs(o.position.z) > rz + .5 || Math.abs(o.position.x - S.x) > rx + .4) continue;
     if (u.type === 'fish') {
       if (Math.abs(S.y + .7 - o.position.y) > 1.35) continue;
@@ -1596,21 +1938,25 @@ function step(dt) {
     } else if (u.type === 'ramp') {
       if (S.y > .8) continue;
       u.done = true; S.y = Math.max(S.y, .1); S.vy = 14; beep(220, 900, .35, 'triangle'); puff(20, 3);
-    } else if (S.y < top && !S.hurt) {
-      u.done = true; S.lives--; S.hurt = 2.2; S.shake = 1; buzz(70); puff(40, 4); beep(170, 50, .3, 'square', .1);
-      if (u.type === 'heart') drop(i);
-      if (S.lives <= 0) { over(); return; }
+    } else if (S.y < top && !S.hurt && !(under && S.roll > 0 && S.y < .5)) {
+      u.done = true;
+      if (u.vz && u.lane >= 0) drop(i);
+      if (ouch()) return;
     }
   }
   /* после цикла: победа над боссом меняет сам список предметов */
   while (hits--) bossHit();
 }
 
-let aim = 1.3;
+let aim = 1.3, lean = 0;
 function animate(dt) {
   const v = speed(), air = S.y > 0;
-  body.rotation.z += (-S.vx * .045 - body.rotation.z) * Math.min(1, dt * 12);
-  body.rotation.y += (-S.vx * .04 - body.rotation.y) * Math.min(1, dt * 12);
+  lean += (-S.vx * .022 - lean) * Math.min(1, dt * 12);
+  body.rotation.y += (-S.vx * .022 - body.rotation.y) * Math.min(1, dt * 12);
+  /* кувырок: сжимается в комок и прокручивается вокруг себя */
+  const q = S.roll > 0 ? 1 - S.roll / ROLL : 0, spin = S.roll > 0 ? q * Math.PI * 2 * (S.vx > 1 ? -1 : 1) : 0, ball = Math.sin(Math.min(1, q * 1.15) * Math.PI) ** .5 || 0, small = 1 - .36 * ball, mid = .72 * small;
+  body.rotation.z = lean + spin; body.scale.setScalar(small);
+  body.position.set(Math.sin(spin) * mid, mid * (1 - Math.cos(spin)), 0);
   body.rotation.x += ((air ? clamp(S.vy * .04, -.45, .45) : 0) - body.rotation.x) * Math.min(1, dt * 10);
   /* в меню пингвин поворачивается лицом, чтобы было видно скин */
   const face = S.mode === 'menu' ? Math.PI + Math.sin(S.t * .7) * .45 : 0;
@@ -1628,12 +1974,15 @@ function animate(dt) {
     bossHead.rotation.x = Math.sin(b.nod * Math.PI) * .35;
     bossHead.rotation.y = b.hit ? Math.sin(b.hit * 22) * .3 : clamp((S.x - b.x) * .05, -.4, .4);
     bossHead.rotation.z = Math.sin(S.t * 2.2) * .05;
-    const lean = b.phase === 'fight' ? -Math.cos(b.t * .9) * .16 : 0;
-    boss.rotation.z += (lean - boss.rotation.z) * Math.min(1, dt * 5);
+    boss.rotation.z += ((b.phase === 'fight' ? -Math.cos(b.t * .9) * .16 : 0) - boss.rotation.z) * Math.min(1, dt * 5);
+    for (const m of pulse) m.emissiveIntensity = .85 + .35 * Math.sin(S.t * 4) + b.nod;
+    const F = forms[b.form], flames = F.getObjectByName('flames'), ring = F.getObjectByName('ring');
+    if (flames) flames.children.forEach((o, i) => { o.userData.h = o.userData.h || o.scale.y; o.scale.y = o.userData.h * (1 + .28 * Math.sin(S.t * 17 + i * 2.3)); });
+    if (ring) ring.children[0].rotation.z = S.t * .5;
     for (const m of blush) m.visible = b.hit > 0 || b.phase === 'out';
   }
-  if (!air && v > 1 && Math.random() < dt * (18 + Math.abs(S.vx) * 5)) puff(2, 1.2 + Math.abs(S.vx) * .1);
-  trail(v * dt); garland();
+  if (!air && v > 1 && Math.random() < dt * (18 + Math.abs(S.vx) * 3)) puff(2, 1.2 + Math.abs(S.vx) * .06);
+  trail(v * dt); garland(); strikesDraw(); lanesGlow(); weather(dt, v);
   aura.scale.setScalar(4.3 + Math.sin(S.t * 5) * .25);
   for (const c of [spray, glints]) {
     for (let i = 0; i < c.n; i++) {
@@ -1645,18 +1994,10 @@ function animate(dt) {
     }
     c.g.attributes.position.needsUpdate = true;
   }
-  for (let i = 0; i < flakes.n; i++) {
-    const a = i * 3;
-    flakes.p[a + 1] -= 2.4 * dt; flakes.p[a + 2] += v * .7 * dt;
-    if (flakes.p[a + 1] < 0) flakes.p[a + 1] = 20;
-    if (flakes.p[a + 2] > 8) flakes.p[a + 2] = -60;
-  }
-  flakes.g.attributes.position.needsUpdate = true;
-
   const tall = innerHeight > innerWidth, idle = S.mode === 'menu';
   const k = calm ? 0 : S.shake * .35;
   /* узкий экран: камера плотнее идёт за пингвином, иначе он уедет за кадр */
-  const tx = S.x * (tall ? .76 : .62), ty = idle ? 3.6 : tall ? 6.6 : 5, tz = idle ? 6.2 : tall ? 10.5 : 7.8;
+  const tx = S.x * (tall ? .7 : .55), ty = idle ? 3.6 : tall ? 6.6 : 5, tz = idle ? 6.2 : tall ? 10.5 : 7.8;
   const e = Math.min(1, dt * 6);
   cam.position.x += (tx - cam.position.x) * e;
   cam.position.y += (ty + S.y * .3 - cam.position.y) * e;
@@ -1669,69 +2010,240 @@ function animate(dt) {
   cam.lookAt(cam.position.x * (tall ? 1 : .9) + rnd(-k, k), aim + rnd(-k, k), -8);
 }
 
+/* ---------- Настроение: небо, свет и погода меняются под босса ---------- */
+const SKY = {w: 640, h: 150, low: -15};
+/* рисуем в метрах: x от -320 до 320, y от -15 до 135. Гора-просвет для луны и солнца около x = -46 */
+function skyTex(draw) {
+  return canvasTex(2048, 512, (g, w, h) => {
+    g.setTransform(w / SKY.w, 0, 0, -h / SKY.h, w / 2, h + SKY.low * h / SKY.h);
+    const q = {
+      g,
+      wash(...stops) { const s = g.createLinearGradient(0, 105, 0, 0); stops.forEach(([k, c]) => s.addColorStop(k, c)); g.fillStyle = s; g.fillRect(-320, -15, 640, 150); },
+      blob(x, y, rx, ry, c, a) { g.save(); g.translate(x, y); g.scale(rx, ry); const s = g.createRadialGradient(0, 0, 0, 0, 0, 1); s.addColorStop(0, `rgba(${c},${a})`); s.addColorStop(.45, `rgba(${c},${a * .5})`); s.addColorStop(1, `rgba(${c},0)`); g.fillStyle = s; g.fillRect(-1, -1, 2, 2); g.restore(); },
+      disc(x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); },
+      stars(n, low, c = '255,255,255') { for (let i = 0; i < n; i++) { const r = Math.random() ** 4 * .5 + .13; q.disc(rnd(-320, 320), rnd(low, 130), r, `rgba(${c},${rnd(.35, 1)})`); } },
+      /* облако: тёмное брюхо и подсвеченный край */
+      clouds(n, y0, y1, dark, lit, a = .5) { for (let i = 0; i < n; i++) { const x = rnd(-330, 330), y = rnd(y0, y1), R = rnd(12, 34); for (let k = 0; k < 8; k++) { const dx = rnd(-1, 1) * R * 1.8, dy = rnd(-.12, .12) * R; q.blob(x + dx, y + dy + 1.6, R * rnd(.5, .9), R * .2, lit, a * .6); q.blob(x + dx, y + dy, R * rnd(.5, .9), R * .2, dark, a); } } }
+    };
+    draw(q);
+  });
+}
+const MOODS = [
+  /* простак: малиновый закат, летят лепестки-сердечки */
+  {haze: '#ffb3a6', near: 38, far: 122, hemi: ['#ffd0dc', '#d98ab0', .6], sun: ['#ffc088', .66], ridge: '#ffd2d8', snow: '#ffe6ea', glow: ['#ff9a5a', .24], lamp: ['#ffd0b0', .35], bloom: [.22, .9], tint: ['#ff5a78', .1],
+    flakes: {c: ['#ff7aa8', '#ffc2d4', '#ffffff'], vy: 1.8, vx: 1.5, size: .42}, sky(q) {
+      q.wash([0, '#5f4fc0'], [.35, '#c86ac0'], [.65, '#ff8fa4'], [1, '#ffb88f']); q.stars(90, 85); q.blob(-46, 40, 120, 70, '255,214,140', .7);
+      q.clouds(24, 25, 95, '236,120,170', '255,220,190', .42); q.blob(-46, 42, 34, 34, '255,246,200', 1); q.disc(-46, 42, 11, '#fffbe6');
+    }},
+  /* айдол: ночной концерт, прожекторы и конфетти */
+  {haze: '#c24aa8', near: 34, far: 118, hemi: ['#e08aff', '#8a3aa8', .55], sun: ['#ff9ad0', .5], ridge: '#a45ac8', snow: '#c47cce', glow: ['#ff4ab8', .3], lamp: ['#ffc8e8', .6], bloom: [.55, .74], tint: ['#a01a90', .2], torch: '#ff5ac0', beams: ['#ff4ab8', '#5ad0ff', '#ffd84a'],
+    flakes: {c: ['#ff4ab8', '#5ad0ff', '#ffd84a', '#ffffff', '#b06cff'], vy: 2.6, vx: .8, size: .34}, sky(q) {
+      q.wash([0, '#1c0b48'], [.4, '#5a1a8a'], [.72, '#c23aa0'], [1, '#ff7ac0']); q.stars(300, 40);
+      for (let i = 0; i < 110; i++) { const c = ['255,90,190', '90,200,255', '255,216,90', '190,110,255'][i % 4], x = rnd(-320, 320), y = rnd(22, 100), r = rnd(1.5, 6); q.disc(x, y, r, `rgba(${c},.16)`); q.blob(x, y, r * 1.8, r * 1.8, c, .3); }
+      q.clouds(12, 30, 80, '120,30,130', '255,120,210', .3);
+    }},
+  /* демон: сумеречная ночь, огромная яркая луна, лиловые молнии и огни */
+  {haze: '#43277a', near: 30, far: 116, hemi: ['#8a72e8', '#43257e', .6], sun: ['#b8a8ff', .62], ridge: '#5a429c', snow: '#6e5ab4', glow: ['#a07aff', .34], lamp: ['#c49aff', .8], bloom: [.55, .74], tint: ['#1a0540', .42], torch: '#a040ff', storm: ['#d9b8ff', 2.2, 5],
+    flakes: {c: ['#b46cff', '#e0b0ff', '#7a3cff'], vy: -1.6, vx: .7, size: .26}, sky(q) {
+      q.wash([0, '#0a0624'], [.4, '#1f1052'], [.72, '#4a2390'], [1, '#7a3cae']); q.stars(520, 26, '226,214,255'); q.clouds(12, 60, 100, '20,8,50', '110,70,190', .5);
+      const x = -46, y = 50; q.blob(x, y, 100, 80, '170,130,255', .5); q.blob(x, y, 42, 42, '236,226,255', .9); q.disc(x, y, 18, '#f6f0ff');
+      for (const [a, b, r] of [[-6, 5, 4], [5, 7, 2.6], [3, -4, 5], [-8, -6, 2.4], [9, -2, 2], [-1, 11, 1.8], [-12, 1, 1.6], [7, -10, 2.4]]) { q.disc(x + a, y + b, r, 'rgba(176,156,220,.4)'); q.disc(x + a + r * .15, y + b - r * .15, r * .78, 'rgba(206,190,240,.55)'); }
+      q.clouds(9, 24, 46, '30,12,70', '170,120,240', .55);
+    }},
+  /* королева: полярная ночь, сияние и метель */
+  {haze: '#9cc6e2', near: 16, far: 88, hemi: ['#b8e0ff', '#5a86c0', .7], sun: ['#d8f0ff', .5], ridge: '#7fb0de', snow: '#b4d4ee', glow: ['#7fe0ff', .22], lamp: ['#c0ecff', .4], bloom: [.4, .84], tint: ['#0c3a78', .24], torch: '#5ac8ff',
+    flakes: {c: ['#ffffff', '#dff4ff'], vy: 5, vx: 13, size: .36}, sky(q) {
+      q.wash([0, '#071a44'], [.4, '#14467e'], [.75, '#4f97c6'], [1, '#a8d4ea']); q.stars(420, 30);
+      for (const [y0, c, p, A] of [[58, '70,240,230', 0, .5], [72, '120,130,255', 2, .42], [50, '190,110,255', 4, .3]]) for (let x = -320; x < 320; x += 1.6) { const y = y0 + 12 * Math.sin(x * .021 + p) + 5 * Math.sin(x * .06 + p * 2), t = 22 + 10 * Math.sin(x * .13 + p), s = q.g.createLinearGradient(0, y, 0, y + t); s.addColorStop(0, `rgba(${c},${A * (.6 + .4 * Math.sin(x * .3 + p))})`); s.addColorStop(1, `rgba(${c},0)`); q.g.fillStyle = s; q.g.fillRect(x, y, 1.7, t); }
+      q.clouds(16, 8, 34, '150,190,220', '235,248,255', .5);
+    }},
+  /* огненный дух: извержение, пепел и искры */
+  {haze: '#8a2f20', near: 28, far: 112, hemi: ['#ff9a70', '#7a2418', .6], sun: ['#ff8a40', .8], ridge: '#7a2a28', snow: '#a8685a', glow: ['#ff5a14', .5], lamp: ['#ff8a3a', .9], bloom: [.7, .68], tint: ['#4a0800', .4], torch: '#ff6a14',
+    flakes: {c: ['#ff7a1a', '#ffd23c', '#ff3a10', '#6a5a5a'], vy: -3.2, vx: 1.6, size: .26}, sky(q) {
+      q.wash([0, '#12040a'], [.4, '#4a0d12'], [.72, '#b02c16'], [1, '#ff8a34']); q.blob(-46, 40, 150, 70, '255,120,20', .6);
+      q.clouds(26, 40, 105, '26,8,12', '210,60,24', .62);
+      /* вулкан в просвете между горами */
+      const g = q.g; g.fillStyle = '#1c0a10'; g.beginPath(); g.moveTo(-130, -15); g.quadraticCurveTo(-74, 16, -57, 46); g.lineTo(-36, 46); g.quadraticCurveTo(-20, 16, 38, -15); g.fill();
+      q.blob(-46, 48, 34, 26, '255,170,50', 1); q.blob(-46, 66, 16, 34, '255,120,30', .9);
+      for (let i = 0; i < 7; i++) { let x = -46 + (i - 3) * 3, y = 46; g.strokeStyle = i % 2 ? '#ff7a1a' : '#ffc84a'; g.lineWidth = rnd(.7, 1.6); g.beginPath(); g.moveTo(x, y); while (y > 4) { x += rnd(-2, 2) + (i - 3) * .9; y -= 4; g.lineTo(x, y); } g.stroke(); }
+      for (let i = 0; i < 90; i++) { const a = rnd(.3, 2.84), r = rnd(6, 46) ; q.disc(-46 + Math.cos(a) * r, 47 + Math.sin(a) * r, rnd(.25, .9), i % 2 ? '#ffd23c' : '#ff7a1a'); }
+    }},
+  /* кибер-босс: неоновый город и ливень */
+  {haze: '#1a3560', near: 26, far: 108, hemi: ['#7ab8ff', '#23346e', .56], sun: ['#7ad8ff', .55], ridge: '#23386c', snow: '#5c78b4', glow: ['#ff3ad0', .26], lamp: ['#8ae4ff', .7], bloom: [.75, .66], tint: ['#04103a', .42], torch: '#ff3ad0', rain: 1, storm: ['#bfe8ff', 5, 9],
+    flakes: {c: ['#4ae0ff', '#ff5ad8'], vy: 3, vx: 0, size: .16}, sky(q) {
+      q.wash([0, '#040818'], [.45, '#0c1c44'], [.78, '#1d3f78'], [1, '#3a5fa8']); q.blob(-40, 20, 260, 60, '255,50,200', .32); q.blob(150, 20, 190, 50, '40,200,255', .32); q.clouds(18, 70, 105, '8,14,40', '60,90,170', .5);
+      const g = q.g; for (const [layer, c] of [[0, '#101f4a'], [1, '#0a1434']]) for (let x = -320; x < 320;) {
+        const w = rnd(9, 20), t = (layer ? 30 : 46) + rnd(0, 40) * (1 - Math.abs(x + 46) / 520); g.fillStyle = c; g.fillRect(x, -15, w, t + 15); if (Math.random() < .3) g.fillRect(x + w / 2 - .3, t, .6, 9);
+        for (let y = 4; y < t - 2; y += 2.6) for (let k = x + 1.2; k < x + w - 1.4; k += 2) if (Math.random() < .42) { g.fillStyle = ['rgba(255,220,140,.75)', 'rgba(110,220,255,.75)', 'rgba(255,120,220,.6)'][Math.random() * 3 | 0]; g.fillRect(k, y, 1, 1.2); }
+        if (Math.random() < .55) { g.fillStyle = Math.random() < .5 ? '#35e6ff' : '#ff3ad0'; g.fillRect(x, t, w, .8); if (Math.random() < .5) g.fillRect(x + w - .9, 10, .8, t - 10); }
+        x += w + rnd(-1, 2);
+      }
+    }},
+  /* император: открытый космос, планеты и метеоры */
+  {haze: '#22165a', near: 34, far: 124, hemi: ['#9a8aff', '#2c1a6a', .58], sun: ['#c8b8ff', .66], ridge: '#3a2a80', snow: '#6656b4', glow: ['#ff7ae0', .2], lamp: ['#d0b0ff', .8], bloom: [.7, .68], tint: ['#08022a', .42], torch: '#6a8aff', comets: 1,
+    flakes: {c: ['#ffffff', '#a8c8ff', '#ffb0f0', '#ffe9a0'], vy: .3, vx: .3, size: .22}, sky(q) {
+      q.wash([0, '#02020c'], [.5, '#0b0630'], [1, '#331a78']); for (let i = 0; i < 60; i++) { const t = rnd(-1, 1); q.blob(t * 300, 66 + t * 26 + rnd(-14, 14), rnd(16, 52), rnd(8, 24), ['255,70,190', '70,120,255', '150,60,240', '60,210,240'][i % 4], .24); } q.stars(1300, 5);
+      const planet = (x, y, r, a, b, ring) => { const g = q.g, half = f => { g.save(); g.translate(x, y); g.rotate(-.35); g.strokeStyle = ring; g.lineWidth = r * .22; g.beginPath(); g.ellipse(0, 0, r * 1.75, r * .42, 0, f ? Math.PI : 0, f ? 6.283 : Math.PI); g.stroke(); g.restore(); };
+        q.blob(x, y, r * 2, r * 2, a, .45); if (ring) half(false); g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); g.fillStyle = `rgb(${a})`; g.fillRect(x - r, y - r, r * 2, r * 2); for (let k = -r; k < r; k += r * .22) { g.fillStyle = `rgba(${b},${rnd(.15, .6)})`; g.fillRect(x - r, y + k, r * 2, r * rnd(.06, .16)); } const s = g.createRadialGradient(x - r * .4, y + r * .4, r * .2, x, y, r * 1.15); s.addColorStop(0, 'rgba(255,255,255,.35)'); s.addColorStop(.5, 'rgba(0,0,20,.1)'); s.addColorStop(1, 'rgba(0,0,20,.85)'); g.fillStyle = s; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); if (ring) half(true); };
+      planet(-50, 54, 19, '255,160,90', '180,60,90', 'rgba(255,220,170,.75)'); planet(66, 66, 8, '90,190,255', '40,80,200'); planet(-150, 74, 6, '210,130,255', '110,40,170'); planet(170, 56, 14, '120,240,230', '40,120,170');
+    }}
+];
+const BASE = {haze: HAZE, near: 38, far: 122, hemi: ['#dcd2ff', '#c39ad6', .68], sun: ['#ffd2a0', .74], ridge: '#ffffff', snow: '#ffffff', glow: ['#ffb46a', .16], lamp: ['#ffffff', 0], bloom: [.16, .92], tint: ['#ff7a5a', 0], flakes: {c: ['#ffffff'], vy: 2.4, vx: 0, size: .24}};
+/* заранее переводим краски, чтобы в кадре только смешивать */
+for (const m of [BASE, ...MOODS]) m.q = {haze: new THREE.Color(m.haze), sky: new THREE.Color(m.hemi[0]), ground: new THREE.Color(m.hemi[1]), sun: new THREE.Color(m.sun[0]), ridge: lin(m.ridge), snow: lin(m.snow), glow: lin(m.glow[0]), lamp: new THREE.Color(m.lamp[0]), tint: new THREE.Color(m.tint[0]), flakes: m.flakes.c.map(lin)};
+const mood = {i: 0, k: 0, flash: 0, next: 3, seen: -1};
+const sky2 = new THREE.Mesh(new THREE.PlaneGeometry(SKY.w, SKY.h), new THREE.MeshBasicMaterial({transparent: true, opacity: 0, fog: false, toneMapped: false, depthWrite: false}));
+sky2.position.set(0, SKY.low + SKY.h / 2, -244); sky2.renderOrder = -1; sky2.visible = false; scene.add(sky2);
+const skyOf = i => MOODS[i].tex = MOODS[i].tex || skyTex(MOODS[i].sky);
+/* свет от самого босса ложится на его лицо и на снег под ним */
+const lamp = new THREE.PointLight('#ffffff', 0, 17, 1.2); lamp.position.set(0, 7, -10); scene.add(lamp);
+/* огоньки вдоль забора: лиловое пламя у демона, костры у огненного духа */
+const torches = cloud(36, 3, 0, {color: '#ffffff', blending: THREE.AdditiveBlending, fog: false}), torchCore = cloud(36, 1, 0, {color: '#ffffff', blending: THREE.AdditiveBlending, fog: false});
+/* прожекторы айдола */
+const beams = Array.from({length: 7}, (_, i) => {
+  const g = new THREE.ConeGeometry(9, 110, 24, 1, true).translate(0, -55, 0).rotateX(Math.PI), m = new THREE.MeshBasicMaterial({transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, ...LIGHT, map: canvasTex(4, 128, (q, w, h) => { const s = q.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#fff'); s.addColorStop(1, '#000'); q.fillStyle = s; q.fillRect(0, 0, w, h); })});
+  m.map.flipY = true;
+  const o = new THREE.Mesh(g, m); o.position.set((i - 3) * 26, 2, -135); o.visible = false; scene.add(o);
+  return o;
+});
+/* ливень */
+const RAIN = phone ? 220 : 420, rain = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({color: '#a8dcff', transparent: true, opacity: .5, depthWrite: false, toneMapped: false}));
+rain.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(RAIN * 6), 3)); rain.frustumCulled = false; rain.visible = false; scene.add(rain);
+{ const p = rain.geometry.attributes.position.array; for (let i = 0; i < RAIN; i++) { const x = rnd(-22, 22), y = rnd(0, 20), z = rnd(-46, 7); p.set([x, y, z, x, y + 1.1, z - .5], i * 6); } }
+/* молния: ломаная лента с белой сердцевиной */
+const bolts = Array.from({length: 6}, () => {
+  const g = new THREE.Group(); g.userData = {t: 0}; g.visible = false; scene.add(g);
+  for (const [op, w] of [[.5, 3.2], [1, 1]]) { const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 16), new THREE.MeshBasicMaterial({transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false, ...LIGHT})); o.frustumCulled = false; o.userData.w = w; g.add(o); }
+  return g;
+});
+function bolt(a, b, w, color, life = .28, rough = 1) {
+  const g = bolts.find(q => !q.visible) || bolts[0], pts = [];
+  for (let i = 0; i <= 16; i++) { const t = i / 16, j = Math.sin(t * Math.PI) * rough; pts.push([a[0] + (b[0] - a[0]) * t + rnd(-1, 1) * w * 5 * j, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); }
+  g.children.forEach((o, n) => {
+    const p = o.geometry.attributes.position; o.material.color.set(n ? '#ffffff' : color);
+    pts.forEach(([x, y, z], i) => { const h = w * o.userData.w * (.5 + .5 * (1 - i / 16)); p.setXYZ(i * 2, x - h / 2, y, z); p.setXYZ(i * 2 + 1, x + h / 2, y, z); }); p.needsUpdate = true;
+  });
+  g.visible = true; g.userData = {t: life, life};
+}
+/* раскат: шум через фильтр */
+function boom(vol = .25, t = 1.4, f = 260) {
+  if (!ac) return;
+  const n = ac.currentTime, len = ac.sampleRate * t | 0, b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / len * 5);
+  const s = ac.createBufferSource(), q = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; q.type = 'lowpass'; q.frequency.setValueAtTime(f * 3, n); q.frequency.exponentialRampToValueAtTime(f * .4, n + t); g.gain.value = vol;
+  s.connect(q); q.connect(g); g.connect(ac.destination); s.start();
+}
+const comet = new THREE.Mesh(new THREE.PlaneGeometry(26, .9), new THREE.MeshBasicMaterial({transparent: true, opacity: 0, depthWrite: false, ...LIGHT, map: canvasTex(128, 16, (g, w, h) => { const s = g.createLinearGradient(0, 0, w, 0); s.addColorStop(0, '#fff'); s.addColorStop(.12, '#b8d0ff'); s.addColorStop(1, '#000'); g.fillStyle = s; g.fillRect(0, 0, w, h); })}));
+comet.rotation.z = .5; comet.visible = false; comet.userData.t = 9; scene.add(comet);
+
+const mixC = new THREE.Color();
+function weather(dt, v) {
+  /* небо начинает меняться чуть раньше, чем вылетит босс, и возвращается после победы */
+  const near = S.mode !== 'menu' && (S.boss ? S.boss.phase !== 'out' : S.dist > S.bossAt - 95);
+  if (near && mood.k <= 0) { mood.i = formOf(S.wins); mood.next = 2; sky2.material.map = skyOf(mood.i); sky2.material.needsUpdate = true; }
+  mood.k = clamp(mood.k + (near ? dt * .4 : -dt * .5), 0, 1);
+  const A = BASE, B = MOODS[mood.i], k = mood.k * mood.k * (3 - 2 * mood.k), L = (a, b) => a + (b - a) * k, C = (to, key) => to.copy(A.q[key]).lerp(B.q[key], k);
+  sky2.visible = k > 0; sky2.material.opacity = k;
+  mood.flash = Math.max(0, mood.flash - dt * 3.2);
+  const fl = calm ? 0 : mood.flash;
+  C(scene.fog.color, 'haze'); scene.background.copy(scene.fog.color); scene.fog.near = L(A.near, B.near); scene.fog.far = L(A.far, B.far);
+  C(hemi.color, 'sky'); C(hemi.groundColor, 'ground'); hemi.intensity = L(A.hemi[2], B.hemi[2]) + fl * .45;
+  C(sun.color, 'sun'); sun.intensity = L(A.sun[1], B.sun[1]);
+  for (const m of peaks) { C(m.material.color, 'ridge'); m.material.color.multiplyScalar(1 + fl * 1.4); }
+  C(rut.material.color, 'snow'); for (const m of slopes) m.color.copy(rut.material.color); rut.material.color.multiplyScalar(1 - .3 * k); spray.o.material.color.copy(rut.material.color);
+  C(sunGlow.material.color, 'glow'); sunGlow.material.opacity = L(A.glow[1], B.glow[1]);
+  C(lamp.color, 'lamp'); lamp.intensity = S.boss ? k * B.lamp[1] + fl * .4 : 0; lamp.position.x = S.boss ? S.boss.x * .8 : 0;
+  post.set(L(A.bloom[0], B.bloom[0]), L(A.bloom[1], B.bloom[1]), C(mixC, 'tint'), L(A.tint[1], B.tint[1]), fl);
+  /* снежинки перекрашиваются в лепестки, конфетти, искры или пепел */
+  const F = B.flakes, vy = L(A.flakes.vy, F.vy), vx = L(0, F.vx), P = flakes.p; flakes.o.material.size = L(A.flakes.size, F.size);
+  if (mood.seen !== k + mood.i) { mood.seen = k + mood.i; const a = flakes.g.attributes.color; for (let i = 0; i < flakes.n; i++) mixC.copy(A.q.flakes[0]).lerp(B.q.flakes[i % B.q.flakes.length], k).toArray(a.array, i * 3); a.needsUpdate = true; }
+  for (let i = 0; i < flakes.n; i++) {
+    const a = i * 3; P[a + 1] -= vy * dt; P[a] += (vx + Math.sin(S.t * 2 + i) * .6 * k) * dt; P[a + 2] += v * .7 * dt;
+    if (P[a + 1] < 0) P[a + 1] += 20; else if (P[a + 1] > 20) P[a + 1] -= 20;
+    if (P[a] > 28) P[a] -= 56; if (P[a + 2] > 8) P[a + 2] -= 68;
+  }
+  flakes.g.attributes.position.needsUpdate = true;
+  const tk = B.torch ? k : 0;
+  torches.o.visible = torchCore.o.visible = tk > 0;
+  if (tk) {
+    for (let i = 0; i < 36; i++) { const s = i % 2 ? 1 : -1, z = 10 - (i >> 1) * 5 - S.side + 0, w = Math.sin(S.t * 13 + i * 4) * .12; for (const c of [torches, torchCore]) c.p.set([s * FENCE, 1.95 + w, z], i * 3); }
+    torches.o.material.color.set(B.torch).convertSRGBToLinear().multiplyScalar(.8 + .2 * Math.sin(S.t * 17)); torches.o.material.opacity = .75 * tk; torchCore.o.material.opacity = tk;
+    torches.g.attributes.position.needsUpdate = torchCore.g.attributes.position.needsUpdate = true;
+  }
+  beams.forEach((o, i) => { o.visible = !!B.beams && k > 0; if (!o.visible) return; o.material.opacity = .34 * k; o.material.color.set(B.beams[i % 3]).convertSRGBToLinear(); o.rotation.z = Math.sin(S.t * .9 + i * 1.3) * .5; o.rotation.x = .1; });
+  rain.visible = !!B.rain && k > .05;
+  if (rain.visible) { rain.material.opacity = .5 * k; const p = rain.geometry.attributes.position.array; for (let i = 0; i < RAIN * 6; i += 6) { const y = 30 * dt, z = v * .8 * dt; p[i + 1] -= y; p[i + 4] -= y; p[i + 2] += z; p[i + 5] += z; if (p[i + 1] < 0) { p[i + 1] += 20; p[i + 4] += 20; } if (p[i + 2] > 8) { p[i + 2] -= 54; p[i + 5] -= 54; } } rain.geometry.attributes.position.needsUpdate = true; }
+  /* далёкие молнии: не чаще раза в пару секунд */
+  if (B.storm && k > .6 && (mood.next -= dt) < 0) { mood.next = rnd(B.storm[1], B.storm[2]); const x = rnd(-105, 95); bolt([x, 100, -176], [x + rnd(-24, 24), 10, -176], 1, B.storm[0], .4); mood.flash = Math.max(mood.flash, .7); boom(.12, 1.8, 160); }
+  for (const g of bolts) if (g.visible) { const u = g.userData; u.t -= dt; const q = Math.max(0, u.t / u.life); g.children[0].material.opacity = .5 * q; g.children[1].material.opacity = q; if (u.t <= 0) g.visible = false; }
+  if (B.comets && k > .5) { const u = comet.userData; if ((u.t += dt) > 3.2) { u.t = 0; u.x = rnd(-60, 120); u.y = rnd(70, 95); } const q = u.t / .9; comet.visible = q < 1; comet.position.set(u.x - q * 90, u.y - q * 48, -178); comet.material.opacity = Math.sin(Math.min(1, q) * Math.PI); } else comet.visible = false;
+}
+
+/* ---------- Обработка кадра: свечение вокруг ярких мест, краска и виньетка ---------- */
+const post = (() => {
+  const gl2 = renderer.capabilities.isWebGL2, rt = (o = {}) => new THREE.WebGLRenderTarget(4, 4, {depthBuffer: false, format: THREE.RGBAFormat, ...o});
+  const full = gl2 ? new THREE.WebGLMultisampleRenderTarget(4, 4, {format: THREE.RGBAFormat}) : rt({depthBuffer: true}); full.samples = 4; full.texture.encoding = THREE.sRGBEncoding;
+  const a = [rt(), rt()], b = [rt(), rt()], vert = 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+  const M2 = (uniforms, fragmentShader) => new THREE.ShaderMaterial({uniforms, vertexShader: vert, fragmentShader: 'varying vec2 u; ' + fragmentShader, depthTest: false, depthWrite: false, toneMapped: false});
+  const pick = M2({t: {value: null}, px: {value: new THREE.Vector2()}, cut: {value: .8}}, `uniform sampler2D t; uniform vec2 px; uniform float cut;
+    void main(){ vec3 c = vec3(0.); for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) { vec3 q = texture2D(t, u + (vec2(float(x), float(y)) * 2. - 1.) * px).rgb; float m = max(q.r, max(q.g, q.b)); c += q * smoothstep(cut, 1., m); } gl_FragColor = vec4(c * .25, 1.); }`);
+  const blur = M2({t: {value: null}, d: {value: new THREE.Vector2()}}, `uniform sampler2D t; uniform vec2 d;
+    void main(){ vec3 c = texture2D(t, u).rgb * .227; c += (texture2D(t, u + d * 1.385).rgb + texture2D(t, u - d * 1.385).rgb) * .316; c += (texture2D(t, u + d * 3.231).rgb + texture2D(t, u - d * 3.231).rgb) * .0703; gl_FragColor = vec4(c, 1.); }`);
+  const last = M2({t: {value: full.texture}, b1: {value: a[0].texture}, b2: {value: b[0].texture}, k: {value: 0}, tint: {value: new THREE.Color()}, tk: {value: 0}, fl: {value: 0}}, `uniform sampler2D t, b1, b2; uniform float k, tk, fl; uniform vec3 tint;
+    void main(){
+      vec3 c = texture2D(t, u).rgb, g = texture2D(b1, u).rgb * .8 + texture2D(b2, u).rgb * 1.25;
+      c = 1. - (1. - c) * (1. - clamp(g * k, 0., 1.));
+      float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.08 + tk * .3); c = mix(c, c * c * (3. - 2. * c), .16 + tk * .3);
+      vec2 q = (u - vec2(.5, .52)) * vec2(1., .92); c = mix(c, tint, tk * smoothstep(.12, .62, dot(q, q) * 1.9));
+      gl_FragColor = vec4(c + fl * vec3(.1, .09, .13), 1.);
+    }`);
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), pick), one = new THREE.Scene(), eye = new THREE.Camera(), v = new THREE.Vector2(); quad.frustumCulled = false; one.add(quad);
+  const pass = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(one, eye); };
+  const soften = ([p, q], r) => { for (let i = 0; i < 2; i++) { blur.uniforms.t.value = p.texture; blur.uniforms.d.value.set(r / p.width, 0); pass(blur, q); blur.uniforms.t.value = q.texture; blur.uniforms.d.value.set(0, r / p.height); pass(blur, p); } };
+  return {
+    on: true,
+    size() { renderer.getDrawingBufferSize(v); const [w, h] = [Math.max(8, v.x), Math.max(8, v.y)]; full.setSize(w, h); for (const r of a) r.setSize(w >> 2, h >> 2); for (const r of b) r.setSize(w >> 4, h >> 4); },
+    set(k, cut, tint, tk, fl) { const o = last.uniforms; o.k.value = k; pick.uniforms.cut.value = cut; o.tint.value.copy(tint); o.tk.value = tk; o.fl.value = fl; },
+    draw() {
+      if (!this.on) { renderer.setRenderTarget(null); renderer.render(scene, cam); return; }
+      renderer.setRenderTarget(full); renderer.render(scene, cam);
+      pick.uniforms.t.value = full.texture; pick.uniforms.px.value.set(1 / full.width, 1 / full.height); pass(pick, a[0]); soften(a, 1);
+      blur.uniforms.t.value = a[0].texture; blur.uniforms.d.value.set(1 / a[0].width, 0); pass(blur, b[0]); soften(b, 1.2);
+      pass(last, null);
+    }
+  };
+})();
+
 /* ---------- Управление ---------- */
-const jump = () => jumpWish = .14;
-const map = {ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r'};
+const MOVES = {
+  left() { if (S.lane > 0) { S.lane--; beep(360, 460, .07, 'sine', .05); } }, right() { if (S.lane < 3) { S.lane++; beep(360, 460, .07, 'sine', .05); } },
+  up() { jumpWish = .2; rollWish = 0; }, down() { rollWish = .3; jumpWish = 0; }
+};
+const map = {ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', Space: 'up', ArrowDown: 'down', KeyS: 'down'};
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (map[e.code]) { keys[map[e.code]] = true; drag = null; e.preventDefault(); }
-  if (['Space', 'ArrowUp', 'KeyW'].includes(e.code) && S.mode === 'play') { if (!e.repeat) jump(); e.preventDefault(); }
+  if (map[e.code] && S.mode === 'play') { if (!e.repeat) MOVES[map[e.code]](); e.preventDefault(); }
   if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) S.mode === 'pause' ? start() : pause();
 });
-addEventListener('keyup', e => { if (map[e.code]) keys[map[e.code]] = false; });
-$('c').addEventListener('pointerdown', e => {
-  if (e.button) return;
-  const finger = e.pointerType !== 'mouse';
-  if (S.mode !== 'play' || (finger && ctl === 'pad')) return;
-  if (drag) { if (finger) jump(); return; } /* второй палец: прыжок */
-  if (!keys.l && !keys.r) drag = {id: e.pointerId, sx: e.clientX, from: S.x, x: S.x, y: e.clientY, t: e.timeStamp, tap: finger, x0: e.clientX, y0: e.clientY, t0: e.timeStamp, ...(finger && grip(e))};
-});
+/* Свайпы. Срабатывают на ходу, не дожидаясь, пока палец поднимут. Не отрывая пальца, можно сделать следующий */
+const swipes = new Map(), SWIPE = 26;
+$('c').addEventListener('pointerdown', e => { if (!e.button && S.mode === 'play') swipes.set(e.pointerId, {x: e.clientX, y: e.clientY, last: ''}); });
 addEventListener('pointermove', e => {
-  if (!drag || drag.id !== e.pointerId) return;
-  if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 12) drag.tap = false;
-  if (drag.stick) { tilt(drag, e); drag.ky = clamp(e.clientY - drag.by, -26, 26); }
-  else {
-    const k = 20 / Math.min(innerWidth, 520), x = drag.from + (e.clientX - drag.sx) * k;
-    drag.x = clamp(x, -EDGE, EDGE);
-    /* палец ушёл за край дороги: обратный ход должен сработать сразу */
-    if (x !== drag.x) { drag.from = drag.x; drag.sx = e.clientX; }
-  }
-  if (e.timeStamp - drag.t > 160) { drag.y = e.clientY; drag.t = e.timeStamp; }
-  if (drag.y - e.clientY > 36) { jump(); drag.y = e.clientY; }
+  const o = swipes.get(e.pointerId);
+  if (!o || S.mode !== 'play') return;
+  const dx = e.clientX - o.x, dy = e.clientY - o.y, side = Math.abs(dx) > Math.abs(dy), way = side ? dx < 0 ? 'left' : 'right' : dy < 0 ? 'up' : 'down', far = side ? Math.abs(dx) : Math.abs(dy);
+  /* то же направление подряд просит более длинный ход, чтобы один мах не перекинул через две полосы */
+  if (far < (way === o.last ? 96 : SWIPE)) return;
+  MOVES[way](); o.x = e.clientX; o.y = e.clientY; o.last = way;
 });
-for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => {
-  if (!drag || drag.id !== e.pointerId) return;
-  if (n === 'pointerup' && drag.tap && e.timeStamp - drag.t0 < 250) jump(); /* короткое касание: прыжок */
-  drag = null;
-});
-/* кнопки для телефона: можно рулить одним пальцем и прыгать другим */
-let ctl = store.get('ctl') === 'pad' ? 'pad' : 'touch';
-function control(kind) {
-  ctl = kind; document.body.dataset.ctl = kind;
-  for (const b of document.querySelectorAll('#ctl button')) b.setAttribute('aria-pressed', b.dataset.ctl === kind);
-  if (document.body.classList.contains('touch')) $('keys').textContent = kind === 'pad'
-    ? 'Рулить: стрелки внизу экрана. Прыжок: красная кнопка.'
-    : 'Коснись экрана и веди палец вбок: появится джойстик. Прыжок: красная кнопка или мах вверх.';
-}
-for (const b of document.querySelectorAll('#ctl button')) b.onclick = () => { control(b.dataset.ctl); store.set('ctl', ctl); };
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => swipes.delete(e.pointerId));
 const touch = () => {
   document.body.classList.add('touch');
-  control(ctl);
+  $('keys').textContent = 'Свайп влево и вправо: полоса. Вверх: прыжок. Вниз: кувырок.';
   $('full').hidden = !document.fullscreenEnabled;
 };
 if (matchMedia('(pointer: coarse)').matches) touch();
 else addEventListener('touchstart', touch, {once: true, passive: true});
-for (const [id, press] of [['left', on => keys.l = on], ['right', on => keys.r = on], ['up', on => on && jump()]]) {
-  const b = $(id);
-  const set = on => { b.classList.toggle('on', on); press(on); };
-  b.addEventListener('pointerdown', e => {
-    e.preventDefault();
-    if (id !== 'up') drag = null;
-    try { b.setPointerCapture(e.pointerId); } catch {}
-    set(true);
-  });
-  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => set(false));
-}
 addEventListener('contextmenu', e => e.preventDefault());
 $('full').onclick = async () => {
   try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); }
@@ -1740,7 +2252,7 @@ $('full').onclick = async () => {
 document.addEventListener('fullscreenchange', () => $('full').title = $('full').ariaLabel = document.fullscreenElement ? 'Свернуть' : 'На весь экран');
 $('go').onclick = start;
 $('pause').onclick = () => { $('pause').blur(); S.mode === 'pause' ? start() : pause(); };
-addEventListener('blur', () => { keys.l = keys.r = false; drag = null; pause(); });
+addEventListener('blur', () => { swipes.clear(); pause(); });
 document.addEventListener('visibilitychange', () => document.hidden && pause());
 addEventListener('pagehide', save);
 
@@ -1748,7 +2260,7 @@ function size() {
   renderer.setSize(innerWidth, innerHeight, false);
   cam.aspect = innerWidth / innerHeight;
   cam.fov = innerHeight > innerWidth ? 68 : 58;
-  cam.updateProjectionMatrix();
+  cam.updateProjectionMatrix(); post.size();
 }
 addEventListener('resize', size);
 size();
@@ -1758,18 +2270,20 @@ for (let z = 5; z > -130; z -= 5) for (const s of [-1, 1]) { put('tree', s * rnd
 cam.position.set(0, 3.6, 6.2);
 menu('Пингвин с горки', best ? `Собирай рыбу и готовься к боссу на 600 метрах. Рекорд: ${best}.` : 'Собирай рыбу и не врезайся. На 600 метрах ждёт босс.', 'Поехали');
 
-/* сцены собираются заранее, пока открыто меню, чтобы не дёргаться на ходу */
-(function warm(i) {
-  if (i < STORIES.length) setTimeout(() => { build('story' + i); warm(i + 1); }, 80);
-})(0);
+/* сцены, головы боссов и небо собираются заранее, пока открыто меню, чтобы не дёргаться на ходу */
+{
+  const jobs = [...STORIES.map((_, i) => () => build('story' + i)), ...FORMS.flatMap((_, i) => [() => form(i), () => renderer.initTexture(skyOf(i))]), ...['beam', 'cat', 'ice', 'ball', 'planet', 'wlow', 'whigh'].map(k => () => build(k)),
+    () => { forms.forEach(g => g.traverse(o => { const m = o.material; if (m) for (const k of ['map', 'emissiveMap']) m[k] && renderer.initTexture(m[k]); })); renderer.compile(scene, cam); }];
+  (function warm() { const f = jobs.shift(); if (f) setTimeout(() => { f(); warm(); }, S.mode === 'play' ? 700 : 40); })();
+}
 
 const hot = self.claude?.hot;
-hot?.snapshot(() => ({dist: S.dist, fish: S.fish, lives: S.lives, bonus: S.bonus, wins: S.wins, bossAt: S.bossAt, on: S.mode === 'play' || S.mode === 'pause'}));
+hot?.snapshot(() => ({dist: S.dist, fish: S.fish, lives: S.lives, bonus: S.bonus, wins: S.wins, bossAt: S.bossAt, from: S.from, on: S.mode === 'play' || S.mode === 'pause'}));
 renderer.compile(scene, cam); /* иначе первый заезд дёргается на сборке красок */
 const back = d => {
   if (!d?.on) return;
   start();
-  Object.assign(S, {dist: +d.dist || 0, fish: +d.fish || 0, lives: +d.lives || 3, bonus: +d.bonus || 0, wins: +d.wins || 0, bossAt: +d.bossAt || (+d.dist || 0) + 600});
+  Object.assign(S, {dist: +d.dist || 0, fish: +d.fish || 0, lives: +d.lives || 3, bonus: +d.bonus || 0, wins: +d.wins || 0, bossAt: +d.bossAt || (+d.dist || 0) + 600, from: +d.from || 0});
   pause();
 };
 hot?.ready ? hot.ready(back) : back(hot?.data);
@@ -1784,7 +2298,7 @@ renderer.setAnimationLoop(now => {
     if (slow > .026 && ratio > 1 && now > calmUntil) {
       ratio = Math.max(1, ratio - .35); slow = .016; calmUntil = now + 2500;
       renderer.setPixelRatio(ratio); size();
-    }
+    } else if (slow > .03 && post.on && now > calmUntil) { post.on = false; slow = .016; calmUntil = now + 2500; }
   }
   if (S.mode !== 'pause') {
     /* мелкие шаги: на большой скорости нельзя пролететь сквозь ёлку */
@@ -1793,10 +2307,9 @@ renderer.setAnimationLoop(now => {
     animate(dt);
   }
   hud();
-  showStick();
-  renderer.render(scene, cam);
+  post.draw();
 });
-self.penguin = {wear, forms, S, live, keys, jump, step, animate, put, menu, boss, bossHead, cam, scene, renderer}; /* удобно крутить из консоли */
+self.penguin = {wear, forms, form, FORMS, MOODS, mood, strikes, post, start, over, HIT, LANES, MOVES, S, live, step, animate, put, menu, boss, bossHead, cam, scene, renderer}; /* удобно крутить из консоли */
 }
 }
 </script>
