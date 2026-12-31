@@ -1556,19 +1556,23 @@ function glint(o, n) {
 }
 /* борозда, которую пингвин оставляет на снегу */
 const TRAIL = 40, path = [], rut = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, TRAIL - 1), new THREE.MeshBasicMaterial({
-  map: canvasTex(64, 4, (g, w, h) => {
+  map: canvasTex(64, 256, (g, w, h) => {
     const s = g.createLinearGradient(0, 0, w, 0);
     [[0, 'rgba(255,255,255,0)'], [.1, 'rgba(255,255,255,.95)'], [.2, 'rgba(188,158,214,.75)'], [.5, 'rgba(222,200,234,.6)'], [.8, 'rgba(188,158,214,.75)'], [.9, 'rgba(255,255,255,.95)'], [1, 'rgba(255,255,255,0)']].forEach(([k, c]) => s.addColorStop(k, c));
     g.fillStyle = s; g.fillRect(0, 0, w, h);
+    /* к пингвину и к хвосту след тает */
+    g.globalCompositeOperation = 'destination-in'; const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(.12, '#000'); f.addColorStop(.7, '#000'); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(0, 0, w, h);
   }), transparent: true, depthWrite: false}));
 rut.frustumCulled = false; scene.add(rut);
 function trail(d) {
   for (const q of path) q.z += d;
   if (!path.length || path[0].z > .75) { path.unshift({x: S.x, z: .35, w: S.y > .15 ? 0 : .66}); if (path.length > TRAIL) path.pop(); }
   const p = rut.geometry.attributes.position;
+  const at = i => i ? path[Math.min(i, path.length) - 1] : {x: S.x, z: -.1, w: S.y > .15 ? 0 : .66};
   for (let i = 0; i < TRAIL; i++) {
-    const q = i ? path[Math.min(i, path.length - 1)] : {x: S.x, z: .3, w: S.y > .15 ? 0 : .66};
-    p.setXYZ(i * 2, q.x - q.w, .03, q.z); p.setXYZ(i * 2 + 1, q.x + q.w, .03, q.z);
+    /* ширину откладываем поперёк следа, поэтому в повороте он не сжимается */
+    const q = at(i), a = at(Math.max(0, i - 1)), b = at(i + 1), dx = b.x - a.x, dz = Math.max(.01, b.z - a.z), k = q.w / Math.hypot(dx, dz), w = i < 3 ? .55 + i * .15 : 1;
+    p.setXYZ(i * 2, q.x - dz * k * w, .03, q.z + dx * k * w); p.setXYZ(i * 2 + 1, q.x + dz * k * w, .03, q.z - dx * k * w);
   }
   p.needsUpdate = true;
 }
@@ -1597,10 +1601,10 @@ function beep(f0, f1, t, type = 'sine', vol = .12) {
 }
 
 /* ---------- Правила ---------- */
-const FULL = 3, LANES = lanesOf(4), GAP = 17, ROLL = .66;
+const FULL = 3, LANES = lanesOf(4), GAP = 17, ROLL = .66, REST = .5; /* REST: пауза после кувырка */
 let best = 0, race = null, dice = Math.random;
 try { best = +localStorage.getItem('penguin-best') || 0; } catch {}
-const S = {mode: 'menu', dist: 0, fish: 0, lives: 3, lane: 1, x: 0, vx: 0, y: 0, vy: 0, roll: 0, safe: 1, fly: false, next: 0, side: 0, hurt: 0, shake: 0, t: 0, bonus: 0, wins: 0, from: 0, bossAt: 600, boss: null, story: 0, lifeAt: 0, taught: false};
+const S = {mode: 'menu', dist: 0, fish: 0, lives: 3, lane: 1, x: 0, vx: 0, y: 0, vy: 0, roll: 0, rest: 0, low: false, safe: 1, fly: false, next: 0, side: 0, hurt: 0, shake: 0, t: 0, bonus: 0, wins: 0, from: 0, bossAt: 600, boss: null, story: 0, lifeAt: 0, taught: false};
 let jumpWish = 0, rollWish = 0, overAt = -1e9;
 const buzz = ms => { try { navigator.vibrate?.(ms); } catch {} };
 const speed = () => S.mode === 'menu' ? 13 : S.mode === 'over' ? 0 : race ? S.v : Math.min(25, 16 + S.dist / 300);
@@ -1613,11 +1617,14 @@ function row(z) {
   S.fly = false;
   if (!flown) S.safe = clamp(S.safe + Math.floor(rnd(-1, 2)), 0, 3);
   const x = LANES[S.safe], roll = Math.random();
+  const low = S.low; S.low = false;
   if (roll < .1 && !flown) {
     S.fly = true; put('ramp', x, z);
     for (let i = 0; i < 5; i++) put('fish', x, z - 4 - i * 2.6, 2.6 + Math.sin((i + 1) / 6 * Math.PI) * 1.5);
   } else if (!flown && S.dist > 60 && Math.random() < .16 + hard * .42) {
-    const t = pick(['rock', 'log', 'beam']);
+    /* две балки подряд не ставим: второй кувырок не успеет зарядиться */
+    const t = pick(low ? ['rock', 'log'] : ['rock', 'log', 'beam']);
+    S.low = t === 'beam';
     put(t, x, z);
     for (let i = 0; i < 4; i++) put('fish', x, z + 4.2 - i * 2.8, t === 'beam' ? .7 : .9 + 1.5 * Math.sin((i + .5) / 4 * Math.PI));
   } else if (roll < .62) for (let i = 0; i < 4; i++) put('fish', x, z + 3 - i * 2.2, .9);
@@ -1730,7 +1737,7 @@ function fx(kind) {
 }
 const calmDown = () => { for (const s of strikes) if (s.fx) s.fx.visible = false; strikes.length = 0; };
 /* светящиеся дорожки: красным (или в цвет босса) опасно, золотым летит сердце */
-const strips = lanesOf(5).map(x => {
+const strips = lanesOf(5).map((x, i) => {
   const o = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 27), new THREE.MeshBasicMaterial({transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false, map: canvasTex(64, 512, (g, w, h) => {
     const s = g.createLinearGradient(0, 0, w, 0); [[0, 1], [.1, .85], [.2, .5], [.8, .5], [.9, .85], [1, 1]].forEach(([k, a]) => s.addColorStop(k, `rgba(255,255,255,${a})`)); g.fillStyle = s; g.fillRect(0, 0, w, h);
     g.globalCompositeOperation = 'destination-in'; const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(.25, '#000'); f.addColorStop(.88, '#000'); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(0, 0, w, h);
@@ -1738,6 +1745,8 @@ const strips = lanesOf(5).map(x => {
   o.rotation.x = -Math.PI / 2; o.position.set(x, .05, -8); o.renderOrder = 1; o.visible = false; scene.add(o);
   return o;
 });
+const lineUp = () => strips.forEach((o, i) => o.position.x = LANES[i] ?? 0);
+lineUp();
 const DANGER = ['#ff2a4a', '#ff2a7a', '#c44aff', '#2a9aff', '#ff4a0a', '#ff2fc0', '#d05aff'].map(lin), GOLD = lin('#ffc21a');
 function lanesGlow() {
   const heat = [0, 0, 0, 0, 0], gold = [0, 0, 0, 0, 0], form = S.boss ? S.boss.form : 0;
@@ -1854,7 +1863,7 @@ function menu(title, msg, button) {
 const roads = {};
 function setLanes(n) {
   if (LANES.length === n) return;
-  LANES.splice(0, 9, ...lanesOf(n));
+  LANES.splice(0, 9, ...lanesOf(n)); lineUp();
   const more = (n - 4) * 1.7, was = FENCE;
   roads[9 - n] = road.material.map; road.material.map = roads[n] = roads[n] || roadMap(n); road.scale.x = 1 + more / 8.4;
   FENCE = 8.5 + more; shapeSnow(more);
@@ -1880,7 +1889,7 @@ function sweep() { for (let i = live.length; i--;) if (!/^(tree|post)$/.test(liv
 function reset() {
   {
     sweep();
-    Object.assign(S, {dist: 0, fish: 0, lives: FULL, lane: 1, x: LANES[1], vx: 0, y: 0, vy: 0, roll: 0, safe: 1, fly: false, next: 0, hurt: 0, bonus: 0, wins: 0, from: 0, bossAt: 600, boss: null, story: 0, lifeAt: 0});
+    Object.assign(S, {dist: 0, fish: 0, lives: FULL, lane: 1, x: LANES[1], vx: 0, y: 0, vy: 0, roll: 0, rest: 0, low: false, safe: 1, fly: false, next: 0, hurt: 0, bonus: 0, wins: 0, from: 0, bossAt: 600, boss: null, story: 0, lifeAt: 0});
     calmDown(); mood.k = 0; jumpWish = rollWish = 0;
     boss.visible = false; path.length = 0;
   }
@@ -1907,7 +1916,7 @@ function step(dt) {
   S.t += dt;
   S.hurt = Math.max(0, S.hurt - dt);
   S.shake = Math.max(0, S.shake - dt * 2.5);
-  jumpWish = Math.max(0, jumpWish - dt); rollWish = Math.max(0, rollWish - dt); S.roll = Math.max(0, S.roll - dt);
+  jumpWish = Math.max(0, jumpWish - dt); rollWish = Math.max(0, rollWish - dt); S.roll = Math.max(0, S.roll - dt); S.rest = Math.max(0, S.rest - dt);
   if (play) S.dist += v * dt;
 
   /* полосы: пингвин быстро переезжает на выбранную */
@@ -1920,7 +1929,7 @@ function step(dt) {
   if (play && jumpWish && S.y === 0) { S.vy = 10.5; S.roll = jumpWish = rollWish = 0; beep(260, 620, .18); puff(12, 2); if (race) { race.jumpN++; race.jumpV = 10.5; } }
   if (play && rollWish) {
     if (S.y > 0) S.vy = Math.min(S.vy, -24);
-    else { S.roll = ROLL; if (race) race.rollN++; rollWish = 0; beep(420, 200, .16, 'triangle'); puff(14, 2.2); }
+    else if (!S.rest) { S.roll = ROLL; S.rest = ROLL + REST; if (race) race.rollN++; rollWish = 0; beep(420, 200, .16, 'triangle'); puff(14, 2.2); }
   }
   if (S.y > 0 || S.vy > 0) {
     S.vy -= 27 * dt; S.y += S.vy * dt;
@@ -2363,7 +2372,7 @@ const clock = () => Date.now() + clockOff;
 
 function course(seed) {
   const r = seeded(seed), list = [], add = (type, lane, at, y = 0) => list.push({type, lane, at, y}), I = n => Math.floor(r() * n);
-  let safe = 2, snow = 1, bub = 7, k = 0;
+  let safe = 2, snow = 1, bub = 7, k = 0, low = -9;
   for (let at = 62; at < LEN - 40; at += GAP, k++) {
     const hard = at / LEN, boss = ZONES.some(z => at > z - 14 && at < z + ZONE);
     safe = clamp(safe + I(3) - 1, 0, 4);
@@ -2382,7 +2391,7 @@ function course(seed) {
       add(q < .2 ? 'tree' : q < .34 ? 'snowman' : q < .52 ? 'rock' : q < .7 ? 'log' : q < .87 ? 'beam' : 'cat', i, at);
     }
     const q = r();
-    if (q < .2 + hard * .22 && at > 100) { const t = ['rock', 'log', 'beam'][I(3)]; add(t, safe, at); for (let i = 0; i < 4; i++) add('fish', safe, at - 4.2 + i * 2.8, t === 'beam' ? .7 : .9 + 1.5 * Math.sin((i + .5) / 4 * Math.PI)); }
+    if (q < .2 + hard * .22 && at > 100) { const n = I(3), t = ['rock', 'log', 'beam'][n === 2 && low === k - 1 ? 0 : n]; if (t === 'beam') low = k; add(t, safe, at); for (let i = 0; i < 4; i++) add('fish', safe, at - 4.2 + i * 2.8, t === 'beam' ? .7 : .9 + 1.5 * Math.sin((i + .5) / 4 * Math.PI)); }
     else if (q < .8) for (let i = 0; i < 4; i++) add('fish', safe, at - 3 + i * 2.2, .9);
     /* снежки и щиты лежат между рядами, так что до них всегда можно доехать */
     if (--snow <= 0) { add('snowb', I(5), at + 8.5); snow = 2 + I(2); }
