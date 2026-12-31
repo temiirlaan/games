@@ -36,6 +36,7 @@ button.soft{background:var(--snow);color:var(--ink);box-shadow:0 5px 0 #c9a9b8}
 #duo{background:#1f6fd0;box-shadow:0 5px 0 #154c93}
 #hud .rc{display:none}
 body.race #hud .rc{display:block}
+body:not([data-mode=play]) #race{display:none}
 body.race #hud div:not(.rc),body.race #hud #lives{display:none}
 #race{position:fixed;left:50%;transform:translateX(-50%);top:calc(76px + var(--t));width:min(420px,calc(100vw - 28px));pointer-events:none;background:rgba(255,250,246,.92);border-radius:14px;padding:12px 18px 7px;box-shadow:0 4px 0 rgba(74,40,104,.22);text-align:center;font-weight:700;font-size:16px;line-height:1.2}
 #bar{position:relative;height:8px;border-radius:4px;background:#d9c9e0;margin-bottom:9px}
@@ -2316,7 +2317,7 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (map[e.code] && S.mode === 'play') { if (!e.repeat) MOVES[map[e.code]](); e.preventDefault(); }
   if (race && /^(KeyF|KeyE|Enter)$/.test(e.code) && S.mode === 'play') { if (!e.repeat) throwBall(); e.preventDefault(); }
-  if (race && S.mode === 'pause') return;
+  if (race && S.mode === 'pause') { if (/^(Escape|KeyP)$/.test(e.code) && !e.repeat) raceResume(); return; }
   if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) S.mode === 'pause' ? start() : pause();
 });
 /* Свайпы. Срабатывают на ходу, не дожидаясь, пока палец поднимут. Не отрывая пальца, можно сделать следующий */
@@ -2368,7 +2369,9 @@ const LEN = 2400, ZONES = [380, 1330], ZONE = 410, FUEL = 20, FLY = 56, FAR = 70
 const LOW = {rock: 1, log: 1}, BREAK = {rock: 1, log: 1, beam: 1, snowman: 1}, BLOCK = {rock: 1, log: 1, beam: 1, snowman: 1, tree: 1, cat: 1};
 const seeded = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 let clockOff = 0;
-const clock = () => Date.now() + clockOff;
+const realClock = () => Date.now() + clockOff;
+/* часы гонки: на паузе стоят у обоих, поэтому после неё всё продолжается с того же места */
+const clock = () => { const R = race; if (!R) return realClock(); if (!R.halt) R.last = Math.max(R.last, realClock() - R.held); return R.last; };
 
 function course(seed) {
   const r = seeded(seed), list = [], add = (type, lane, at, y = 0) => list.push({type, lane, at, y}), I = n => Math.floor(r() * n);
@@ -2454,8 +2457,8 @@ function splat(x, y, z, n = 26) {
 const alive = () => race && S.mode === 'play' && !race.done && clock() >= race.t0;
 function throwBall() {
   if (!alive()) return;
-  if (!S.balls) { if (S.t - race.dry > 1.5) { race.dry = S.t; pop('Нет снежков', 700); } return; }
-  S.balls--; race.balls++;
+  if (!S.balls) { if (S.t - race.dry > 1.5) { race.dry = S.t; ammoShow(); pop('Нет снежков', 700); } return; }
+  S.balls--; race.balls++; ammoShow(); flash(true);
   const t = clock();
   lob(true, S.lane, S.dist, t, race.balls);
   net.tell({ball: [race.balls, S.lane, S.dist.toFixed(1), Math.round(t)].join()});
@@ -2472,7 +2475,7 @@ function gone(id, tell) {
 function grab(u) {
   gone(u.id, true);
   if (u.type === 'shield') { S.shield = 1; pop('Щит!', 700); beep(420, 980, .3, 'sine', .14); }
-  else { S.balls = Math.min(4, S.balls + 2); beep(600, 760, .1, 'triangle', .12); }
+  else { S.balls = Math.min(4, S.balls + 2); ammoShow(); beep(600, 760, .1, 'triangle', .12); }
 }
 function boost(text) { S.turbo = 2.4; S.slow = 0; pop(text, 900); beep(260, 1500, .5, 'sawtooth', .06); puff(30, 4); }
 /* удар: щит гасит любой, иначе пингвин притормаживает. true, если сработал щит */
@@ -2488,14 +2491,14 @@ const fuel = () => { if (++S.fuel >= FUEL) { S.fuel = 0; boost('Турбо!'); }
 const newFoe = lane => ({d: 0, v: 0, lane, t: 0, dist: 0, x: LANES[lane], vx: 0, y: 0, vy: 0, roll: 0, jumpN: 0, rollN: 0, slow: 0, shield: 0, turbo: 0, pull: false, golds: 0, i: 0, fin: 0, balls: 0, hitN: 0, ballN: 0, seen: 0, lost: 0, boss: [], think: 0});
 function raceStart({kind, seed, t0, n, side, skin}) {
   setLanes(5); S.mode = 'play'; reset();
-  race = {kind, seed, t0, n, track: course(seed), at: 0, zone: 0, balls: 0, got: '', dry: 0, knead: 0, done: 0, count: 9, jumpN: 0, jumpV: 0, rollN: 0, due: [], pull: false, golds: 0, foe: newFoe(side ? 1 : 3)};
+  race = {kind, seed, t0, n, track: course(seed), at: 0, zone: 0, balls: 0, got: '', dry: 0, knead: 0, done: 0, count: 9, jumpN: 0, jumpV: 0, rollN: 0, due: [], pull: false, golds: 0, held: 0, last: -Infinity, halt: null, haltN: 0, mark: [0, 0, 0], foe: newFoe(side ? 1 : 3)};
   Object.assign(S, {lane: side ? 3 : 1, x: LANES[side ? 3 : 1], v: 0, slow: 0, turbo: 0, balls: 1, shield: 0, fuel: 0, bossAt: ZONES[0], wins: race.track.bosses[0]});
   while (shots.length) unlob(0);
   dressFoe(skin); foe.visible = true;
   $('lobby').hidden = $('menu').hidden = true; $('race').hidden = false; document.activeElement?.blur();
 }
 function raceStop() {
-  race = null; S.mode = 'menu'; S.boss = null; S.hurt = 0; boss.visible = foe.visible = myBubble.visible = foeBubble.visible = false;
+  race = null; S.mode = 'menu'; S.boss = null; S.hurt = 0; ammo.visible = flashes[0].g.visible = flashes[1].g.visible = boss.visible = foe.visible = myBubble.visible = foeBubble.visible = false;
   calmDown(); while (shots.length) unlob(0);
   sweep(); $('race').hidden = true; body.visible = true; save();
 }
@@ -2576,7 +2579,7 @@ function raceStep(dt) {
   /* кто отстал, едет чуть быстрее: гонка остаётся плотной */
   const lag = f.dist - S.dist, tow = lag > 60 ? 1.09 : lag > 6 ? 1.05 : 1;
   /* отстающий сам лепит снежки, иначе их собирает тот, кто впереди */
-  if (!hold && lag > 6 && S.balls < 2) { if ((R.knead += dt) > 6) { R.knead = 0; S.balls++; beep(500, 700, .1, 'triangle', .08); } }
+  if (!hold && lag > 6 && S.balls < 2) { if ((R.knead += dt) > 6) { R.knead = 0; S.balls++; ammoShow(); beep(500, 700, .1, 'triangle', .08); } }
   const want = hold || R.done ? 0 : Math.min(25, 17 + S.dist / 300) * (S.slow ? .36 : 1) * (S.turbo ? 1.36 : 1) * tow;
   if (!pullStep(dt, lag)) S.v += (want - S.v) * Math.min(1, dt * (S.slow ? 9 : R.done ? 1.6 : 3.2));
   if (S.v < .02) S.v = 0;
@@ -2668,7 +2671,7 @@ function bot(f, dt, hold) {
   f.lane = to;
   const next = near.find(q => q.lane === f.lane && BLOCK[q.type]);
   if (next && next.at - f.dist < 8 && f.y === 0 && Math.random() < .9) { if (LOW[next.type]) foeJump(10.5); else if (next.type === 'beam') foeRoll(); }
-  if (f.balls && lag > 3 && lag < 45 && S.lane === f.lane && Math.random() < .5) { f.balls--; lob(false, f.lane, f.dist, clock(), ++f.ballN); beep(300, 900, .12, 'triangle', .06); }
+  if (f.balls && lag > 3 && lag < 45 && S.lane === f.lane && Math.random() < .5) { f.balls--; lob(false, f.lane, f.dist, clock(), ++f.ballN); flash(false); beep(300, 900, .12, 'triangle', .06); }
 }
 
 /* картинка соперника и щитов */
@@ -2685,6 +2688,7 @@ function raceDraw(dt) {
   foeBubble.visible = !!f.shield; foeBubble.rotation.y = -S.t * .7;
   for (const o of live) { const t = o.userData.type; if (t === 'snowb' || t === 'shield') { o.rotation.y = S.t * 1.6; o.position.y = Math.sin(S.t * 3 + o.position.x) * .12; } }
   for (const s of shots) s.o.rotation.x -= dt * 14;
+  flashDraw(dt); ammoDraw(dt);
 }
 let raceShown = '';
 function raceHud() {
@@ -2700,9 +2704,9 @@ function raceHud() {
 /* каждый кадр, даже на паузе: связь и конец гонки */
 function raceTick() {
   if (!race) return;
-  net.pulse();
+  net.pulse(); haltTick();
   const R = race, f = R.foe, now = clock();
-  if (f.lost && now - f.lost > 7000) return raceEnd(true, 'Соперник вышел из гонки.');
+  if (f.lost && realClock() - f.lost > (f.left ? 1000 : R.halt ? 60000 : 7000)) return raceEnd(true, 'Соперник вышел из гонки.');
   if (f.fin && !f.finAt) f.finAt = now;
   if (!R.done && !f.finAt) return;
   /* ждём чуть-чуть: вдруг финиш соперника ещё в пути */
@@ -2718,9 +2722,113 @@ function raceEnd(win, why) {
   if (kind === 'bot') view(title, text, [['Ещё раз', versusBot], ['Назад', lobby, 1]]);
   else net.result(title, text);
 }
+/* Пауза одна на двоих. Каждая пауза: номер n, когда началась (at), когда кончится (end).
+   Снимает её тот, кто поставил; если он пропал надолго, продолжить может и второй */
+function halt(n, at, end, mine) {
+  clock();
+  race.halt = {n, at, end, mine, count: 9, free: false}; S.mode = 'pause'; swipes.clear(); jumpWish = rollWish = 0;
+  haltShow();
+}
+function haltShow() {
+  const h = race.halt, bot = race.kind === 'bot', go = ['Продолжить', raceResume], quit = ['Сдаться', () => { raceStop(); bot ? lobby() : net.leave(); }, 1];
+  race.mark = [h.n, Math.round(h.at - race.t0), h.end ? Math.round(h.end - race.t0) : 0];
+  if (h.end) $('lobby').hidden = true;
+  else if (h.mine) view('Пауза', bot ? 'Гонка стоит и ждёт тебя.' : 'Стоите оба: соперник ждёт тебя.', [go, quit]);
+  else view('Соперник нажал паузу', h.free ? 'Его долго нет. Можешь продолжить без него.' : 'Стоите оба. Когда он вернётся, поедете вместе.', h.free ? [go, quit] : [quit]);
+}
 function racePause() {
-  S.mode = 'pause'; swipes.clear(); jumpWish = rollWish = 0; net.pulse(true);
-  view('Гонка идёт', 'Твой пингвин стоит, а соперник едет дальше!', [['Продолжить', () => { $('lobby').hidden = true; S.mode = 'play'; }], ['Сдаться', () => { const k = race.kind; raceStop(); k === 'bot' ? lobby() : net.leave(); }, 1]]);
+  if (race.halt || race.done) return;
+  halt(race.haltN + 1, Math.round(realClock()), 0, true); net.pulse(true);
+}
+function raceResume() {
+  const h = race?.halt;
+  if (!h || h.end || !h.mine && !h.free) return;
+  h.end = Math.round(realClock()) + 3200; haltShow(); net.pulse(true);
+}
+/* пауза соперника пришла по сети */
+function haltHear(n, at, end) {
+  haltTick();
+  const h = race.halt; at += race.t0; end = end ? end + race.t0 : 0;
+  if (h && n === h.n) {
+    /* нажали одновременно: пауза того, кто успел раньше */
+    if (at < h.at - 1) { h.at = at; h.mine = false; if (!h.end && !end) haltShow(); }
+    if (end && (!h.end || end < h.end)) { h.end = end; haltShow(); }
+  } else if (!h && n > race.haltN) halt(n, at, end, false);
+}
+function haltTick() {
+  const R = race, h = R.halt, now = realClock();
+  if (!h) return;
+  if (!h.end) { if (!h.mine && !h.free && now - h.at > 20000) { h.free = true; haltShow(); } return; }
+  const c = Math.ceil((h.end - now) / 1000);
+  if (c > 0 && c <= 3 && c < h.count) { h.count = c; pop(String(c), 700); beep(440, 440, .14, 'square', .06); }
+  if (now < h.end || now - R.held - (h.end - h.at) < R.last) return;
+  R.held += h.end - h.at; R.haltN = h.n; R.halt = null; S.mode = 'play';
+  pop('Вперёд!', 800); beep(880, 880, .35, 'square', .07);
+}
+/* свернул игру: пауза ставится сама */
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden || !race) return;
+  if (race.halt?.end) setTimeout(() => { if (document.hidden && race) { haltTick(); racePause(); } }, Math.max(0, race.halt.end - realClock()) + 400);
+  else racePause();
+});
+
+/* ---------- Вспышка выстрела: у каждого скина своя ---------- */
+const MAGIC = {pink: '#ff4fa0', classic: '#1f9dff', hermione: '#ff6a1a', snape: '#7a3cff', bellatrix: '#e8102e', voldemort: '#12d94a', gold: '#ffb400'}, WAND = {hermione: 1, snape: 1, bellatrix: 1, voldemort: 1};
+/* звезда с острыми лучами и мягкая полоска для молнии */
+const burstTex = canvasTex(256, 256, (g, w) => {
+  g.translate(w / 2, w / 2);
+  for (let i = 0; i < 18; i++) {
+    const r = i % 2 ? 78 : 124 - i % 3 * 12, s = g.createRadialGradient(0, 0, 8, 0, 0, r); s.addColorStop(0, 'rgba(255,255,255,1)'); s.addColorStop(.5, 'rgba(255,255,255,.75)'); s.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = s; g.save(); g.rotate(i * Math.PI / 9); g.beginPath(); g.moveTo(0, -13); g.lineTo(r, 0); g.lineTo(0, 13); g.fill(); g.restore();
+  }
+}), boltTex = canvasTex(32, 4, (g, w, h) => { const s = g.createLinearGradient(0, 0, w, 0); [[0, 0], [.3, .85], [.5, 1], [.7, .85], [1, 0]].forEach(([k, a]) => s.addColorStop(k, `rgba(255,255,255,${a})`)); g.fillStyle = s; g.fillRect(0, 0, w, h); });
+const flashes = [true, false].map(mine => {
+  const g = new THREE.Group(), soft = {transparent: true, depthWrite: false, fog: false, toneMapped: false};
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({map: softTex, ...soft})), core = new THREE.Sprite(new THREE.SpriteMaterial({map: softTex, ...soft}));
+  const mat = new THREE.MeshBasicMaterial({...soft, map: boltTex}), ring = new THREE.Sprite(new THREE.SpriteMaterial({map: burstTex, ...soft})), beam = new THREE.Group();
+  /* ломаный луч из палочки: цветной снаружи, белый внутри */
+  const hot = new THREE.MeshBasicMaterial({...soft, map: boltTex, color: '#ffffff'}), flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  for (const m of [mat, hot]) for (let i = 0; i < 9; i++) { const o = new THREE.Mesh(flat, m); o.userData.i = i; beam.add(o); }
+  g.add(halo, core, ring, beam); g.visible = false; g.traverse(o => { if (!o.isGroup) o.renderOrder = 4; }); scene.add(g);
+  return {mine, g, halo, core, ring, beam, mat, hot, t: 9, bend: []};
+});
+function flash(mine) {
+  const f = flashes[mine ? 0 : 1], k = mine ? look : foe.userData.k, c = lin(MAGIC[k] || MAGIC.classic);
+  f.t = 0; for (const m of [f.halo.material, f.ring.material, f.mat]) m.color.copy(c); f.ring.material.rotation = rnd(0, 1); f.beam.visible = !!WAND[k];
+  f.bend = Array.from({length: 10}, (_, i) => i ? (i % 2 ? 1 : -1) * rnd(.25, .8) : 0);
+  for (const o of f.beam.children) {
+    const i = o.userData.i, a = f.bend[i], b = f.bend[i + 1], w = o.material === f.hot ? .24 : .75;
+    o.position.set((a + b) / 2, 0, -i * 1.4 - .7); o.scale.set(w, 1, Math.hypot(b - a, 1.4) + .1);
+    o.rotation.y = Math.atan2(a - b, 1.4);
+  }
+}
+function flashDraw(dt) {
+  for (const f of flashes) {
+    f.t += dt; const q = f.t / .42;
+    f.g.visible = q < 1 && !!race && (f.mine || foe.visible);
+    if (!f.g.visible) continue;
+    const p = f.mine ? hero.position : foe.position, a = 1 - q;
+    f.g.position.set(p.x, p.y + 1.15, p.z - 1.9);
+    f.halo.scale.setScalar(3 + 3.4 * Math.sqrt(q)); f.halo.material.opacity = a;
+    f.core.scale.setScalar(2.2 * a + .2); f.core.material.opacity = a;
+    f.ring.scale.setScalar(3 + 3.6 * Math.sqrt(q)); f.ring.material.opacity = a; f.mat.opacity = Math.min(1, a * 1.5); f.hot.opacity = a;
+  }
+}
+
+/* ---------- Сколько снежков осталось: показываем под пингвином при броске и подборе ---------- */
+const ammoTex = [0, 1, 2, 3, 4].map(n => canvasTex(256, 80, (g, w, h) => {
+  g.fillStyle = 'rgba(43,31,77,.95)'; g.beginPath(); g.arc(40, 40, 36, Math.PI / 2, Math.PI * 1.5); g.arc(w - 40, 40, 36, -Math.PI / 2, Math.PI / 2); g.fill();
+  for (let i = 0; i < 4; i++) { const x = 44 + i * 56; g.beginPath(); g.arc(x, 40, 19, 0, 7); if (i < n) { g.fillStyle = '#fff'; g.fill(); g.fillStyle = 'rgba(110,170,235,.55)'; g.beginPath(); g.arc(x + 4, 45, 11, 0, 7); g.fill(); } else { g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 4; g.stroke(); } }
+}));
+const ammo = new THREE.Sprite(new THREE.SpriteMaterial({map: ammoTex[0], fog: false, toneMapped: false, depthTest: false, transparent: true}));
+ammo.renderOrder = 6; ammo.visible = false; scene.add(ammo);
+let ammoT = 0;
+const ammoShow = () => { ammoT = 1.5; ammo.material.map = ammoTex[clamp(S.balls, 0, 4)]; };
+function ammoDraw(dt) {
+  ammoT = Math.max(0, ammoT - dt); ammo.visible = !!race && ammoT > 0;
+  if (!ammo.visible) return;
+  const k = 1 + .25 * clamp((ammoT - 1.3) / .2, 0, 1);
+  ammo.position.set(S.x, .25, 2); ammo.scale.set(2.3 * k, .72 * k, 1); ammo.material.opacity = Math.min(1, ammoT * 3);
 }
 
 /* ---------- Окно гонки ---------- */
@@ -2832,18 +2940,20 @@ const net = (() => {
   }
   function hear(q) {
     const f = race.foe;
-    f.lost = q && q.on ? 0 : f.lost || clock();
+    f.left = !q; /* сам вышел, а не потерял связь */
+    f.lost = q && q.on ? 0 : f.lost || realClock();
     if (!q || q.n !== race.n) return;
     const num = (s, n) => { const a = String(s ?? '').split(',').map(Number); return a.length >= n && a.every(Number.isFinite) ? a : null; };
     const s = q.s !== f.raw && num(f.raw = q.s, 9);
     if (s) {
+      if (s[11] > 0) haltHear(s[11], s[12], s[13]);
       f.d = clamp(s[0], 0, LEN + 60); f.v = clamp(s[1], 0, 150); f.pull = !!s[9];
       if (s[10] > f.golds) { f.golds = s[10]; if (S.boss) { S.boss.hit = 1.1; beep(500, 1100, .2, 'triangle', .07); } } f.lane = clamp(s[2] | 0, 0, 4); f.t = Math.min(s[8], clock());
       if (s[3] > f.jumpN) { f.jumpN = s[3]; foeJump(clamp(s[4], 0, 16)); }
       if (s[5] > f.rollN) { f.rollN = s[5]; foeRoll(); }
       f.slow = s[6] ? Math.max(f.slow, .25) : f.slow; f.shield = s[7];
     }
-    const b = num(q.ball, 4); if (b && b[0] > f.ballN) { f.ballN = b[0]; lob(false, clamp(b[1] | 0, 0, 4), b[2], b[3], b[0]); beep(300, 900, .12, 'triangle', .06); }
+    const b = num(q.ball, 4); if (b && b[0] > f.ballN) { f.ballN = b[0]; lob(false, clamp(b[1] | 0, 0, 4), b[2], b[3], b[0]); flash(false); beep(300, 900, .12, 'triangle', .06); }
     const h = num(q.hit, 2); if (h && h[0] > f.hitN) { f.hitN = h[0]; if (h[1] < 2) hitFoe(h[1]); if (!h[1]) f.slow = 1.15; }
     if (q.got && q.got.length !== f.seen) { for (const id of String(q.got).slice(f.seen).split(',')) if (id) gone(+id); f.seen = q.got.length; }
     const z = num(q.boss, 2); if (z && ZONES[z[0]]) f.boss[z[0]] = z[1];
@@ -2887,10 +2997,10 @@ const net = (() => {
     /* положение: до девяти раз в секунду, а смена полосы, прыжок и кувырок сразу */
     pulse(stop) {
       if (race?.kind !== 'net' || !my) return;
-      const now = performance.now(), key = [S.lane, race.jumpN, race.rollN, S.slow > 0, S.shield, S.mode, race.pull, race.golds].join();
+      const now = performance.now(), key = [S.lane, race.jumpN, race.rollN, S.slow > 0, S.shield, S.mode, race.pull, race.golds, ...race.mark].join();
       if (!stop && now - sent < (key === lastS ? 110 : 35)) return;
       sent = now; lastS = key;
-      my.update({s: [S.dist.toFixed(2), S.mode === 'play' ? S.v.toFixed(2) : 0, S.lane, race.jumpN, race.jumpV, race.rollN, S.slow > 0 ? 1 : 0, S.shield, Math.round(clock()), race.pull ? 1 : 0, race.golds].join()}).catch(() => {});
+      my.update({s: [S.dist.toFixed(2), S.v.toFixed(2), S.lane, race.jumpN, race.jumpV, race.rollN, S.slow > 0 ? 1 : 0, S.shield, Math.round(clock()), race.pull ? 1 : 0, race.golds, ...race.mark].join()}).catch(() => {});
     }
   };
 })();
