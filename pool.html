@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Бильярд на двоих</title>
-<meta name="claude:search" content="Браузерный бильярд «восьмёрка» на двоих: игра по сети через комнату с кодом или вдвоём на одном экране. Кии с характеристиками сила, прицел, вращение и время, столы, подкрутка, настройки шкалы силы и колеса прицела. Пул, 8-ball, billiards, two players.">
+<meta name="claude:search" content="Браузерный бильярд «восьмёрка» на двоих: игра по сети через комнату с кодом или вдвоём на одном экране, плюс бот четырёх сложностей. Кии с характеристиками сила, прицел, вращение и время, столы, подкрутка, настройки шкалы силы и колеса прицела. Пул, 8-ball, billiards, two players.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Unbounded:wght@700;900&display=swap">
 <style>
 :root{color-scheme:dark;--ink:#f6efe2;--dim:#b9aec4;--bg:#1d1426;--card:#2e2139;--line:#4a3858;--hot:#f2b544;--hotd:#a8701a;--red:#e5484d;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
@@ -93,7 +93,7 @@ input{background:var(--card);border:2px solid var(--line);border-radius:12px;pad
   <canvas id="hero"></canvas>
   <h1>Бильярд на двоих</h1>
   <label class="name">Твоё имя <input id="myname" maxlength="12" autocomplete="off"></label>
-  <div class="col"><button id="bnet">Играть по сети</button><button id="bduo">Вдвоём на этом экране</button></div>
+  <div class="col"><button id="bnet">Играть по сети</button><button id="bduo">Вдвоём на этом экране</button><button id="bbot">Против бота</button></div>
   <div class="col"><button class="soft" id="bcues">Кии</button><button class="soft" id="bset">Настройки</button><button class="soft" id="brules">Правила</button></div>
   <p id="stats"></p>
 </section>
@@ -412,15 +412,16 @@ function setState(s) {
 }
 
 function startGame(o) {
-  G = {mode: o.mode, table: o.table, names: o.names, cues: o.cues, me: o.me ?? 0, turn: o.first, seed: o.seed, n: 0, groups: [0, 0], phase: 'break', hand: 2, over: -1, why: '', b: rack(o.seed), paid: false};
+  G = {mode: o.mode, table: o.table, names: o.names, cues: o.cues, me: o.me ?? 0, level: o.level ?? 0, prize: Math.round(TABLES[o.table].prize * (o.mode === 'bot' ? BOTS[o.level].pay : 1)), turn: o.first, seed: o.seed, n: 0, groups: [0, 0], phase: 'break', hand: 2, over: -1, why: '', b: rack(o.seed), paid: false};
   sim = null; drops.length = 0; quat.forEach((_, i) => { quat[i] = newRot(); skinCv[i].dirty = 1; });
-  $('home').hidden = $('page').hidden = true; $('stage').hidden = false; $('over').hidden = true; $('chat').hidden = G.mode === 'duo';
+  $('home').hidden = $('page').hidden = true; $('stage').hidden = false; $('over').hidden = true; $('chat').hidden = G.mode !== 'net';
   wide();
   layout(); newTurn(); toast(`Разбивает ${G.names[G.turn]}`); ding(520, 780); cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame);
 }
 /* на телефоне стол во весь экран; iPhone так не умеет, там стол просто повёрнут */
 const wide = () => { if (touch && !document.fullscreenElement) document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); };
 function newTurn() {
+  G.bot = null;
   A.pow = A.pull = A.a = A.b = 0; A.call = -1; A.drag = null; aimNice(); $('power').style.setProperty('--pw', 0); spinDot(); closeOver();
   const c = G.cues[G.turn]; G.limit = (TABLES[G.table].time || 30) + c.st[3] * 2; G.until = performance.now() + G.limit * 1e3; G.tick = 99; powerCue(); hud();
   if (mine() && G.mode === 'net') { buzz(60); }
@@ -431,10 +432,12 @@ function aimNice() { const c = G.b[0]; let top = 1e9, t = null; for (const b of 
 const legal = id => G.phase === 'break' || (G.groups[G.turn] ? onEight() ? id === 8 : groupOf(id) === G.groups[G.turn] : id !== 8);
 
 function shoot(p) {
-  if (!mine()) return; const c = G.cues[G.turn], T = TABLES[G.table];
+  if (!mine()) return; const T = TABLES[G.table];
   if (T.call && onEight() && A.call < 0) { toast('Сначала выбери лузу для восьмёрки', 1); ding(300); return; }
-  const v = (600 + 40 * c.st[0]) * (.03 * p + .97 * p * p * .55 + .97 * p * .45) * (G.phase === 'break' ? 1.15 : 1), r3 = x => Math.round(x * 1e3) / 1e3, k = .35 + .065 * c.st[2];
-  const shot = {vx: r3(Math.cos(A.ang) * v), vy: r3(Math.sin(A.ang) * v), a: r3(A.a * k * .8), b: r3(A.b * k), call: A.call, p: r3(p)};
+  fire(p);
+}
+function fire(p) {
+  const r3 = x => Math.round(x * 1e3) / 1e3, shot = shotOf(A.ang, p, A.a, A.b, A.call, G.cues[G.turn], G.phase === 'break');
   G.b[0].x = r3(G.b[0].x); G.b[0].y = r3(G.b[0].y); G.n++;
   if (G.mode === 'net') net.shot(shot);
   play(shot);
@@ -454,14 +457,14 @@ function after(say) {
 }
 function foulTime() { G.n++; G.by = G.me; G.turn = 1 - G.turn; G.hand = G.phase === 'break' ? 2 : 1; A.drag = null; const text = 'Время вышло. ' + (G.hand === 2 ? 'Разбивает ' : 'Ставит биток: ') + G.names[G.turn]; if (G.mode === 'net') net.settled(text); after({text, bad: 1}); }
 function gameOver() {
-  hud(); $('stage').classList.add('idle'); if (G.paid) return; G.paid = true; const win = G.over, T = TABLES[G.table], got = G.mode === 'duo' || win === G.me ? T.prize : Math.round(T.prize * .3);
+  hud(); $('stage').classList.add('idle'); if (G.paid) return; G.paid = true; const win = G.over, got = G.mode === 'duo' || win === G.me ? G.prize : G.quit ? 0 : Math.round(G.prize * (G.mode === 'bot' ? .1 : .3)); if (G.mode === 'bot') own.bot[G.level][win === G.me ? 0 : 1]++;
   own.coins += got; own.games++; if (G.mode === 'net' && win === G.me) own.wins++; save(); ding(...(G.mode === 'duo' || win === G.me ? [520, 660, 780, 1040] : [440, 330])); const g = G;
   setTimeout(() => { if (G === g) finale(win, got); }, 1300);
 }
 function finale(win, got) {
-  const title = G.mode === 'duo' ? `Победа: ${G.names[win]}!` : win === G.me ? 'Победа!' : `Победа: ${G.names[win]}`, text = `${G.why.replace(/!$/, "")}. Монеты: +${got}.`;
+  const title = G.mode === 'duo' ? `Победа: ${G.names[win]}!` : win === G.me ? 'Победа!' : `Победа: ${G.names[win]}`, text = `${G.why.replace(/!$/, "")}. ${got ? `Монеты: +${got}.` : 'Монет нет.'}`;
   if (G.mode === 'net') { leaveStage(); return net.result(title, text); }
-  const g = G; openOver(el('h2', {textContent: title}), el('p', {textContent: text}), row([['Ещё партию', () => startGame({...g, mode: 'duo', first: 1 - win, seed: Math.random() * 2 ** 31 | 0})], ['Выйти', () => { leaveStage(); home(); }, 1]]));
+  const g = G; openOver(el('h2', {textContent: title}), el('p', {textContent: text}), row([['Ещё партию', () => startGame({...g, first: 1 - win, seed: Math.random() * 2 ** 31 | 0})], ['Выйти', () => { leaveStage(); home(); }, 1]]));
 }
 function leaveStage() { cancelAnimationFrame(raf); G = sim = null; $('stage').hidden = true; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
 
@@ -475,7 +478,7 @@ function layout() {
   bed = el('canvas', {width: c.width, height: c.height}); const g = bed.getContext('2d'), k = V.k * V.dpr; g.setTransform(k, 0, 0, k, V.ox * V.dpr, V.oy * V.dpr); drawTable(g, TABLES[G.table]); skinCv.forEach(c => c.dirty = 1); powerCue(); hud();
 }
 function powerCue() {
-  const c = $('pc'), p = $('power'); if (!G) return; const w = c.width = p.offsetWidth * 2, h = c.height = p.offsetHeight * 2, g = c.getContext('2d'), L = Math.max(w, h); if (h > w) { g.translate(w / 2, 14); g.rotate(-Math.PI / 2); } else { g.translate(14, h / 2); g.rotate(Math.PI); }
+  const c = $('pc'), p = $('power'); if (!G) return; const w = c.width = p.offsetWidth * 2, h = c.height = p.offsetHeight * 2, g = c.getContext('2d'), L = Math.max(w, h); if (!w || !h) return; if (h > w) { g.translate(w / 2, 14); g.rotate(-Math.PI / 2); } else { g.translate(14, h / 2); g.rotate(Math.PI); }
   drawCue(g, G.cues[G.turn].id, L * 1.05, Math.max(1, 1500 / L));
 }
 function trace(c, dx, dy) { /* первый шар или борт на пути битка */
@@ -483,7 +486,7 @@ function trace(c, dx, dy) { /* первый шар или борт на пути
   const wx = dx > 0 ? (W - BR - c.x) / dx : dx < 0 ? (-W + BR - c.x) / dx : 1e9, wy = dy > 0 ? (H - BR - c.y) / dy : dy < 0 ? (-H + BR - c.y) / dy : 1e9, m = Math.min(wx, wy); return m < t ? {t: Math.max(0, m), hit: null} : {t, hit};
 }
 function guide(g, c) {
-  const T = TABLES[G.table], dx = Math.cos(A.ang), dy = Math.sin(A.ang); if (T.blind || G.mode === 'duo' && !OPT.line) { g.strokeStyle = '#fff8'; g.lineWidth = .5; g.setLineDash([1.5, 2]); g.beginPath(); g.moveTo(c.x + dx * 6, c.y + dy * 6); g.lineTo(c.x + dx * 24, c.y + dy * 24); g.stroke(); g.setLineDash([]); return; }
+  const T = TABLES[G.table], dx = Math.cos(A.ang), dy = Math.sin(A.ang); if (T.blind || G.mode !== 'net' && !OPT.line) { g.strokeStyle = '#fff8'; g.lineWidth = .5; g.setLineDash([1.5, 2]); g.beginPath(); g.moveTo(c.x + dx * 6, c.y + dy * 6); g.lineTo(c.x + dx * 24, c.y + dy * 24); g.stroke(); g.setLineDash([]); return; }
   const {t, hit} = trace(c, dx, dy), x = c.x + dx * t, y = c.y + dy * t, line = (a, b, p, q) => { g.beginPath(); g.moveTo(a, b); g.lineTo(p, q); g.stroke(); }; g.lineWidth = .55; g.lineCap = 'round'; g.strokeStyle = '#ffffffd9';
   if (t > BR * 2) line(c.x + dx * BR, c.y + dy * BR, x - dx * BR, y - dy * BR); g.beginPath(); g.arc(x, y, BR - .25, 0, TAU);
   if (hit && !legal(hit.id)) { g.strokeStyle = '#ff4d55'; g.lineWidth = .9; g.stroke(); const q = BR * .68; line(x - q, y - q, x + q, y + q); return; }
@@ -492,7 +495,7 @@ function guide(g, c) {
   const tx = dx - cut * nx, ty = dy - cut * ny, l = Math.hypot(tx, ty); if (l > .03) line(x + tx / l * BR, y + ty / l * BR, x + tx / l * BR + tx * L * .8, y + ty / l * BR + ty * L * .8);
 }
 function frame(now) {
-  raf = requestAnimationFrame(frame); if (!G) return; const dt = Math.min(.1, (now - last) / 1e3); if (G.mode === 'duo' && now - last > 500) G.until += now - last; last = now; tick(dt); draw(now / 1e3);
+  raf = requestAnimationFrame(frame); if (!G) return; const dt = Math.min(.1, (now - last) / 1e3); if (G.mode !== 'net' && now - last > 500) G.until += now - last; last = now; tick(dt); draw(now / 1e3);
 }
 function tick(dt) {
   for (let i = drops.length; i--;) if ((drops[i].t += dt) > .4) drops.splice(i, 1);
@@ -503,6 +506,7 @@ function tick(dt) {
   }
   if (G.over >= 0) return; const leftT = (G.until - performance.now()) / 1e3, p = $('p' + G.turn).firstElementChild; p.style.setProperty('--p', clamp(leftT / G.limit * 100, 0, 100) + '%'); p.style.setProperty('--c', leftT < 8 ? '#ff4d55' : '#fff');
   const s = Math.ceil(leftT); if (s < G.tick && s <= 5 && s > 0 && mine()) { knock(.3, 1500, .05, 8, 1200); } G.tick = s;
+  if (G.mode === 'bot' && G.turn !== G.me) return botTick(dt);
   if (leftT <= 0) { if (mine()) foulTime(); else if (leftT < -12) foulTime(); }
   if (G.mode === 'net') net.pulse();
 }
@@ -529,7 +533,7 @@ function hud() {
   [0, 1].forEach(i => { const p = $('p' + i), gr = G.groups[i]; p.classList.toggle('turn', G.turn === i && G.over < 0); p.querySelector('.ava i').textContent = (G.names[i][0] || '?').toUpperCase(); p.querySelector('b').textContent = G.names[i];
     const ids = !gr ? [] : left(gr) ? G.b.filter(b => b.on && groupOf(b.id) === gr).map(b => b.id) : [8], key = ids.join() + '|' + gr; const s = p.querySelector('.bs'); if (s.key !== key) { s.key = key; s.replaceChildren(...(ids.length ? ids.map(id => el('img', {src: icon(id), alt: id})) : [el('em', {textContent: 'стол открыт'})])); }
     if (G.turn !== i) p.firstElementChild.style.setProperty('--p', '0%'); });
-  $('pot').replaceChildren(T.prize.toLocaleString('ru'), el('small', {textContent: T.name})); $('stage').classList.toggle('idle', !mine());
+  $('pot').replaceChildren(G.prize.toLocaleString('ru'), el('small', {textContent: T.name})); $('stage').classList.toggle('idle', !mine());
 }
 let toastT = 0;
 function toast(text, bad) { const e = $('toast'); e.textContent = text; e.className = bad ? 'bad' : ''; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, bad ? 3600 : 2400); }
@@ -539,7 +543,7 @@ const closeOver = () => { $('over').hidden = true; };
 const row = list => el('div', {className: 'col'}, ...list.map(([t, f, soft]) => el('button', {textContent: t, className: soft ? 'soft' : '', onclick: () => { wake(); knock(.2, 1200, .05); f(); }})));
 $('over').onclick = e => { if (e.target === $('over') && G && G.over < 0) closeOver(); };
 $('menu').onclick = () => openOver(el('h2', {textContent: 'Меню'}), ...settings(true), row([['Вернуться к игре', closeOver], ['Сдаться', () => openOver(el('h2', {textContent: 'Сдаться?'}), el('p', {textContent: 'Партия засчитается как проигранная.'}), row([['Играть дальше', closeOver], ['Да, сдаюсь', giveUp, 1]])), 1]]));
-function giveUp() { if (!G || G.over >= 0) return closeOver(); if (G.mode === 'duo') { leaveStage(); return home(); } if (sim) { settle(sim.w); sim = null; } closeOver(); G.n++; G.by = G.me; G.over = 1 - G.me; G.why = G.names[G.me] + ' сдаётся'; net.settled(); gameOver(); }
+function giveUp() { if (!G || G.over >= 0) return closeOver(); if (G.mode === 'duo') { leaveStage(); return home(); } if (sim && G.mode === 'bot') return closeOver(), toast('Дождись, пока шары остановятся'); if (sim) { settle(sim.w); sim = null; } closeOver(); G.n++; G.by = G.me; G.over = 1 - G.me; G.why = G.names[G.me] + ' сдаётся'; G.quit = true; if (G.mode === 'net') net.settled(); gameOver(); }
 $('chat').onclick = () => openOver(el('div', {className: 'says'}, ...CHAT.map((t, i) => el('button', {className: 'soft', textContent: t, onclick: () => { closeOver(); bubble(G.me, t); net.say(i); }}))));
 
 /* ---------- Управление ---------- */
@@ -606,15 +610,15 @@ function settings(live) {
     line('Шкала силы', 'С какой стороны стола', seg('side', 'Слева', 'Справа', live)), line('Положение шкалы', 'Вдоль борта или внизу', seg('flat', 'Стоит', 'Лежит', live)),
     line('Тянуть с любого места', 'Иначе только от начала шкалы', seg('any', 'Выкл', 'Вкл')), line('Колесо прицела', 'Полоска сбоку для точной наводки', seg('wheel', 'Выкл', 'Вкл', live)),
     line('Прицел касанием', 'Кий повернётся туда, куда нажмёшь', seg('tap', 'Выкл', 'Вкл')), line('Чувствительность кия', 'Как быстро он крутится за пальцем', el('div', {className: 'seg'}, el('button', {textContent: '−', ariaLabel: 'Меньше', onclick: ch(-1)}), out, el('button', {textContent: '+', ariaLabel: 'Больше', onclick: ch(1)}))),
-    line('Линии прицела', 'Только для игры на одном экране', seg('line', 'Выкл', 'Вкл')), line('Сообщения соперника', 'Фразы и смайлы по сети', seg('chat', 'Выкл', 'Вкл')))];
+    line('Линии прицела', 'Для игры без сети', seg('line', 'Выкл', 'Вкл')), line('Сообщения соперника', 'Фразы и смайлы по сети', seg('chat', 'Выкл', 'Вкл')))];
 }
 function rules() {
   const li = ['Разбой: хотя бы один шар в лузу или четыре шара до борта. Иначе разбивает соперник.', 'Кто первым забил после разбоя, тот играет этой группой: сплошные (1–7) или полосатые (9–15).', 'Забиваешь свой шар, ходишь ещё раз.', 'Фол: биток в лузе, первым задет чужой шар, после касания никто не дошёл до борта, вышло время. Соперник ставит биток куда хочет.', 'Забери всю группу и забей восьмёрку. Забьёшь её раньше или с фолом, проиграешь.', 'На некоторых столах лузу для восьмёрки надо выбрать до удара.'];
   page('Правила', el('div', {className: 'item'}, ...li.map(t => el('span', {textContent: t}))), row([['Назад', home, 1]]));
 }
-function tables(go, back) {
+function tables(go, back, pay = 1) {
   page('Выбери стол', el('div', {className: 'grid'}, ...TABLES.map((T, i) => { const c = el('canvas', {width: 600, height: 340}), g = c.getContext('2d'); g.setTransform(1.98, 0, 0, 1.98, 300, 170); drawTable(g, T); const need = T.need - own.games;
-    return el('div', {className: 'item'}, c, el('div', {className: 'row'}, el('b', {textContent: T.name}), el('span', {textContent: `Победа: ${T.prize.toLocaleString('ru')}`})), el('p', {textContent: T.note}), row([[need > 0 ? `Осталось сыграть партий: ${need}` : 'Играть', () => need > 0 || go(i)]])); })), row([['Назад', back, 1]]));
+    return el('div', {className: 'item'}, c, el('div', {className: 'row'}, el('b', {textContent: T.name}), el('span', {textContent: `Победа: ${Math.round(T.prize * pay).toLocaleString('ru')}`})), el('p', {textContent: T.note}), row([[need > 0 ? `Осталось сыграть партий: ${need}` : 'Играть', () => need > 0 || go(i)]])); })), row([['Назад', back, 1]]));
   document.querySelectorAll('#pb .grid button').forEach((b, i) => b.disabled = TABLES[i].need > own.games);
 }
 function duo() {
@@ -625,6 +629,92 @@ function duo() {
 $('exit').onclick = () => location.href = 'index.html'; $('bcues').onclick = () => cues(); $('bset').onclick = () => page('Настройки', ...settings(false), row([['Назад', home, 1]])); $('brules').onclick = rules; $('bduo').onclick = duo;
 $('myname').value = own.name; $('myname').oninput = e => { own.name = e.target.value.replace(/\|/g, '').trim(); save(); };
 home(); document.fonts?.ready.then(() => { if (!G && !$('home').hidden) hero(); });
+
+/* ---------- Бот: прокручивает удары на той же физике и выбирает лучший ---------- */
+/* hand: дрожание руки в радианах, sims: сколько ударов успевает представить, pay: доля приза */
+const BOTS = [
+  {name: 'Лёгкий', who: 'Новичок', hand: .03, sims: 14, cue: 1, pay: .3, note: 'Часто мажет и не думает наперёд'},
+  {name: 'Средний', who: 'Любитель', hand: .011, sims: 70, cue: 4, pay: .6, note: 'Простые шары забивает, сложные как повезёт'},
+  {name: 'Сложный', who: 'Мастер', hand: .0032, sims: 320, cue: 8, pay: 1, note: 'Крутит биток и думает о следующем ударе'},
+  {name: 'Невозможный', who: 'Машина', hand: 0, sims: 1500, cue: 12, pay: 2, note: 'Не мажет, бьёт от бортов и просчитывает всё'},
+];
+const MOUTH = POCKETS.map(([x, y]) => x ? [Math.sign(x) * 125.2, Math.sign(y) * 61.7] : [0, Math.sign(y) * 65.5]);
+/* свободен ли коридор от точки к точке */
+function lane(B, x, y, X, Y, skip) {
+  const dx = X - x, dy = Y - y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+  return B.every(b => { if (!b.id || !b.on || skip.includes(b.id)) return true; const p = (b.x - x) * ux + (b.y - y) * uy; if (p < -BR || p > l + BR) return true; return Math.abs((b.x - x) * uy - (b.y - y) * ux) > 2 * BR + .05 || p < 0 && Math.hypot(b.x - x, b.y - y) > 2 * BR || p > l && Math.hypot(b.x - X, b.y - Y) > 2 * BR; });
+}
+const targetsOf = (S, seat) => { const g = S.groups[seat], own = S.b.filter(b => b.id && b.on && (g ? groupOf(b.id) === g : b.id !== 8)); return own.length ? own : S.b.filter(b => b.on && b.id === 8); };
+/* прямые удары: угол кия и насколько это просто, от 0 до 1 */
+function direct(S, seat, c = S.b[0]) {
+  const out = [];
+  for (const t of targetsOf(S, seat)) MOUTH.forEach(([px, py], j) => {
+    const dx = px - t.x, dy = py - t.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, side = j === 1 || j === 4; if (side && Math.abs(uy) < .5) return;
+    const gx = t.x - ux * 2 * BR, gy = t.y - uy * 2 * BR, D = Math.hypot(gx - c.x, gy - c.y) || 1, cut = ((gx - c.x) * ux + (gy - c.y) * uy) / D; if (cut < .18 || Math.abs(gx) > W - BR + .5 || Math.abs(gy) > H - BR + .5) return;
+    if (!lane(S.b, t.x, t.y, px, py, [t.id]) || !lane(S.b, c.x, c.y, gx, gy, [t.id])) return;
+    out.push({t, j, ux, uy, gx, gy, ang: Math.atan2(gy - c.y, gx - c.x), ease: cut * (side ? Math.abs(uy) : 1) / (1 + (d * (1 + D / 90)) / 130)});
+  });
+  return out.sort((a, b) => b.ease - a.ease);
+}
+/* удар своим шаром от борта: лузу отражаем в борту */
+function banks(S, seat) {
+  const c = S.b[0], out = [];
+  for (const t of targetsOf(S, seat)) MOUTH.forEach(([px, py], j) => { for (const [k, m] of [[0, W - BR], [0, BR - W], [1, H - BR], [1, BR - H]]) {
+    if (k ? Math.sign(py) === Math.sign(m) : Math.sign(px) === Math.sign(m) && px) continue;
+    const qx = k ? px : 2 * m - px, qy = k ? 2 * m - py : py, dx = qx - t.x, dy = qy - t.y, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d, gx = t.x - ux * 2 * BR, gy = t.y - uy * 2 * BR, D = Math.hypot(gx - c.x, gy - c.y) || 1, cut = ((gx - c.x) * ux + (gy - c.y) * uy) / D;
+    if (cut < .35 || Math.abs(gx) > W - BR || Math.abs(gy) > H - BR || !lane(S.b, c.x, c.y, gx, gy, [t.id])) continue; out.push({t, j, ux, uy, ease: cut / (1 + (d + D) / 150)});
+  } });
+  return out.sort((a, b) => b.ease - a.ease);
+}
+const shotOf = (ang, p, a, b, call, cue, brk) => { const v = (600 + 40 * cue.st[0]) * (.03 * p + .97 * p * p * .55 + .97 * p * .45) * (brk ? 1.15 : 1), r3 = x => Math.round(x * 1e3) / 1e3, k = .35 + .065 * cue.st[2]; return {vx: r3(Math.cos(ang) * v), vy: r3(Math.sin(ang) * v), a: r3(a * k * .8), b: r3(b * k), call, p: r3(p)}; };
+/* любовь к ударам от борта: красота важнее простоты, если шар всё равно падает */
+const BANK = 32;
+/* один мысленный удар: чем кончится по правилам и какая останется позиция */
+function imagine(s, deep) {
+  const real = G, me = G.turn, b = copy(G.b); if (s.x !== undefined) { b[0].x = s.x; b[0].y = s.y; } const shot = shotOf(s.ang, s.p, s.a || 0, s.b || 0, -1, G.cues[me], G.phase === 'break');
+  const w = world(b); w.was = b.filter(o => o.on).map(o => o.id); strike(b[0], shot.vx, shot.vy, shot.a, shot.b); settle(w);
+  const e = w.pots.find(p => p[0] === 8); s.call = e ? e[1] : s.j ?? -1; const S = G = {...real, b, groups: [...real.groups], n: real.n + 1}; try { judge(w, s.call); } finally { G = real; }
+  const n = w.pots.filter(p => p[0]).length;
+  if (S.over >= 0) return S.over === me ? 1000 : -1000; if (S.phase === 'break') return S.turn === me ? -20 : -150;
+  if (S.turn === me) { const q = deep ? direct(S, me) : []; return 100 + n * 2 + (deep ? (q[0]?.ease || 0) * 70 + (q[1]?.ease || 0) * 15 : 0) + (s.bank && G.turn === me ? BANK : 0); }
+  const q = deep ? direct(S, 1 - me)[0]?.ease || 0 : 0; return (S.hand ? -70 : 0) - q * 40;
+}
+function* plan(L) {
+  const B = BOTS[L], S = G, me = S.turn, deep = L > 1, brk = S.phase === 'break'; let left = B.sims, best = null;
+  const tryIt = s => { left--; const v = imagine(s, deep) + (L < 3 ? (s.ease || 0) * 60 : 0); if (!best || v > best.v) { best = {...s, v}; if (S.bot) S.bot.best = best; } return v; };
+  const c = {x: S.b[0].x, y: S.b[0].y}, r3 = v => Math.round(v * 1e3) / 1e3;
+  if (brk) { const top = S.b.filter(b => b.id).sort((a, b) => a.x - b.x)[0]; for (let i = 0; i < [1, 4, 16, 60][L]; i++) { const y = L ? (i % 5 - 2) * 9 : 0, x = -W / 2 - (i % 3) * 3; if (!free(x, y)) continue; tryIt({x, y, ang: Math.atan2(top.y - y, top.x - x) + (i / 5 | 0) * .0035 * (i % 2 ? 1 : -1), p: L ? 1 : .8}); yield; } return best; }
+  /* биток в руке: ставим так, чтобы шар и луза были на одной линии */
+  let starts = [null];
+  if (S.hand) { starts = []; for (const t of targetsOf(S, me)) MOUTH.forEach(([px, py], j) => { const d = Math.hypot(px - t.x, py - t.y), ux = (px - t.x) / d, uy = (py - t.y) / d; if ((j === 1 || j === 4) && Math.abs(uy) < .55 || !lane(S.b, t.x, t.y, px, py, [t.id])) return; for (const turn of L > 1 ? [0, .35, -.35] : [0]) for (const far of [22, 42]) { const q = Math.cos(turn), z = Math.sin(turn), x = r3(t.x - ux * 2 * BR - (ux * q - uy * z) * far), y = r3(t.y - uy * 2 * BR - (uy * q + ux * z) * far); if (free(x, y) && lane(S.b, x, y, t.x - ux * 2 * BR, t.y - uy * 2 * BR, [t.id])) starts.push({x, y, e: 1 / (1 + d / 100) * q}); } }); starts.sort((a, b) => b.e - a.e); starts = starts.slice(0, [1, 3, 10, 24][L]); if (!starts.length) starts = [null]; }
+  const list = []; for (const s of starts) for (const d of direct(S, me, s ? {x: s.x, y: s.y} : c).slice(0, s ? 1 : 12)) list.push({ang: d.ang, j: d.j, ease: d.ease, ...(s ? {x: s.x, y: s.y} : {})}); list.sort((a, b) => b.ease - a.ease);
+  if (!L && list.length) { const k = list[Math.random() * Math.min(3, list.length) | 0]; imagine(k, false); return {...k, p: .45, v: 1}; }
+  const spins = L < 2 ? [[0, 0]] : L === 2 ? [[0, 0], [0, -.8], [0, .8]] : [[0, 0], [0, -.9], [0, .9], [0, -.45], [.7, 0], [-.7, 0], [.6, -.6], [-.6, -.6]];
+  for (const [a, b] of spins) for (const p of L < 2 ? [.35, .55] : [.28, .45, .65, .88]) for (const s of list) { if (left < B.sims * .35) break; tryIt({...s, p, a, b}); yield; }
+  /* от борта: угол подбираем веером, потому что шар о борт теряет скорость */
+  if (L > 1) for (const k of banks(S, me).slice(0, L > 2 ? 14 : 4)) { if (left < B.sims * .2 || L === 2 && best?.v > 100) break; for (const p of [.5, .75]) for (let i = -5; i <= 5; i++) { const q = Math.cos(i * .028), z = Math.sin(i * .028), ux = k.ux * q - k.uy * z, uy = k.uy * q + k.ux * z; if (left <= 0) break; tryIt({ang: Math.atan2(k.t.y - uy * 2 * BR - c.y, k.t.x - ux * 2 * BR - c.x), p, j: k.j, bank: 1, ease: 0}); yield; } }
+  /* ничего не падает: перебираем весь круг, заодно находятся удары битком от борта */
+  if (!best || best.v < 100) { const from = starts[0] || {}, turn = Math.random() * TAU; for (let i = 0; i < [8, 40, 200, 1100][L] && (L > 2 || left > -120); i++) { tryIt({...from, ang: turn + i * 2.399963, p: [.5, .8, .35][i % 3], ease: 0}); if (L === 3 && best.v >= 100 && i > 300) break; yield; } }
+  if (best.v < -60) { const t = targetsOf(S, me)[0]; if (L < 1) best = {ang: Math.atan2(t.y - c.y, t.x - c.x), p: .4}; }
+  return best;
+}
+const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(TAU * Math.random());
+function shaky(s, L) { const h = BOTS[L].hand; return {...s, ang: s.ang + gauss() * h, p: clamp(s.p * (1 + gauss() * h * 4), .08, 1)}; }
+/* ход бота: подумал, поставил биток, навёл кий, потянул, ударил */
+function botTick(dt) {
+  const k = G.bot ||= {gen: plan(G.level), t: 0, s: null}; k.t += dt;
+  if (!k.s) { /* на слабом телефоне думает не дольше пяти секунд и берёт лучшее из найденного */
+    const end = performance.now() + clamp(dt * 500, 9, 45); let r; do r = k.gen.next(); while (!r.done && performance.now() < end); if (r.done || k.t > 5 && k.best) { k.s = shaky(r.done ? r.value : k.best, G.level); k.at = Math.max(k.t, .7); const c = G.b[0]; k.from = {x: c.x, y: c.y, ang: A.ang}; } return; }
+  const s = k.s, q = clamp((k.t - k.at) / .8, 0, 1), e = q * q * (3 - 2 * q), c = G.b[0]; if (k.t < k.at) return;
+  if (s.x !== undefined) { c.x = k.from.x + (s.x - k.from.x) * e; c.y = k.from.y + (s.y - k.from.y) * e; } A.ang = k.from.ang + near(s.ang - k.from.ang) * e; A.a = s.a || 0; A.b = s.b || 0; A.call = TABLES[G.table].call && onEight() ? s.call ?? s.j ?? -1 : -1; spinDot();
+  const pull = clamp((k.t - k.at - .95) / .55, 0, 1); A.pow = s.p * pull; $('power').style.setProperty('--pw', A.pow);
+  if (pull >= 1) { if (s.x !== undefined) { c.x = s.x; c.y = s.y; } A.ang = s.ang; G.bot = null; fire(s.p); $('power').style.setProperty('--pw', 0); }
+}
+function versus() {
+  own.bot ||= [[0, 0], [0, 0], [0, 0], [0, 0]];
+  page('Против бота', el('div', {className: 'grid'}, ...BOTS.map((B, i) => { const [w, l] = own.bot[i]; return el('div', {className: 'item'}, el('b', {textContent: B.name}), el('p', {textContent: B.note + '.'}), cuePic(B.cue), el('p', {textContent: `Монеты за победу: ${Math.round(B.pay * 100)}% приза стола.` + (w + l ? ` Счёт с ботом: ${w}:${l}.` : '')}), row([['Выбрать', () => tables(t => startGame({mode: 'bot', level: i, table: t, names: [own.name || 'Игрок', B.who], cues: [cueOf(own.cue, own.lv[own.cue] || 1), cueOf(B.cue, 1)], me: 0, first: Math.random() < .5 ? 0 : 1, seed: Math.random() * 2 ** 31 | 0}), versus, B.pay)]])); })), row([['Назад', home, 1]]));
+}
+$('bbot').onclick = versus;
 
 /* ---------- Связь: те же комнаты Firebase, что и у гонки пингвинов ---------- */
 const net = (() => {
