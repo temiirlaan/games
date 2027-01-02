@@ -139,22 +139,24 @@ function strike(b, vx, vy, a, k) {
   b.vx = vx; b.vy = vy; const q = 1.25 / BR;
   b.wx = -vy * q * k; b.wy = vx * q * k; b.wz = -Math.sqrt(vx * vx + vy * vy) * q * a;
 }
-function cloth(b, dt) {
+/* покрытие: во сколько раз слабее трение, трение качения, затухание винта, отскок от борта */
+const FELT = {slide: 1, roll: 1, twist: 1, ec: EC}, ICE = {slide: .3, roll: .36, twist: .45, ec: .86};
+function cloth(b, dt, F) {
   if (b.vx !== 0 || b.vy !== 0 || b.wx !== 0 || b.wy !== 0) {
-    const ux = b.vx - BR * b.wy, uy = b.vy + BR * b.wx, u = Math.sqrt(ux * ux + uy * uy), full = 3.5 * SLIDE * dt;
+    const ux = b.vx - BR * b.wy, uy = b.vy + BR * b.wx, u = Math.sqrt(ux * ux + uy * uy), grip = SLIDE * F.slide, full = 3.5 * grip * dt;
     if (u > full) {
-      const ax = -SLIDE * ux / u * dt, ay = -SLIDE * uy / u * dt, q = 2.5 / BR;
+      const ax = -grip * ux / u * dt, ay = -grip * uy / u * dt, q = 2.5 / BR;
       b.vx += ax; b.vy += ay; b.wx += q * ay; b.wy -= q * ax;
     } else {
       b.vx -= ux / 3.5; b.vy -= uy / 3.5;
-      const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy), n = v - ROLL * dt * (1 - u / full);
+      const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy), n = v - ROLL * (v < 5 ? 1 : F.roll) * dt * (1 - u / full);
       if (n <= .05) b.vx = b.vy = b.wx = b.wy = 0; else { b.vx *= n / v; b.vy *= n / v; b.wx = -b.vy / BR; b.wy = b.vx / BR; }
     }
   }
-  if (b.wz > 0) b.wz = Math.max(0, b.wz - TWIST * dt); else if (b.wz < 0) b.wz = Math.min(0, b.wz + TWIST * dt);
+  if (b.wz > 0) b.wz = Math.max(0, b.wz - TWIST * F.twist * dt); else if (b.wz < 0) b.wz = Math.min(0, b.wz + TWIST * F.twist * dt);
 }
-function bounce(b, nx, ny, soft) {
-  const vn = b.vx * nx + b.vy * ny, tx = -ny, ty = nx, e = soft ? .55 : EC, slip = b.vx * tx + b.vy * ty - BR * b.wz, top = MU * (1 + e) * -vn;
+function bounce(b, nx, ny, soft, F) {
+  const vn = b.vx * nx + b.vy * ny, tx = -ny, ty = nx, e = soft ? .55 : F.ec, slip = b.vx * tx + b.vy * ty - BR * b.wz, top = MU * (1 + e) * -vn;
   const j = Math.max(-top, Math.min(top, -slip / 3.5));
   b.vx += -(1 + e) * vn * nx + j * tx; b.vy += -(1 + e) * vn * ny + j * ty; b.wz -= 2.5 * j / BR;
   /* борт выше центра шара: гасит накат к борту */
@@ -205,7 +207,7 @@ function step(w) {
         w.hear?.(1, v, p, q);
       }
     } else if (kind) {
-      const v = bounce(p, nx, ny, kind === 3);
+      const v = bounce(p, nx, ny, kind === 3, w.on);
       if (kind === 2) { w.hits[p.id] = true; w.rail = true; }
       w.hear?.(2, v, p);
     }
@@ -220,10 +222,10 @@ function step(w) {
       }
     }
   }
-  for (let i = 0; i < n; i++) if (B[i].on) cloth(B[i], DT);
+  for (let i = 0; i < n; i++) if (B[i].on) cloth(B[i], DT, w.on);
   w.t += DT;
 }
-const world = b => ({b, t: 0, first: -1, rail: false, hits: {}, pots: []});
+const world = (b, ice) => ({b, on: ice ? ICE : FELT, t: 0, first: -1, rail: false, hits: {}, pots: []});
 const moving = w => w.b.some(b => b.on && (b.vx !== 0 || b.vy !== 0 || b.wx !== 0 || b.wy !== 0));
 function settle(w, max = 40) { while (moving(w) && w.t < max) step(w); stop(w); return w; }
 function stop(w) { for (const b of w.b) { b.vx = b.vy = b.wx = b.wy = b.wz = 0; b.x = Math.round(b.x * 1e3) / 1e3; b.y = Math.round(b.y * 1e3) / 1e3; } }
@@ -258,7 +260,9 @@ const TABLES = [
   {name: 'Париж', prize: 700, need: 9, art: 'lily', glow: '#a866ff', cloth: '#7a4fb0', wood: '#2c2a3a', trim: '#d8d2e8', note: 'Восьмёрку надо заказывать', call: 1},
   {name: 'Лас-Вегас', prize: 1200, need: 14, art: 'suits', glow: '#ff3560', cloth: '#3c4a63', wood: '#5a1420', trim: '#ffcf5a', note: 'Короткая линия прицела, заказ восьмёрки', call: 1, short: 1},
   {name: 'Токио', prize: 2000, need: 20, art: 'wave', glow: '#ff6ba6', cloth: '#a8385a', wood: '#16161d', trim: '#f4f0ea', note: 'Без линий прицела, на ход 20 секунд', time: 20, call: 1, blind: 1},
+  {name: 'Каток', prize: 300, need: 0, art: 'ice', glow: '#8fe3ff', cloth: '#4f9fcb', wood: '#24506e', trim: '#dff3ff', note: 'Лёд: шары скользят и катятся вдвое дальше', ice: 1},
 ];
+const ORDER = [0, 6, 1, 2, 3, 4, 5]; /* на экране каток второй, а номера столов не меняются: они ходят по сети */
 const CHAT = ['Красиво!', 'Повезло)', 'Ой!', 'Спасибо!', 'Ну держись', 'Хороший удар', 'Ещё партию?', 'Думай быстрее', '❤️', '😘', '😂', '😭', '🔥', '😏', '👏', '🤯'];
 
 /* ---------- Копилка и настройки ---------- */
@@ -378,6 +382,22 @@ function ornament(g, T) { /* рисунок бледный: шары и лини
     const S = [SHAPE.spade, SHAPE.heart, SHAPE.club, SHAPE.diamond]; grid(21.2, 15.875, (x, y, i, j) => { const k = (i + j * 2) % 4; at(x, y, .82, S[k]); fill(k % 2 ? .3 : .16, k % 2 ? '#ff6a78' : hi); });
     for (const x of [-W, W]) for (const y of [-H, H]) for (let r = 12; r <= 36; r += 6) { ring(x, y, r); line(.22, .5, T.trim); }
     at(0, 0, 1, () => poly(g, 12, 25, 21)); fill(.8, T.cloth); fill(.25, lo); line(.4, .7, T.trim); ring(0, 0, 18); line(.3, .4, T.trim); at(0, 0, 2.7, SHAPE.spade); fill(.3, T.trim);
+  } else if (T.art === 'ice') {
+    const rn = i => { const v = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };
+    /* толща льда: светлые и тёмные пятна, пузырьки */
+    for (let i = 0; i < 26; i++) { const x = (rn(i) * 2 - 1) * W, y = (rn(i + 40) * 2 - 1) * H, r = 14 + rn(i + 80) * 30, q = g.createRadialGradient(x, y, 0, x, y, r), c = i % 2 ? '#eafaff' : '#0d4a78'; q.addColorStop(0, c); q.addColorStop(1, c + '00'); g.globalAlpha = i % 2 ? .17 : .2; g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    for (let i = 0; i < 90; i++) { ring((rn(i + 200) * 2 - 1) * W, (rn(i + 300) * 2 - 1) * H, .25 + rn(i + 400) * .75); fill(.16); line(.3, .15, '#fff'); }
+    /* трещины с ветками */
+    const crack = (x, y, a, l, w, n) => { const P = [[x, y]]; for (let i = 0; i < l; i++) { a += (rn(n + i * 3) - .5) * .9; x += Math.cos(a) * 4.6; y += Math.sin(a) * 4.6; P.push([x, y]); if (w > .3 && rn(n + i * 7 + 1) < .34) crack(x, y, a + (rn(n + i) < .5 ? -1 : 1) * (.6 + rn(n + i * 5) * .5), 2 + rn(n + i * 2) * 5 | 0, w * .55, n + i * 31 + 9); } for (const [o, c, al, k] of [[.35, '#0b3f66', .3, 1.5], [0, '#ffffff', .5, 1]]) { g.beginPath(); P.forEach(p => g.lineTo(p[0] + o, p[1] + o)); line(al, w * k, c); } };
+    crack(-W, -22, .25, 15, .55, 3); crack(W, 30, 3.5, 17, .6, 60); crack(34, -H, 1.9, 10, .45, 130); crack(-58, H, -1.1, 9, .45, 210);
+    /* следы коньков */
+    for (let i = 0; i < 46; i++) { const r = 30 + rn(i + 500) * 130, x = (rn(i + 600) * 2 - 1) * W, y = (rn(i + 700) * 2 - 1) * H, a = rn(i + 800) * TAU; ring(x - Math.cos(a) * r, y - Math.sin(a) * r, r, a - .05 - rn(i) * .3, a + .1 + rn(i + 9) * .25); line(.1 + .16 * rn(i + 900), .14 + .18 * rn(i + 950), '#fff'); }
+    /* снежинка в круге */
+    ring(0, 0, 21); fill(.12, lo); line(.5, .7, '#fff'); ring(0, 0, 19.2); line(.28, .3, '#fff'); g.lineCap = 'round';
+    for (let i = 0; i < 6; i++) { g.save(); g.rotate(i * TAU / 6); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -15.5); for (const [y, l] of [[-5, 3], [-8.6, 4.2], [-12, 2.8]]) { g.moveTo(-l, y - l * .75); g.lineTo(0, y); g.lineTo(l, y - l * .75); } line(.55, .85, '#fff'); g.restore(); }
+    /* иней у бортов */
+    for (const [x, y, w2, h2, a, b, c, d] of [[-W, -H, W * 2, 13, 0, -H, 0, 13 - H], [-W, H - 13, W * 2, 13, 0, H, 0, H - 13], [-W, -H, 13, H * 2, -W, 0, 13 - W, 0], [W - 13, -H, 13, H * 2, W, 0, W - 13, 0]]) { const q = g.createLinearGradient(a, b, c, d); q.addColorStop(0, '#f4fcff'); q.addColorStop(1, '#f4fcff00'); g.globalAlpha = .42; g.fillStyle = q; g.fillRect(x, y, w2, h2); }
+    for (let i = 0; i < 420; i++) { const s = i % 4, u = rn(i + 1000) * 2 - 1, d = rn(i + 1500) ** 2 * 11; g.globalAlpha = .25 + .5 * rn(i + 2000); g.fillStyle = '#fff'; g.beginPath(); g.arc(s < 2 ? u * W : (s === 2 ? -1 : 1) * (W - d), s < 2 ? (s ? -1 : 1) * (H - d) : u * H, .18 + rn(i + 2500) * .42, 0, TAU); g.fill(); }
   } else {
     const r = 10.58; for (let j = 0, y = -H; y < H + r * 2; y += r / 2, j++) for (let x = -W + (j % 2 ? r : 0); x < W + r * 2; x += r * 2) { ring(x, y, r); g.globalAlpha = 1; g.fillStyle = T.cloth; g.save(); g.clip(); fill(1, mix(T.cloth, -.08 - .1 * Math.hypot(x / W, y / H))); for (const q of [r - .2, r * .72, r * .44]) { ring(x, y, q); line(.17, .5); } g.restore(); }
     for (const [x, y, s, a] of [[0, 0, 4.2, 0], [-88, 30, 2, .5], [-74, 41, 1.1, 1], [90, -32, 2, .2], [76, -43, 1.1, .8], [-40, -38, 1.2, .3], [42, 37, 1.2, .7]]) { at(x, y, s, SHAPE.sakura, a); fill(.5, mix(T.cloth, -.3)); fill(.26, '#ffd9e6'); line(.3, .4); ring(x, y, s * .8); fill(.35, '#ffd9e6'); }
@@ -514,7 +534,7 @@ function fire(p) {
   play(shot);
 }
 function play(shot) {
-  const w = world(G.b); w.was = G.b.filter(b => b.on).map(b => b.id); w.hear = touchFx; trails.forEach(T => T.length = 0); w.fall = (b, j) => { const P = POCKETS[j], c = b.id ? '#ffd257' : '#ff4d55'; flash(P[0], P[1], 24, c, .55, 1); burst(P[0] * .97, P[1] * .94, 20, c, 110, .7, 1.5, -P[0] * .25, -P[1] * .5); drops.push({id: b.id, x: b.x, y: b.y, j, t: 0}); knock(.5, 380, .22, 1.5, 120); buzz(20); };
+  const w = world(G.b, TABLES[G.table].ice); w.was = G.b.filter(b => b.on).map(b => b.id); w.hear = touchFx; trails.forEach(T => T.length = 0); w.fall = (b, j) => { const P = POCKETS[j], c = b.id ? '#ffd257' : '#ff4d55'; flash(P[0], P[1], 24, c, .55, 1); burst(P[0] * .97, P[1] * .94, 20, c, 110, .7, 1.5, -P[0] * .25, -P[1] * .5); drops.push({id: b.id, x: b.x, y: b.y, j, t: 0}); knock(.5, 380, .22, 1.5, 120); buzz(20); };
   G.by = G.turn; sim = {w, shot, lag: -.07, ang: Math.atan2(shot.vy, shot.vx), pull: shot.p, go: false}; closeOver(); $('toast').hidden = true; hud();
 }
 function finish() {
@@ -555,7 +575,7 @@ const mix2 = hex => '#' + [1, 3, 5].map(i => Math.round((parseInt(hex.substr(i, 
 function fxTick(dt) {
   shake = Math.max(0, shake - dt); for (let i = flashes.length; i--;) if ((flashes[i].t += dt) > flashes[i].life) flashes.splice(i, 1);
   for (let i = parts.length; i--;) { const p = parts[i]; if ((p.t += dt) > p.life) { parts.splice(i, 1); continue; } const d = Math.exp(-dt * 3.2); p.vx *= d; p.vy *= d; p.x += p.vx * dt; p.y += p.vy * dt; }
-  for (const b of G.b) { const T = trails[b.id]; if (sim?.go && b.on && b.vx * b.vx + b.vy * b.vy > 9e3) { T.push([b.x, b.y]); if (T.length > 9) T.shift(); } else if (T.length) T.shift(); }
+  for (const b of G.b) { const T = trails[b.id]; if (sim?.go && b.on && b.vx * b.vx + b.vy * b.vy > 9e3) { if (TABLES[G.table].ice && T.length && bed) { const q = bed.getContext('2d'), k = V.k * V.dpr, p = T[T.length - 1]; q.setTransform(k, 0, 0, k, V.ox * V.dpr, V.oy * V.dpr); q.globalAlpha = .1; q.lineWidth = .32; q.strokeStyle = '#fff'; q.beginPath(); q.moveTo(...p); q.lineTo(b.x, b.y); q.stroke(); q.globalAlpha = 1; } T.push([b.x, b.y]); if (T.length > 9) T.shift(); } else if (T.length) T.shift(); }
 }
 function fxUnder(g) { /* следы быстрых шаров */
   if (!OPT.fx) return; g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
@@ -621,7 +641,8 @@ function draw(t) {
   if (call || sim?.shot.call >= 0) POCKETS.forEach(([x, y], j) => { const sel = j === (sim ? sim.shot.call : A.call); if (!sel && (sim || A.call >= 0 && !my)) return; g.beginPath(); g.arc(x, y, sel ? 9 : 8 + Math.sin(t * 5), 0, TAU); g.lineWidth = sel ? 1.6 : .7; g.strokeStyle = sel ? '#ffd257' : '#fff9'; g.stroke(); });
   if (ready && G.hand === 2) { g.fillStyle = '#ffffff12'; g.fillRect(-W, -H, W / 2, H * 2); }
   const ext = sim ? 1 : 0, bx = b => b.x + (ext && sim.go ? b.vx * sim.lag : 0), by = b => b.y + (ext && sim.go ? b.vy * sim.lag : 0);
-  for (const b of G.b) if (b.on) { const x = bx(b), y = by(b); shine(g, x + x * .012 + .3, y + 1.9 + y * .01, BR * 1.75, '#000000', .8); } g.globalAlpha = 1; fxUnder(g);
+  for (const b of G.b) if (b.on) { const x = bx(b), y = by(b); shine(g, x + x * .012 + .3, y + 1.9 + y * .01, BR * 1.75, '#000000', TABLES[G.table].ice ? .5 : .8); } g.globalAlpha = 1;
+  if (TABLES[G.table].ice) { for (const b of G.b) if (b.on) { const im = skinCv[b.id]; if (!im.width) continue; const z = im.width / k; g.save(); g.translate(bx(b) + .5, by(b) + BR * 1.25); g.scale(1, -.86); g.globalAlpha = .3; g.drawImage(im, -z / 2, -z / 2, z, z); g.restore(); } } fxUnder(g);
   /* в начале своего хода нужные шары подсвечены */
   if (my && OPT.fx && G.phase !== 'break') { const q = (performance.now() - turnAt) / 1e3; if (q < 2.6) { g.globalCompositeOperation = 'lighter'; for (const b of G.b) if (b.id && b.on && legal(b.id)) shine(g, b.x, b.y, BR * 2.5, '#ffe9b0', Math.abs(Math.sin(q * 3.6)) * .75 * clamp((2.6 - q) * 2, 0, 1)); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; } }
   $('wheel').classList.toggle('fine', !!my && onBall()); if (ready && !A.drag?.cue) guide(g, c);
@@ -724,9 +745,9 @@ function rules() {
   page('Правила', el('div', {className: 'item'}, ...li.map(t => el('span', {textContent: t}))), row([['Назад', home, 1]]));
 }
 function tables(go, back, pay = 1) {
-  page('Выбери стол', el('div', {className: 'grid'}, ...TABLES.map((T, i) => { const c = el('canvas', {width: 600, height: 340}), g = c.getContext('2d'); g.setTransform(1.98, 0, 0, 1.98, 300, 170); drawTable(g, T); const need = T.need - own.games;
+  page('Выбери стол', el('div', {className: 'grid'}, ...ORDER.map(i => { const T = TABLES[i], c = el('canvas', {width: 600, height: 340}), g = c.getContext('2d'); g.setTransform(1.98, 0, 0, 1.98, 300, 170); drawTable(g, T); const need = T.need - own.games;
     return el('div', {className: 'item'}, c, el('div', {className: 'row'}, el('b', {textContent: T.name}), el('span', {textContent: `Победа: ${Math.round(T.prize * pay).toLocaleString('ru')}`})), el('p', {textContent: T.note}), row([[need > 0 ? `Осталось сыграть партий: ${need}` : 'Играть', () => need > 0 || go(i)]])); })), row([['Назад', back, 1]]));
-  document.querySelectorAll('#pb .grid button').forEach((b, i) => b.disabled = TABLES[i].need > own.games);
+  document.querySelectorAll('#pb .grid button').forEach((b, i) => b.disabled = TABLES[ORDER[i]].need > own.games);
 }
 function duo() {
   tables(t => { const seat = i => { const has = CUES.filter(q => own.lv[q.id]), key = i ? 'cue2' : 'cue'; if (!own.lv[own[key]]) own[key] = 0; const box = el('div', {className: 'item'}); const show = () => { const q = own[key], k = d => () => { own[key] = has[(has.findIndex(x => x.id === q) + d + has.length) % has.length].id; save(); show(); };
@@ -779,7 +800,7 @@ const BANK = 32;
 /* один мысленный удар: чем кончится по правилам и какая останется позиция */
 function imagine(s, deep) {
   const real = G, me = G.turn, b = copy(G.b); if (s.x !== undefined) { b[0].x = s.x; b[0].y = s.y; } const shot = shotOf(s.ang, s.p, s.a || 0, s.b || 0, -1, G.cues[me], G.phase === 'break');
-  const w = world(b); w.was = b.filter(o => o.on).map(o => o.id); strike(b[0], shot.vx, shot.vy, shot.a, shot.b); settle(w);
+  const w = world(b, TABLES[real.table].ice); w.was = b.filter(o => o.on).map(o => o.id); strike(b[0], shot.vx, shot.vy, shot.a, shot.b); settle(w);
   const e = w.pots.find(p => p[0] === 8); s.call = e ? e[1] : s.j ?? -1; const S = G = {...real, b, groups: [...real.groups], n: real.n + 1}; try { judge(w, s.call); } finally { G = real; }
   const n = w.pots.filter(p => p[0]).length;
   if (S.over >= 0) return S.over === me ? 1000 : -1000; if (S.phase === 'break') return S.turn === me ? -20 : -150;
@@ -839,7 +860,7 @@ const net = (() => {
     db.ref('.info/serverTimeOffset').on('value', s => off = s.val() || 0); db.ref('.info/connected').on('value', s => { if (s.val() && my) here(); });
   }
   const here = () => { my.child('on').onDisconnect().set(false); my.child('on').set(true).catch(() => {}); };
-  const card = () => ({skin: TAG + own.cue + '.' + (own.lv[own.cue] || 1), on: true, ready: false, n: 0, boss: (own.name || '') + '|' + table});
+  const card = () => ({skin: TAG + own.cue + '.' + (own.lv[own.cue] || 1) + '.2', on: true, ready: false, n: 0, boss: (own.name || '') + '|' + table});
   const win = (title, text, buttons, c = '') => page(title, ...(c ? [el('div', {className: 'code', textContent: c})] : []), el('p', {id: 'nt', textContent: text}), row(buttons));
   const fail = (e, text) => { busy = false; console.warn('net', e); win('Не вышло', e.message === 'blocked' || e.message === 'timeout' ? 'Нет связи с сервером. Проверь интернет или открой игру на сайте temiirlaan.github.io/games.' : text, [['Назад', lobby]]); };
   const seatOf = (q, i) => { const [, c, l] = String(q.skin).split('.').map(Number), id = CUES[c] ? c : 0, [n, t] = String(q.boss || '').split('|'); return {cue: cueOf(id, clamp(l | 0, 1, 4)), name: n.slice(0, 12) || 'Игрок ' + (i + 1), table: TABLES[+t] ? +t : 0}; };
@@ -856,7 +877,8 @@ const net = (() => {
     if (!room || G) return; const q = other, now = [!!q, q?.on, q?.ready, meReady, q?.skin, q?.boss].join(); if (now === status) return; status = now;
     const pre = after ? after[1] + ' ' : '', title = after?.[0] || 'Комната', go = after ? 'Реванш' : 'Готов', t = TABLES[isHost ? table : q ? seatOf(q, 0).table : 0].name;
     if (!q) return win(title, pre + 'Отправь ссылку или продиктуй код. Начнём, когда оба нажмут «Готов».', [['Отправить ссылку', share], ['Выйти', leave, 1]], code);
-    const who = seatOf(q, isHost ? 1 : 0); win(title, pre + (!q.on ? 'Соперник пропал из сети. Ждём.' : meReady ? q.ready ? 'Начинаем!' : `Ждём, когда ${who.name} нажмёт «${go}».` : q.ready ? `${who.name} ждёт тебя! Жми «${go}».` : `В комнате ${who.name}, кий «${CUES[who.cue.id].name}». Стол: ${t}.`), [...(meReady ? [] : [[go, ready]]), ['Сменить кий', () => cues(() => { status = ''; my?.update({skin: card().skin}).catch(() => {}); show(); }), 1], ['Выйти', leave, 1]], code);
+    const who = seatOf(q, isHost ? 1 : 0); if (isHost && TABLES[table].ice && !/\.2$/.test(q.skin)) return win(title, `У ${who.name} открыта старая версия игры, катка в ней ещё нет. Пусть обновит страницу и зайдёт снова.`, [['Выйти', leave, 1]], code);
+    win(title, pre + (!q.on ? 'Соперник пропал из сети. Ждём.' : meReady ? q.ready ? 'Начинаем!' : `Ждём, когда ${who.name} нажмёт «${go}».` : q.ready ? `${who.name} ждёт тебя! Жми «${go}».` : `В комнате ${who.name}, кий «${CUES[who.cue.id].name}». Стол: ${t}.`), [...(meReady ? [] : [[go, ready]]), ['Сменить кий', () => cues(() => { status = ''; my?.update({skin: card().skin}).catch(() => {}); show(); }), 1], ['Выйти', leave, 1]], code);
   }
   function heard(v) {
     if (!room) return; if (!v || !v.host || !isHost && v.guest !== uid) return closed(); const id = isHost ? v.guest : v.host, q = id && v.p?.[id];
