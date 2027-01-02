@@ -2308,7 +2308,7 @@ const post = (() => {
 
 /* ---------- Управление ---------- */
 const MOVES = {
-  left() { if (S.lane > 0 && !held()) { S.lane--; beep(360, 460, .07, 'sine', .05); } }, right() { if (S.lane < LANES.length - 1 && !held()) { S.lane++; beep(360, 460, .07, 'sine', .05); } },
+  left() { if (S.lane > 0 && !held()) { S.lane--; S.rest = 0; beep(360, 460, .07, 'sine', .05); } }, right() { if (S.lane < LANES.length - 1 && !held()) { S.lane++; S.rest = 0; beep(360, 460, .07, 'sine', .05); } },
   up() { if (held()) return; jumpWish = .2; rollWish = 0; }, down() { if (held()) return; rollWish = .3; jumpWish = 0; }
 };
 const held = () => race && !alive();
@@ -2321,18 +2321,23 @@ addEventListener('keydown', e => {
   if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) S.mode === 'pause' ? start() : pause();
 });
 /* Свайпы. Срабатывают на ходу, не дожидаясь, пока палец поднимут. Не отрывая пальца, можно сделать следующий */
-const swipes = new Map(), SWIPE = 26;
-$('c').addEventListener('pointerdown', e => { if (!e.button && S.mode === 'play') swipes.set(e.pointerId, {x: e.clientX, y: e.clientY, last: '', t: performance.now()}); });
+/* Один мах всегда одна полоса, какой бы длины он ни был. Следующая полоса в ту же сторону: поднять палец или остановить его на мгновение */
+const swipes = new Map(), SWIPE = 26, still = (o, e) => { o.sx = e.clientX; o.sy = e.clientY; o.st = e.timeStamp; };
+$('c').addEventListener('pointerdown', e => { if (!e.button && S.mode === 'play') { const o = {x: e.clientX, y: e.clientY, last: '', t: performance.now()}; still(o, e); swipes.set(e.pointerId, o); } });
 addEventListener('pointermove', e => {
   const o = swipes.get(e.pointerId);
   if (!o || S.mode !== 'play') return;
+  /* время берём из самого касания: если кадр подвис, события приходят пачкой, но скорость пальца считается верно */
+  if (o.last && e.timeStamp - o.lt > 90 && Math.hypot(e.clientX - o.lx, e.clientY - o.ly) < 14) { o.last = ''; o.x = o.lx; o.y = o.ly; }
+  if (e.timeStamp - o.st > 110) { if (o.last && Math.hypot(e.clientX - o.sx, e.clientY - o.sy) < 14) { o.last = ''; o.x = o.sx; o.y = o.sy; } still(o, e); }
+  o.lx = e.clientX; o.ly = e.clientY; o.lt = e.timeStamp;
   const dx = e.clientX - o.x, dy = e.clientY - o.y, side = Math.abs(dx) > Math.abs(dy), way = side ? dx < 0 ? 'left' : 'right' : dy < 0 ? 'up' : 'down', far = side ? Math.abs(dx) : Math.abs(dy);
-  /* то же направление подряд просит более длинный ход, чтобы один мах не перекинул через две полосы */
-  if (far < (way === o.last ? 96 : SWIPE)) return;
-  MOVES[way](); o.x = e.clientX; o.y = e.clientY; o.last = way;
+  if (way === o.last) { if (far > 6) { o.x = e.clientX; o.y = e.clientY; } return; }
+  if (far < (o.last ? 36 : SWIPE)) return;
+  MOVES[way](); o.did = 1; still(o, e); o.x = e.clientX; o.y = e.clientY; o.last = way;
 });
 /* короткое касание без свайпа: бросок снежка в гонке */
-addEventListener('pointerup', e => { const o = swipes.get(e.pointerId); if (o && race && !o.last && performance.now() - o.t < 400) throwBall(); });
+addEventListener('pointerup', e => { const o = swipes.get(e.pointerId); if (o && race && !o.did && performance.now() - o.t < 400) throwBall(); });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => swipes.delete(e.pointerId));
 const touch = () => {
   document.body.classList.add('touch');
