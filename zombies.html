@@ -21,10 +21,16 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #hud{position:fixed;inset:calc(12px + var(--t)) calc(14px + var(--r)) auto calc(14px + var(--l));display:flex;gap:10px;align-items:center;pointer-events:none}
 #hud div{background:rgba(30,28,38,.88);border-radius:12px;padding:8px 13px;font-weight:700;font-size:15px;line-height:1.25;font-variant-numeric:tabular-nums;box-shadow:0 4px 0 rgba(12,10,18,.5)}
 #hud b{color:var(--gold);font:400 20px/1 "Russo One",Rubik,sans-serif;margin-left:3px}
-#stick{position:fixed;left:0;top:0;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.05) 40%,rgba(255,255,255,.2));border:2px solid rgba(255,255,255,.55);box-shadow:0 0 0 2px rgba(24,18,36,.22),inset 0 0 0 1px rgba(24,18,36,.16)}
-#stick::before,#stick::after{content:"";position:absolute;top:50%;margin-top:-8px;border:8px solid transparent}
-#stick::before{left:0;border-right-color:rgba(255,255,255,.75);border-left-width:0;margin-left:7px}#stick::after{right:0;border-left-color:rgba(255,255,255,.75);border-right-width:0;margin-right:7px}
-#stick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.5);border:2px solid rgba(255,255,255,.8);box-shadow:0 2px 8px rgba(24,18,36,.35)}#pause{margin-left:auto;pointer-events:auto;width:48px;padding:0}
+.pad{position:fixed;bottom:calc(18px + var(--b));width:88px;height:88px;padding:0;border-radius:50%;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.6);box-shadow:0 0 0 2px rgba(24,18,36,.25);touch-action:none}
+.pad::before{content:"";position:absolute;left:50%;top:50%;border:17px solid transparent}
+.pad::after{content:"";position:absolute;inset:-26px -18px}
+#padL{left:calc(16px + var(--l))}#padL::before{border-right:24px solid rgba(255,255,255,.92);border-left-width:0;margin:-17px 0 0 -15px}
+#padR{right:calc(16px + var(--r))}#padR::before{border-left:24px solid rgba(255,255,255,.92);border-right-width:0;margin:-17px 0 0 -9px}
+.pad.on,.pad:active{transform:scale(.94);background:rgba(255,255,255,.46);box-shadow:0 0 0 2px rgba(24,18,36,.25)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;grid-column:1/-1;background:#1b1922;border-radius:14px;padding:4px}
+.row .seg button{width:auto;height:44px;border-radius:11px;background:none;font-size:16px;color:#c9c5d3}.row .seg button::after{content:none}
+.row .seg button[aria-checked=true]{background:var(--gold);color:#3b1d00}
+#pause{margin-left:auto;pointer-events:auto;width:48px;padding:0}
 #way{position:fixed;left:calc(14px + var(--l));right:calc(14px + var(--r));top:calc(68px + var(--t));height:10px;border-radius:5px;border:2px solid rgba(30,28,38,.88);background:rgba(30,28,38,.75);overflow:hidden}
 #way i{display:block;height:100%;width:100%;background:linear-gradient(#ffe48a,#ffb81f);transform-origin:0 0;transform:scaleX(0)}
 .boss{position:fixed;left:0;top:0;width:124px;margin:-46px 0 0 -62px;text-align:center;font:400 25px/1 "Russo One",Rubik,sans-serif;pointer-events:none;-webkit-text-stroke:5px #7a0f14;paint-order:stroke fill}
@@ -59,7 +65,7 @@ h1{clear:both;margin:0;padding-top:8px;font:400 clamp(32px,9vw,50px)/1.05 "Russo
 .row input{width:100%;height:40px;margin:0;accent-color:var(--gold);cursor:pointer;touch-action:none}
 .row output{min-width:60px;text-align:right;font-size:16px;font-variant-numeric:tabular-nums;color:var(--gold)}
 .row.off input,.row.off output{opacity:.4}
-@media(max-height:380px){#sound{padding:12px 18px}#sound[open]{gap:8px}}
+@media(max-height:380px){#sound{padding:12px 18px}#sound[open]{gap:8px}#sound h2{display:none}.seg{grid-column:auto}.row .seg button{height:34px;padding:0 10px;font-size:15px}.row input{height:32px}}
 #up3{grid-column:1/-1;display:flex!important;justify-content:center;align-items:baseline;gap:10px!important}
 #shop small{font-weight:500;font-size:13px;color:#c9c5d3}
 #shop b{color:var(--gold);font-size:15px}
@@ -79,9 +85,9 @@ h1{clear:both;margin:0;padding-top:8px;font:400 clamp(32px,9vw,50px)/1.05 "Russo
 <div class="boss" hidden><span></span><div><i></i></div></div>
 <div class="boss" hidden><span></span><div><i></i></div></div>
 <div id="pop" aria-live="polite"></div>
-<div id="stick" hidden><i></i></div>
+<button class="pad" id="padL" aria-label="Влево" tabindex="-1" hidden></button><button class="pad" id="padR" aria-label="Вправо" tabindex="-1" hidden></button>
 <main id="menu">
-  <div id="head"><a class="back" href="index.html">‹ Все игры</a><button id="snd">Звуки</button><h1 id="title">Зомби из рекламы</h1><p id="msg">Загружаю шоссе…</p></div>
+  <div id="head"><a class="back" href="index.html">‹ Все игры</a><button id="snd">Настройки</button><h1 id="title">Зомби из рекламы</h1><p id="msg">Загружаю шоссе…</p></div>
   <div id="sheet">
     <div id="pick"><button id="prev" aria-label="Предыдущий уровень">‹</button><div><span id="lvl"></span><small id="who"></small></div><button id="next" aria-label="Следующий уровень">›</button></div>
     <button id="go" disabled>В бой</button>
@@ -90,7 +96,8 @@ h1{clear:both;margin:0;padding-top:8px;font:400 clamp(32px,9vw,50px)/1.05 "Russo
   </div>
 </main>
 <dialog id="sound" aria-labelledby="soundT">
-  <h2 id="soundT">Звуки</h2>
+  <h2 id="soundT">Настройки</h2>
+  <div class="row" role="radiogroup" aria-label="Управление"><span>Управление</span><div class="seg"><button id="byF" role="radio">За пальцем</button><button id="byP" role="radio">Стрелками</button></div></div>
   <div class="row"><label for="mV">Музыка</label><button id="mOn" role="switch" aria-label="Музыка"><i></i></button><input id="mV" type="range" min="0" max="100" step="5"><output id="mP" for="mV"></output></div>
   <div class="row"><label for="eV">Эффекты</label><button id="eOn" role="switch" aria-label="Эффекты"><i></i></button><input id="eV" type="range" min="0" max="100" step="5"><output id="eP" for="eV"></output></div>
   <button id="sOk">Готово</button>
@@ -1072,21 +1079,13 @@ const S = {mode: 'menu', level: 1, t: 0, x: -2.7, vx: 0, squad: 1, gun: 0, tok: 
 const hz = [], zs = [], bs = [], items = [], bits = [], lobs = [];
 const keys = {l: false, r: false};
 let drag = null;
-/* джойстик под пальцем: появляется там, где коснулись, и едет следом, если палец ушёл далеко. Чем дальше отвёл, тем быстрее */
-const REACH = 52, stick = $('stick'), knob = stick.firstElementChild;
-const grip = e => ({stick: true, bx: e.clientX, by: e.clientY, n: 0, ky: 0});
-function tilt(o, e) {
-  let dx = e.clientX - o.bx;
-  if (Math.abs(dx) > REACH) { o.bx += dx - Math.sign(dx) * REACH; dx = Math.sign(dx) * REACH; }
-  /* у самого края экрана места мало, поэтому там хватает короткого движения */
-  o.n = clamp(dx / clamp(dx < 0 ? o.bx - 6 : innerWidth - o.bx - 6, 16, REACH), -1, 1);
-}
-const lean = (o, top) => Math.sign(o.n) * clamp((Math.abs(o.n) - .1) / .9, 0, 1) ** 1.2 * top;
-function showStick() {
-  const o = S.mode === 'play' && drag && drag.stick ? drag : null;
-  if (stick.hidden !== !o) stick.hidden = !o;
-  if (o) { stick.style.transform = `translate(${o.bx}px,${o.by}px)`; knob.style.transform = `translate(${o.n * REACH}px,${o.ky}px)`; }
-}const addZ = (x, z, k, L, hp) => { if (zs.length < HORDE) { const one = zombieHp(L) * (1 + S.at / 60 * T.ramp), sh = k === 10 ? one * T.shield : 0; zs.push({x, z, k, hp: hp || one * KIND[k].hp, sh, top: sh, clang: 0, hit: 0, dead: 0, p: rnd(0, 6), cd: rnd(.5, 3)}); return zs[zs.length - 1]; } };
+/* управление на телефоне: отряд идёт за пальцем или по стрелкам в нижних углах */
+let pads = false; try { pads = localStorage.getItem('zombies-ctl') === 'pads'; } catch {}
+const PAD = {l: $('padL'), r: $('padR')}, held = new Map();
+/* зажаты обе: слушаемся той, что нажали позже */
+function padKeys() { const k = [...held.values()].pop(); for (const q in PAD) { keys[q] = q === k; PAD[q].classList.toggle('on', q === k); } }
+function showPads() { const off = !pads || S.mode !== 'play'; if (PAD.l.hidden !== off) { PAD.l.hidden = PAD.r.hidden = off; if (off && held.size) { held.clear(); padKeys(); } } }
+const addZ = (x, z, k, L, hp) => { if (zs.length < HORDE) { const one = zombieHp(L) * (1 + S.at / 60 * T.ramp), sh = k === 10 ? one * T.shield : 0; zs.push({x, z, k, hp: hp || one * KIND[k].hp, sh, top: sh, clang: 0, hit: 0, dead: 0, p: rnd(0, 6), cd: rnd(.5, 3)}); return zs[zs.length - 1]; } };
 /* guard — сколько щитоносцев ведёт толпу; если не сказано, решает случай */
 function horde(lane, n, L, wave, guard = L > 1 && Math.random() < T.guard) {
   /* запас мест держим для «безумия» */
@@ -1300,7 +1299,9 @@ document.addEventListener('visibilitychange', () => { if (au) document.hidden ? 
 {
   const box = $('sound'), show = () => { for (const k of ['m', 'e']) { const on = !!snd[k]; $(k + 'On').setAttribute('aria-checked', on); $(k + 'V').value = snd[k + 'v']; $(k + 'P').textContent = snd[k + 'v'] + '%'; $(k + 'V').parentNode.classList.toggle('off', !on); } };
   const save = () => { try { localStorage.setItem('zombies-snd', JSON.stringify(snd)); } catch {} show(); wake(); songVolume(.08); };
-  $('snd').onclick = () => { show(); box.showModal(); };
+  const how = v => { if (v !== undefined) { pads = v; try { localStorage.setItem('zombies-ctl', v ? 'pads' : 'finger'); } catch {} } $('byF').setAttribute('aria-checked', !pads); $('byP').setAttribute('aria-checked', pads); };
+  $('byF').onclick = () => how(false); $('byP').onclick = () => how(true);
+  $('snd').onclick = () => { how(); show(); box.showModal(); };
   $('sOk').onclick = () => box.close();
   box.onclick = e => { if (e.target === box) { const r = box.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) box.close(); } };
   for (const k of ['m', 'e']) {
@@ -1579,10 +1580,11 @@ function step(dt) {
   S.t += dt; S.shake = Math.max(0, S.shake - dt * 2.2);
   const play = S.mode === 'play', d = SPEED * dt;
   let want = 0;
-  if (play && !S.over) want = S.grab ? clamp((S.grab.x - S.x) * 7, -15, 15) : drag ? drag.stick ? lean(drag, 16) * (S.flip ? -1 : 1) : clamp((drag.x - S.x) * 14, -24, 24) : ((keys.r ? 1 : 0) - (keys.l ? 1 : 0)) * (S.flip ? -11 : 11);
+  if (play && !S.over) want = S.grab ? clamp((S.grab.x - S.x) * 7, -15, 15) : drag ? clamp((drag.x - S.x) * 16, -24, 24) : ((keys.r ? 1 : 0) - (keys.l ? 1 : 0)) * (S.flip ? -11 : 11);
   /* паутина держит сильно, глубокий снег слабее; отряд при этом слушается сразу, без заноса */
   if (S.slow) want *= .35; else if (S.ice) want *= .5;
-  S.vx += (want - S.vx) * Math.min(1, dt * 16);
+  /* трогаемся мягко, а за пальцем и при остановке без инерции: отряд встаёт там, где его оставили */
+  S.vx += (want - S.vx) * Math.min(1, dt * (drag || !want ? 60 : 18));
   S.x = clamp(S.x + S.vx * dt, -edge(), edge());
   if (!(S.over && S.won)) S.road += d;
   for (let i = bits.length; i--;) {
@@ -1719,7 +1721,7 @@ function start() {
 }
 function pause() {
   if (S.mode !== 'play') return;
-  S.mode = 'pause'; drag = null; keys.l = keys.r = false;
+  S.mode = 'pause'; drag = null; held.clear(); padKeys();
   menu('Пауза', 'Зомби ждут. Они терпеливые.', 'Дальше', false);
 }
 const LOST = ['Прямо как в рекламе!', 'Ну вылитая реклама!'];
@@ -1736,7 +1738,7 @@ function finish() {
 const spot = new THREE.Vector3();
 let seen = '';
 function draw(dt) {
-  showStick();
+  showPads();
   const run = S.t * 9, n = shownMen();
   wallTex.offset.x = wallTop.offset.x = -(S.road / 4) % 1;
   road.material.map.offset.y = (S.road / 8) % 1; sand.material.map.offset.y = (S.road / 10) % 1; fenceTex.offset.x = (-S.road / 2) % 1;
@@ -1877,10 +1879,11 @@ addEventListener('keydown', e => {
   if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) S.mode === 'pause' ? start() : pause();
 });
 addEventListener('keyup', e => { if (map[e.code]) keys[map[e.code]] = false; });
-$('c').addEventListener('pointerdown', e => { if (!e.button && S.mode === 'play' && !drag) drag = {id: e.pointerId, sx: e.clientX, from: S.x, x: S.x, ...(e.pointerType !== 'mouse' && grip(e))}; });
+$('c').addEventListener('pointerdown', e => { if (!e.button && S.mode === 'play' && !drag && !(pads && e.pointerType !== 'mouse')) drag = {id: e.pointerId, sx: e.clientX, from: S.x, x: S.x}; });
+for (const k in PAD) PAD[k].addEventListener('pointerdown', e => { if (e.button || S.mode !== 'play') return; e.preventDefault(); drag = null; held.set(e.pointerId, k); padKeys(); });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (held.delete(e.pointerId)) padKeys(); });
 addEventListener('pointermove', e => {
   if (!drag || drag.id !== e.pointerId) return;
-  if (drag.stick) { tilt(drag, e); return; }
   drag.cx = e.clientX;
   const x = drag.from + (e.clientX - drag.sx) * (S.flip ? -1 : 1) * W.half * 2.5 / Math.min(innerWidth, 520);
   drag.x = clamp(x, -edge(), edge());
@@ -1902,7 +1905,7 @@ addEventListener('resize', size); size();
 
 pickAt = load().max;
 cam.position.set(0, 13, 11);
-const hello = () => menu('Зомби из рекламы', 'Веди отряд пальцем, стреляет он сам. Бей синие ворота и ящики, беги от всего красного на дороге.', 'В бой');
+const hello = () => menu('Зомби из рекламы', 'Веди отряд пальцем или стрелками, стреляет он сам. Бей синие ворота и ящики, беги от всего красного на дороге.', 'В бой');
 hello();
 /* надписи на воротах перерисовать, когда загрузится шрифт */
 document.fonts?.load('40px "Russo One"').then(() => items.forEach(i => { i.shown = null; })).catch(() => {});
