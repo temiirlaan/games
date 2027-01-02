@@ -338,12 +338,12 @@ for (const e of ['pointerup', 'touchend', 'keydown']) addEventListener(e, wake);
 document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : AC.resume().catch(() => {}); });
 function note(f, len, vol, type = 'triangle', at = 0, to = f, bus = fx) { if (!AC || AC.state !== 'running') return; const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(bus); o.start(t); o.stop(t + len + .02); }
 const SND = {
-  pick: () => note(420, .07, .12, 'triangle', 0, 560), tick: () => note(250 + Math.random() * 40, .035, .05, 'square'), drop: () => note(190, .09, .16, 'sine', 0, 110), no: () => { note(170, .12, .13, 'square', 0, 130); },
+  pick: () => note(420, .07, .12, 'triangle', 0, 560), tick: () => note(300 + Math.random() * 30, .045, .07, 'triangle', 0, 210), drop: () => note(190, .09, .16, 'sine', 0, 110), no: () => { note(170, .12, .13, 'square', 0, 130); },
   out: n => { const s = [523, 587, 659, 784, 880, 1047, 1175, 1319][Math.min(7, n)]; note(s, .28, .2); note(s * 1.5, .34, .12, 'sine', .07); note(130, .2, .2, 'sine', 0, 420); }, peel: () => { note(660, .12, .16, 'triangle', 0, 990); note(990, .2, .12, 'sine', .09); },
   open: () => [660, 880, 1100].forEach((f, i) => note(f, .22, .13, 'sine', i * .07)), crack: () => { for (let i = 0; i < 5; i++) note(1700 + Math.random() * 1800, .05, .07, 'square', i * .03); }, smash: () => { note(120, .25, .32, 'sawtooth', 0, 45); for (let i = 0; i < 5; i++) note(500 + Math.random() * 900, .06, .08, 'square', i * .035); },
   win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => { note(f, .42, .17, 'triangle', i * .1); note(f / 2, .42, .09, 'sine', i * .1); }), lose: () => [392, 349, 311, 262].forEach((f, i) => note(f, .32, .15, 'triangle', i * .16)), cold: () => [1400, 1750, 2100].forEach((f, i) => note(f, .35, .07, 'sine', i * .06)), low: () => note(880, .07, .1, 'square'),
 };
-const play = (k, ...a) => { if (OPT.snd) SND[k](...a); };
+const heard = {}, play = (k, ...a) => { const t = performance.now(); if (!OPT.snd || t - (heard[k] ?? -99) < 45) return; heard[k] = t; SND[k](...a); };
 /* негромкая мелодия: маримба ходит по аккордам */
 const SONG = [[262, 330, 392, 523], [220, 262, 330, 440], [175, 220, 262, 349], [196, 247, 294, 392]];
 setInterval(() => { if (!AC || AC.state !== 'running' || !OPT.mus || document.hidden) { beatAt = 0; return; } const now = AC.currentTime; if (beatAt < now) beatAt = now + .05; while (beatAt < now + .5) { const c = SONG[(beat >> 4) % 4], i = beat % 16, at = beatAt - now; if (i % 8 === 0) note(c[0] / 2, .9, .1, 'sine', at, c[0] / 2, tune); if ([0, 3, 6, 8, 11, 14].includes(i) || hash(beat % 64) > .74) note(c[(i * 3 + (beat >> 4)) % 4] * (hash(beat % 128) > .7 ? 2 : 1), .34, .07, 'triangle', at, undefined, tune); beat++; beatAt += .17; } }, 150);
@@ -390,25 +390,25 @@ function grab(e) {
   if (!G || G.over || frozen() || G.drag || e.button) return; const [x, y] = cellAt(e), i = under(x, y); if (i < 0) return; const {L, S} = G, b = L.b[i];
   if (G.tool === 'm') { G.tool = null; own.m--; save(); tools(); ACT.start(); goOut(i, -1, true); return; }
   if (!freeNow(L, S, i)) { G.px[i].shake = .35; play('no'); buzz(40); tip(b.i > S.n ? 'Лёд растает, когда выведешь ещё ' + (b.i - S.n) : 'Сначала выведи блок с ключом'); return; }
-  try { $('cv').setPointerCapture(e.pointerId); } catch {} ACT.start(); play('pick'); G.drag = {id: e.pointerId, i, dx: x - S.p[i][0], dy: y - S.p[i][1], g: gridOf(L, S), x0: S.p[i][0], y0: S.p[i][1]};
+  try { $('cv').setPointerCapture(e.pointerId); } catch {} ACT.start(); play('pick'); G.drag = {id: e.pointerId, i, dx: x - S.p[i][0], dy: y - S.p[i][1], g: gridOf(L, S), x0: S.p[i][0], y0: S.p[i][1], kx: S.p[i][0], ky: S.p[i][1]};
 }
-function drag(e) { const D = G?.drag; if (!D || D.id !== e.pointerId || G.over) return; const list = e.getCoalescedEvents?.() || []; for (const q of list.length ? list : [e]) { if (!G.drag) return; follow(D, ...cellAt(q)); } }
+function drag(e) { const D = G?.drag; if (!D || D.id !== e.pointerId || G.over) return; const list = e.getCoalescedEvents?.() || []; for (const q of list.length ? list : [e]) { if (!G.drag) return; follow(D, ...cellAt(q)); } const p = G.S.p[D.i], x = p[0] + (D.ex || 0), y = p[1] + (D.ey || 0); if (Math.hypot(x - D.kx, y - D.ky) >= .75) { D.kx = x; D.ky = y; play('tick'); } }
 function follow(D, fx, fy) {
   if (D.out) { /* блок уже в воротах: ходит только вдоль них, вперёд и назад, вместе с пальцем */
     const {L, S} = G, i = D.i, o = D.out, p = S.p[i], two = S.d[i] >= 0, far = two ? .9 : depth(L.b[i], o.s), v = (fx - D.dx - p[0]) * SX[o.s] + (fy - D.dy - p[1]) * SY[o.s];
     const h = o.s % 2, w = h ? fy - D.dy - p[1] : fx - D.dx - p[0], g = Math.sign(w), aside = !L.b[i].a && Math.abs(w) > .5 && Math.abs(w) > v && fitsAt(L, D.g, i, p[0] + (h ? 0 : g), p[1] + (h ? g : 0));
     if (v > .06 && !aside) { o.v = Math.min(v, far); D.ex = o.v * SX[o.s]; D.ey = o.v * SY[o.s]; if (v >= far) push(D); return; } D.out = null; D.ex = D.ey = 0;
   }
-  const {L, S} = G, i = D.i, p = S.p[i], a = L.b[i].a, tx = a === 2 ? p[0] : fx - D.dx, ty = a === 1 ? p[1] : fy - D.dy, ok = (x, y) => fitsAt(L, D.g, i, x, y), to = (x, y) => { p[0] = x; p[1] = y; play('tick'); G.hint = null; };
+  const {L, S} = G, i = D.i, p = S.p[i], a = L.b[i].a, tx = a === 2 ? p[0] : fx - D.dx, ty = a === 1 ? p[1] : fy - D.dy, ok = (x, y) => fitsAt(L, D.g, i, x, y), to = (x, y) => { p[0] = x; p[1] = y; G.hint = null; };
   for (let n = 0; n < 40; n++) {
-    const rx = tx - p[0], ry = ty - p[1], sx = Math.sign(rx), sy = Math.sign(ry), X = Math.abs(rx) > .5, Y = Math.abs(ry) > .5; if (!X && !Y) break; const first = Math.abs(rx) >= Math.abs(ry);
+    const rx = tx - p[0], ry = ty - p[1], sx = Math.sign(rx), sy = Math.sign(ry), X = Math.abs(rx) > .5, Y = Math.abs(ry) > .5; if (!X && !Y) break; const first = Math.abs(rx) >= Math.abs(ry), near = Math.hypot(rx - sx, ry - sy) < Math.hypot(rx, ry) - .05;
     const hor = () => X && ok(p[0] + sx, p[1]) && (to(p[0] + sx, p[1]), 1), ver = () => Y && ok(p[0], p[1] + sy) && (to(p[0], p[1] + sy), 1); if (first ? hor() || ver() : ver() || hor()) continue;
     /* упёрлись в угол, а палец уже чуть смещён: помогаем обойти */
-    if (X && Math.abs(ry) > .16 && ok(p[0], p[1] + sy) && ok(p[0] + sx, p[1] + sy)) { to(p[0], p[1] + sy); to(p[0] + sx, p[1]); continue; }
-    if (Y && Math.abs(rx) > .16 && ok(p[0] + sx, p[1]) && ok(p[0] + sx, p[1] + sy)) { to(p[0] + sx, p[1]); to(p[0], p[1] + sy); continue; } break;
+    if (near && X && Math.abs(ry) > .16 && ok(p[0], p[1] + sy) && ok(p[0] + sx, p[1] + sy)) { to(p[0], p[1] + sy); to(p[0] + sx, p[1]); continue; }
+    if (near && Y && Math.abs(rx) > .16 && ok(p[0] + sx, p[1]) && ok(p[0] + sx, p[1] + sy)) { to(p[0] + sx, p[1]); to(p[0], p[1] + sy); continue; } break;
   }
   const rx = tx - p[0], ry = ty - p[1], sx = Math.sign(rx), sy = Math.sign(ry);
-  for (const [v, s] of Math.abs(rx) > Math.abs(ry) ? [[rx, sx > 0 ? 1 : 3], [ry, sy > 0 ? 2 : 0]] : [[ry, sy > 0 ? 2 : 0], [rx, sx > 0 ? 1 : 3]]) if (Math.abs(v) > .1) { const j = gateAt(L, S, D.g, i, p[0], p[1], s); if (j >= 0) { D.out = {j, s, v: 0}; G.hint = null; play('tick'); return follow(D, fx, fy); } }
+  for (const [v, s] of Math.abs(rx) > Math.abs(ry) ? [[rx, sx > 0 ? 1 : 3], [ry, sy > 0 ? 2 : 0]] : [[ry, sy > 0 ? 2 : 0], [rx, sx > 0 ? 1 : 3]]) if (Math.abs(v) > .1) { const j = gateAt(L, S, D.g, i, p[0], p[1], s); if (j >= 0) { D.out = {j, s, v: 0}; G.hint = null; return follow(D, fx, fy); } }
   let ex = sx && ok(p[0] + sx, p[1]) ? clamp(rx, -.5, .5) : clamp(rx * .12, -.07, .07), ey = sy && ok(p[0], p[1] + sy) ? clamp(ry, -.5, .5) : clamp(ry * .12, -.07, .07);
   if (Math.abs(ex) > .08 && Math.abs(ey) > .08 && !ok(p[0] + sx, p[1] + sy)) { if (Math.abs(ex) > Math.abs(ey)) ey = 0; else ex = 0; } D.ex = ex; D.ey = ey;
 }
