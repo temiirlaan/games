@@ -642,7 +642,7 @@ function draw(t) {
   if (ready && G.hand === 2) { g.fillStyle = '#ffffff12'; g.fillRect(-W, -H, W / 2, H * 2); }
   const ext = sim ? 1 : 0, bx = b => b.x + (ext && sim.go ? b.vx * sim.lag : 0), by = b => b.y + (ext && sim.go ? b.vy * sim.lag : 0);
   for (const b of G.b) if (b.on) { const x = bx(b), y = by(b); shine(g, x + x * .012 + .3, y + 1.9 + y * .01, BR * 1.75, '#000000', TABLES[G.table].ice ? .5 : .8); } g.globalAlpha = 1;
-  if (TABLES[G.table].ice) { for (const b of G.b) if (b.on) { const im = skinCv[b.id]; if (!im.width) continue; const z = im.width / k; g.save(); g.translate(bx(b) + .5, by(b) + BR * 1.25); g.scale(1, -.86); g.globalAlpha = .3; g.drawImage(im, -z / 2, -z / 2, z, z); g.restore(); } } fxUnder(g);
+  if (TABLES[G.table].ice) { for (const b of G.b) if (b.on) { const im = skinCv[b.id]; if (!im.width) continue; const z = im.width / k; g.save(); g.translate(bx(b) + .5, by(b) + BR * 1.25); g.scale(1, -.86); g.globalAlpha = .09; g.drawImage(im, -z / 2, -z / 2, z, z); g.restore(); } } fxUnder(g);
   /* в начале своего хода нужные шары подсвечены */
   if (my && OPT.fx && G.phase !== 'break') { const q = (performance.now() - turnAt) / 1e3; if (q < 2.6) { g.globalCompositeOperation = 'lighter'; for (const b of G.b) if (b.id && b.on && legal(b.id)) shine(g, b.x, b.y, BR * 2.5, '#ffe9b0', Math.abs(Math.sin(q * 3.6)) * .75 * clamp((2.6 - q) * 2, 0, 1)); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; } }
   $('wheel').classList.toggle('fine', !!my && onBall()); if (ready && !A.drag?.cue) guide(g, c);
