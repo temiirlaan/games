@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Зомби из рекламы</title>
+<title>Отряд против зомби</title>
 <meta name="claude:search" content="Браузерная 3D-игра по мотивам рекламы, где стрелок бежит по пустынному шоссе с двумя полосами. Слева синие ворота с плюсами и ящики с оружием, справа толпы зомби и великан с полоской здоровья. Игрок водит отряд влево и вправо, отряд стреляет сам. Пятьдесят уровней на двух, трёх и четырёх полосах: пустыня, зима, руины, пляж, болото, кладбище, ночной город, джунгли, Египет, вулкан. Боссы — зомби, динозавры, драконы и чудища, в финале Змей Горыныч. У каждого босса свой уникальный приём, за жетоны покупаются улучшения. Раннер-шутер, zombie lane shooter, Three.js.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&family=Russo+One&display=swap">
 <style>
@@ -75,6 +75,34 @@ h1{clear:both;margin:0;padding-top:8px;font:400 clamp(32px,9vw,50px)/1.05 "Russo
 </style>
 </head>
 <body>
+<!--intro-->
+<style>
+#intro{position:fixed;inset:0;z-index:9999;overflow:hidden;background:#6f9dc0;cursor:pointer;touch-action:none;transition:opacity .35s;user-select:none;-webkit-user-select:none}
+#intro.off{opacity:0}
+#intro img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:introPic 3s cubic-bezier(.2,.7,.3,1) both}
+#intro b{position:absolute;left:4vw;right:4vw;top:calc(6vh + env(safe-area-inset-top,0px));text-align:center;font:400 12vw/1 "Russo One",Rubik,sans-serif;color:#ffd04a;-webkit-text-stroke:.19em #3a1a08;paint-order:stroke fill;filter:drop-shadow(0 .07em 0 rgba(15,10,35,.5));animation:introName .6s .15s cubic-bezier(.2,1.5,.4,1) both}
+@media(orientation:landscape){#intro b{font-size:min(6.4vw,17vh)}#intro br{display:none}}
+@keyframes introPic{from{transform:scale(1.1)}}
+@keyframes introName{from{transform:scale(.7);opacity:0}}
+@media(prefers-reduced-motion:reduce){#intro img,#intro b{animation:none}}
+</style>
+<div id="intro" aria-hidden="true"><picture><source media="(orientation:portrait)" srcset="zombies-tall.jpg"><img src="zombies.jpg" alt="" draggable="false"></picture><b>Отряд против <br>зомби</b></div>
+<script>
+{
+  /* заставка: держится пару секунд, касание или клавиша пропускают. По ссылке друга заходим сразу */
+  const e = document.getElementById('intro'), im = e.querySelector('img'); let gone = false;
+  const key = k => { if (k.ctrlKey || k.metaKey || k.altKey) return; k.preventDefault(); k.stopImmediatePropagation(); if (k.type === 'keydown') bye(); };
+  const bye = () => { if (gone) return; gone = true; e.classList.add('off'); setTimeout(() => { e.remove(); removeEventListener('keydown', key, true); removeEventListener('keyup', key, true); }, 380); };
+  if (/[?&]room=/.test(location.search)) e.remove();
+  else {
+    addEventListener('keydown', key, true); addEventListener('keyup', key, true);
+    for (const t of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup']) e.addEventListener(t, v => v.stopPropagation());
+    e.addEventListener('click', v => { v.stopPropagation(); bye(); });
+    const soon = () => setTimeout(bye, 2400); im.onerror = bye; if (im.complete && im.naturalWidth) soon(); else im.onload = soon; setTimeout(bye, 6000);
+  }
+}
+</script>
+<!--/intro-->
 <canvas id="c"></canvas>
 <div id="vig"></div>
 <div id="hud" hidden><div>Отряд <b id="men">1</b></div><div>Жетоны <b id="tok">0</b></div><button id="pause" aria-label="Пауза">II</button></div>
@@ -87,7 +115,7 @@ h1{clear:both;margin:0;padding-top:8px;font:400 clamp(32px,9vw,50px)/1.05 "Russo
 <div id="pop" aria-live="polite"></div>
 <button class="pad" id="padL" aria-label="Влево" tabindex="-1" hidden></button><button class="pad" id="padR" aria-label="Вправо" tabindex="-1" hidden></button>
 <main id="menu">
-  <div id="head"><a class="back" href="index.html">‹ Все игры</a><button id="snd">Настройки</button><h1 id="title">Зомби из рекламы</h1><p id="msg">Загружаю шоссе…</p></div>
+  <div id="head"><a class="back" href="index.html">‹ Все игры</a><button id="snd">Настройки</button><h1 id="title">Отряд против зомби</h1><p id="msg">Загружаю шоссе…</p></div>
   <div id="sheet">
     <div id="pick"><button id="prev" aria-label="Предыдущий уровень">‹</button><div><span id="lvl"></span><small id="who"></small></div><button id="next" aria-label="Следующий уровень">›</button></div>
     <button id="go" disabled>В бой</button>
@@ -1905,7 +1933,7 @@ addEventListener('resize', size); size();
 
 pickAt = load().max;
 cam.position.set(0, 13, 11);
-const hello = () => menu('Зомби из рекламы', 'Веди отряд пальцем или стрелками, стреляет он сам. Бей синие ворота и ящики, беги от всего красного на дороге.', 'В бой');
+const hello = () => menu('Отряд против зомби', 'Веди отряд пальцем или стрелками, стреляет он сам. Бей синие ворота и ящики, беги от всего красного на дороге.', 'В бой');
 hello();
 /* надписи на воротах перерисовать, когда загрузится шрифт */
 document.fonts?.load('40px "Russo One"').then(() => items.forEach(i => { i.shown = null; })).catch(() => {});

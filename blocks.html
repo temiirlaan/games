@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Блоки на выход</title>
+<title>Цветные блоки</title>
 <meta name="claude:search" content="Браузерная головоломка: таскай цветные блоки по полю и проводи каждый через ворота его цвета. 60 уровней от лёгких к сложным и бонусный, стрелки, лёд, двойные блоки, ворота со счётчиком, ключ и замок, подсказка, молоток, заморозка времени, наборы блоков. Block puzzle, color blocks, sliding puzzle.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rubik:wght@500;700;900&display=swap">
 <style>
@@ -37,6 +37,12 @@ h1{font-size:clamp(36px,11vw,64px);filter:drop-shadow(0 4px 0 rgba(12,14,44,.45)
 .kit{background:var(--card);border-radius:18px;padding:12px;display:grid;gap:9px;text-align:center;font-weight:700}.kit canvas{width:100%;aspect-ratio:1.45;display:block}.kit.on{box-shadow:0 0 0 3px var(--hot)}.kit button{padding:11px 6px}
 .set{display:flex;justify-content:space-between;align-items:center;gap:14px;background:var(--card);border-radius:16px;padding:13px 16px;font-weight:700}.set small{display:block;font-weight:500;color:var(--dim)}
 .sw{width:62px;height:36px;border-radius:18px;padding:0;flex:none;position:relative;background:rgba(10,11,34,.6)}.sw::after{content:"";position:absolute;left:4px;top:4px;width:28px;height:28px;border-radius:50%;background:#fff;transition:transform .15s}.sw[aria-checked=true]{background:var(--hot)}.sw[aria-checked=true]::after{transform:translateX(26px)}
+.vol{display:grid;grid-template-columns:1fr auto;gap:10px 14px;text-align:left}.vol output{text-align:right;font-variant-numeric:tabular-nums;min-width:62px}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:36px;margin:0;background:none;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--hot) var(--v,50%),rgba(10,11,34,.6) var(--v,50%))}
+input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--hot) var(--v,50%),rgba(10,11,34,.6) var(--v,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-10px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+input[type=range]::-moz-range-thumb{width:30px;height:30px;border:0;border-radius:50%;background:#fff}
 #play{position:fixed;inset:0;touch-action:none;display:grid;grid-template-rows:auto 1fr auto;padding:calc(10px + var(--t)) calc(8px + var(--r)) calc(12px + var(--b)) calc(8px + var(--l));gap:6px;overflow:hidden}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #hud{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;position:relative;pointer-events:none;padding:0 4px}#hud>button{pointer-events:auto;width:48px;height:48px;padding:0;font-size:19px;display:grid;place-items:center}
@@ -56,10 +62,38 @@ h1{font-size:clamp(36px,11vw,64px);filter:drop-shadow(0 4px 0 rgba(12,14,44,.45)
 </style>
 </head>
 <body>
+<!--intro-->
+<style>
+#intro{position:fixed;inset:0;z-index:9999;overflow:hidden;background:#6a5bd4;cursor:pointer;touch-action:none;transition:opacity .35s;user-select:none;-webkit-user-select:none}
+#intro.off{opacity:0}
+#intro img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:introPic 3s cubic-bezier(.2,.7,.3,1) both}
+#intro b{position:absolute;left:4vw;right:4vw;top:calc(6vh + env(safe-area-inset-top,0px));text-align:center;font:400 15vw/1 "Dela Gothic One",Rubik,sans-serif;color:#fff;-webkit-text-stroke:.18em #2a2f74;paint-order:stroke fill;filter:drop-shadow(0 .07em 0 rgba(15,10,35,.5));animation:introName .6s .15s cubic-bezier(.2,1.5,.4,1) both}
+@media(orientation:landscape){#intro b{font-size:min(6.6vw,16vh)}#intro br{display:none}}
+@keyframes introPic{from{transform:scale(1.1)}}
+@keyframes introName{from{transform:scale(.7);opacity:0}}
+@media(prefers-reduced-motion:reduce){#intro img,#intro b{animation:none}}
+</style>
+<div id="intro" aria-hidden="true"><picture><source media="(orientation:portrait)" srcset="blocks-tall.jpg"><img src="blocks.jpg" alt="" draggable="false"></picture><b>Цветные <br>блоки</b></div>
+<script>
+{
+  /* заставка: держится пару секунд, касание или клавиша пропускают. По ссылке друга заходим сразу */
+  const e = document.getElementById('intro'), im = e.querySelector('img'); let gone = false;
+  const key = k => { if (k.ctrlKey || k.metaKey || k.altKey) return; k.preventDefault(); k.stopImmediatePropagation(); if (k.type === 'keydown') bye(); };
+  const bye = () => { if (gone) return; gone = true; e.classList.add('off'); setTimeout(() => { e.remove(); removeEventListener('keydown', key, true); removeEventListener('keyup', key, true); }, 380); };
+  if (/[?&]room=/.test(location.search)) e.remove();
+  else {
+    addEventListener('keydown', key, true); addEventListener('keyup', key, true);
+    for (const t of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup']) e.addEventListener(t, v => v.stopPropagation());
+    e.addEventListener('click', v => { v.stopPropagation(); bye(); });
+    const soon = () => setTimeout(bye, 2400); im.onerror = bye; if (im.complete && im.naturalWidth) soon(); else im.onload = soon; setTimeout(bye, 6000);
+  }
+}
+</script>
+<!--/intro-->
 <section class="page" id="home">
   <div class="top"><a href="index.html">‹ Все игры</a><span class="gems" data-gems></span></div>
   <canvas id="hero"></canvas>
-  <div><h1>Блоки на выход</h1><p id="sub" style="margin-top:10px"></p></div>
+  <div><h1>Цветные блоки</h1><p id="sub" style="margin-top:10px"></p></div>
   <button class="hot" id="go"></button>
   <div class="pair"><button id="bl">Уровни</button><button id="bk">Наборы</button><button id="bs">Настройки</button></div>
 </section>
@@ -291,16 +325,18 @@ function gate(g, L, G, u, wait, hot, t, signs) {
 
 /* ---------- Копилка и настройки ---------- */
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
-const own = Object.assign({max: 1, stars: {}, gems: 40, kit: 0, kits: [0], h: 3, f: 2, m: 1, seen: []}, store('blocks-save')), OPT = Object.assign({snd: 1, mus: 1, buzz: 1, signs: 0}, store('blocks-set'));
+const own = Object.assign({max: 1, stars: {}, gems: 40, kit: 0, kits: [0], h: 3, f: 2, m: 1, seen: []}, store('blocks-save')), OPT = Object.assign({snd: 1, mus: 1, buzz: 1, signs: 0, sv: 70, mv: 40}, store('blocks-set'));
 const save = () => { store('blocks-save', own); store('blocks-set', OPT); document.querySelectorAll('[data-gems]').forEach(e => { e.textContent = own.gems; e.title = 'Кристаллы'; }); };
 const LAST = LEVELS.length, hard = n => n > 0 && n % 10 === 0, buzz = ms => { if (OPT.buzz) try { navigator.vibrate?.(ms); } catch {} };
 
 /* ---------- Звук ---------- */
-let AC = null, out, tune, beatAt = 0, beat = 0;
-function wake() { try { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); out = AC.createDynamicsCompressor(); out.connect(AC.destination); tune = AC.createGain(); tune.gain.value = .5; tune.connect(out); } if (AC.state !== 'running' && !document.hidden) AC.resume().catch(() => {}); } catch {} }
+let AC = null, out, tune, fx, beatAt = 0, beat = 0;
+function wake() { try { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); out = AC.createDynamicsCompressor(); out.connect(AC.destination); tune = AC.createGain(); tune.connect(out); fx = AC.createGain(); fx.connect(out); level(); } if (AC.state !== 'running' && !document.hidden) AC.resume().catch(() => {}); } catch {} }
+/* ползунок по квадрату: на слух громкость меняется ровно */
+function level() { if (AC) { const t = AC.currentTime; fx.gain.setTargetAtTime((OPT.sv / 70) ** 2, t, .02); tune.gain.setTargetAtTime((OPT.mv / 70) ** 2 * .5, t, .02); } }
 for (const e of ['pointerup', 'touchend', 'keydown']) addEventListener(e, wake);
 document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : AC.resume().catch(() => {}); });
-function note(f, len, vol, type = 'triangle', at = 0, to = f, bus = out) { if (!AC || AC.state !== 'running') return; const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(bus); o.start(t); o.stop(t + len + .02); }
+function note(f, len, vol, type = 'triangle', at = 0, to = f, bus = fx) { if (!AC || AC.state !== 'running') return; const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(bus); o.start(t); o.stop(t + len + .02); }
 const SND = {
   pick: () => note(420, .07, .12, 'triangle', 0, 560), tick: () => note(250 + Math.random() * 40, .035, .05, 'square'), drop: () => note(190, .09, .16, 'sine', 0, 110), no: () => { note(170, .12, .13, 'square', 0, 130); },
   out: n => { const s = [523, 587, 659, 784, 880, 1047, 1175, 1319][Math.min(7, n)]; note(s, .28, .2); note(s * 1.5, .34, .12, 'sine', .07); note(130, .2, .2, 'sine', 0, 420); }, peel: () => { note(660, .12, .16, 'triangle', 0, 990); note(990, .2, .12, 'sine', .09); },
@@ -337,7 +373,7 @@ function goOut(i, j, smash) {
   const {L, S} = G, [x, y] = S.p[i], s = j >= 0 ? L.g[j][0] : -1, was = {n: S.n, key: S.key}, c = S.c[i], two = S.d[i] >= 0, img = pic(i), b = L.b[i], now = G.t;
   G.combo = now - G.comboAt < 2.5 ? G.combo + 1 : 0; G.comboAt = now; G.hint = G.want = null; if (smash && two) S.d[i] = -1; leave(L, S, i);
   if (smash) { b.q.forEach(([u, v]) => burst(x + u + .5, y + v + .5, c, 10)); play('smash'); buzz(60); }
-  else { if (two) { b.q.forEach(([u, v]) => burst(x + u + .5, y + v + .5, c, 6, 5)); G.px[i].s = 1.16; play('peel'); } else { G.outs.push({img, x: G.px[i].x, y: G.px[i].y, s, c, t: 0, b, far: (s % 2 ? Math.max(...b.q.map(p => p[0])) : Math.max(...b.q.map(p => p[1]))) + 1.3}); play('out', G.combo); } buzz(two ? 15 : 25); G.flash.push({j, t: 0, c}); }
+  else { if (two) { b.q.forEach(([u, v]) => burst(x + u + .5, y + v + .5, c, 6, 5)); G.px[i].s = 1.16; play('peel'); } else { { const far = depth(b, s) + SKIRT + .2, v = clamp((G.px[i].x - x) * SX[s] + (G.px[i].y - y) * SY[s], 0, far); G.outs.push({img, x, y, s, j, c, t: 0, b, v, far, len: .08 + .09 * (far - v)}); } play('out', G.combo); } buzz(two ? 15 : 25); G.flash.push({j, t: 0, c}); }
   /* что изменилось вокруг: растаял лёд, открылись ворота, снят замок */
   L.b.forEach((e, k) => { if (S.on[k] && (e.i === S.n || e.l && S.key && !was.key)) { G.px[k].s = 1.14; e.q.forEach(([u, v]) => burst(S.p[k][0] + u + .5, S.p[k][1] + v + .5, e.l ? 2 : 4, 4, 4)); play(e.l ? 'open' : 'crack'); } }); if (L.g.some(g => g[4] && g[4] === S.n)) play('open');
   if (G.combo > 1) tip(['', '', 'Отлично!', 'Супер!', 'Огонь!', 'Не остановить!'][Math.min(5, G.combo)], 900);
@@ -346,6 +382,8 @@ function goOut(i, j, smash) {
 const ACT = {start() { if (!G.run) { G.run = true; } }};
 
 /* ---------- Таскаем блоки ---------- */
+const SX = [0, 1, 0, -1], SY = [-1, 0, 1, 0], SKIRT = .34, ENOUGH = .5; /* сколько блока видно под воротами; с какого сдвига отпущенный блок уходит сам */
+const depth = (b, s) => Math.max(...b.q.map(p => p[s % 2 ? 0 : 1])) + 1;
 const cellAt = e => [(e.clientX - V.ox) / V.u, (e.clientY - V.oy) / V.u];
 function under(x, y) { const {L, S} = G; let best = -1, d0 = .42; S.on.forEach((o, i) => { if (o) for (const [u, v] of L.b[i].q) { const dx = Math.max(0, Math.abs(x - S.p[i][0] - u - .5) - .5), dy = Math.max(0, Math.abs(y - S.p[i][1] - v - .5) - .5), d = Math.hypot(dx, dy); if (d < d0) { d0 = d; best = i; } } }); return best; }
 function grab(e) {
@@ -356,6 +394,11 @@ function grab(e) {
 }
 function drag(e) { const D = G?.drag; if (!D || D.id !== e.pointerId || G.over) return; const list = e.getCoalescedEvents?.() || []; for (const q of list.length ? list : [e]) { if (!G.drag) return; follow(D, ...cellAt(q)); } }
 function follow(D, fx, fy) {
+  if (D.out) { /* блок уже в воротах: ходит только вдоль них, вперёд и назад, вместе с пальцем */
+    const {L, S} = G, i = D.i, o = D.out, p = S.p[i], two = S.d[i] >= 0, far = two ? .9 : depth(L.b[i], o.s), v = (fx - D.dx - p[0]) * SX[o.s] + (fy - D.dy - p[1]) * SY[o.s];
+    const h = o.s % 2, w = h ? fy - D.dy - p[1] : fx - D.dx - p[0], g = Math.sign(w), aside = !L.b[i].a && Math.abs(w) > .5 && Math.abs(w) > v && fitsAt(L, D.g, i, p[0] + (h ? 0 : g), p[1] + (h ? g : 0));
+    if (v > .06 && !aside) { o.v = Math.min(v, far); D.ex = o.v * SX[o.s]; D.ey = o.v * SY[o.s]; if (v >= far) push(D); return; } D.out = null; D.ex = D.ey = 0;
+  }
   const {L, S} = G, i = D.i, p = S.p[i], a = L.b[i].a, tx = a === 2 ? p[0] : fx - D.dx, ty = a === 1 ? p[1] : fy - D.dy, ok = (x, y) => fitsAt(L, D.g, i, x, y), to = (x, y) => { p[0] = x; p[1] = y; play('tick'); G.hint = null; };
   for (let n = 0; n < 40; n++) {
     const rx = tx - p[0], ry = ty - p[1], sx = Math.sign(rx), sy = Math.sign(ry), X = Math.abs(rx) > .5, Y = Math.abs(ry) > .5; if (!X && !Y) break; const first = Math.abs(rx) >= Math.abs(ry);
@@ -365,12 +408,13 @@ function follow(D, fx, fy) {
     if (Y && Math.abs(rx) > .16 && ok(p[0] + sx, p[1]) && ok(p[0] + sx, p[1] + sy)) { to(p[0] + sx, p[1]); to(p[0], p[1] + sy); continue; } break;
   }
   const rx = tx - p[0], ry = ty - p[1], sx = Math.sign(rx), sy = Math.sign(ry);
-  for (const [v, s] of Math.abs(rx) > Math.abs(ry) ? [[rx, sx > 0 ? 1 : 3], [ry, sy > 0 ? 2 : 0]] : [[ry, sy > 0 ? 2 : 0], [rx, sx > 0 ? 1 : 3]]) if (Math.abs(v) > .2) { const j = gateAt(L, S, D.g, i, p[0], p[1], s); if (j >= 0) { G.drag = null; G.moves++; goOut(i, j); return; } }
+  for (const [v, s] of Math.abs(rx) > Math.abs(ry) ? [[rx, sx > 0 ? 1 : 3], [ry, sy > 0 ? 2 : 0]] : [[ry, sy > 0 ? 2 : 0], [rx, sx > 0 ? 1 : 3]]) if (Math.abs(v) > .1) { const j = gateAt(L, S, D.g, i, p[0], p[1], s); if (j >= 0) { D.out = {j, s, v: 0}; G.hint = null; play('tick'); return follow(D, fx, fy); } }
   let ex = sx && ok(p[0] + sx, p[1]) ? clamp(rx, -.5, .5) : clamp(rx * .12, -.07, .07), ey = sy && ok(p[0], p[1] + sy) ? clamp(ry, -.5, .5) : clamp(ry * .12, -.07, .07);
   if (Math.abs(ex) > .08 && Math.abs(ey) > .08 && !ok(p[0] + sx, p[1] + sy)) { if (Math.abs(ex) > Math.abs(ey)) ey = 0; else ex = 0; } D.ex = ex; D.ey = ey;
 }
+function push(D) { G.drag = null; G.moves++; goOut(D.i, D.out.j); }
 function drop(e) {
-  const D = G?.drag; if (!D || D.id !== e.pointerId) return; G.drag = null; const {L, S} = G, [x, y] = S.p[D.i]; if (G.over) return; if (x !== D.x0 || y !== D.y0) G.moves++; play('drop'); const j = gateAt(L, S, gridOf(L, S), D.i, x, y); if (j >= 0 && e.type === 'pointerup') goOut(D.i, j);
+  const D = G?.drag; if (!D || D.id !== e.pointerId) return; if (!G.over && D.out?.v >= ENOUGH) return push(D); G.drag = null; const {S} = G, [x, y] = S.p[D.i]; if (G.over) return; if (x !== D.x0 || y !== D.y0) G.moves++; play('drop');
 }
 { const c = $('cv'); c.onpointerdown = grab; c.onpointermove = drag; c.onpointerup = c.onpointercancel = drop; }
 
@@ -396,8 +440,8 @@ function frame(now) { raf = requestAnimationFrame(frame); if (!G) return; const 
 function tick(dt) {
   G.t += dt; if (G.want) think(); const stop = frozen() || document.hidden;
   if (G.run && !G.over && !stop && G.L.t) { if (G.cold > 0) G.cold -= dt; else G.left -= dt; clock(); if (G.left <= 0) { G.over = true; G.drag = null; setTimeout(lost, 250, G); } }
-  const k = 1 - Math.exp(-dt * 32); G.px.forEach((q, i) => { const D = G.drag?.i === i ? G.drag : null, p = G.S.p[i]; q.x += (p[0] + (D?.ex || 0) - q.x) * k; q.y += (p[1] + (D?.ey || 0) - q.y) * k; q.s += ((D ? 1.05 : 1) - q.s) * (1 - Math.exp(-dt * 14)); q.shake = Math.max(0, q.shake - dt); });
-  for (let i = G.outs.length; i--;) { const o = G.outs[i]; o.t += dt / .34; if (Math.random() < .8 && o.t < .9) { const s = o.s, q = o.b.q[Math.floor(Math.random() * o.b.q.length)]; burst(s === 1 ? G.L.c + .1 : s === 3 ? -.1 : o.x + q[0] + .5, s === 2 ? G.L.r + .1 : s === 0 ? -.1 : o.y + q[1] + .5, o.c, 2, 4); } if (o.t >= 1) G.outs.splice(i, 1); }
+  const k = 1 - Math.exp(-dt * 32); G.px.forEach((q, i) => { const D = G.drag?.i === i ? G.drag : null, p = G.S.p[i]; q.x += (p[0] + (D?.ex || 0) - q.x) * k; q.y += (p[1] + (D?.ey || 0) - q.y) * k; q.s += ((D && !D.out ? 1.05 : 1) - q.s) * (1 - Math.exp(-dt * 14)); q.shake = Math.max(0, q.shake - dt); });
+  for (let i = G.outs.length; i--;) { const o = G.outs[i]; o.t += dt / o.len; if (Math.random() < .8 && o.t < .9) { const s = o.s, q = o.b.q[Math.floor(Math.random() * o.b.q.length)]; burst(s === 1 ? G.L.c + .1 : s === 3 ? -.1 : o.x + q[0] + .5, s === 2 ? G.L.r + .1 : s === 0 ? -.1 : o.y + q[1] + .5, o.c, 2, 4); } if (o.t >= 1) G.outs.splice(i, 1); }
   for (let i = G.flash.length; i--;) if ((G.flash[i].t += dt * 2.2) > 1) G.flash.splice(i, 1);
   for (let i = G.bits.length; i--;) { const b = G.bits[i]; if ((b.t += dt) > b.life) { G.bits.splice(i, 1); continue; } b.vy += 20 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.w * dt; }
 }
@@ -405,9 +449,12 @@ function draw() {
   const g = $('cv').getContext('2d'), {L, S} = G, u = V.u, D = G.drag; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.drawImage(V.bed, 0, 0); g.setTransform(V.d, 0, 0, V.d, V.ox * V.d, V.oy * V.d);
   const hotC = D ? S.c[D.i] : G.hint?.gate >= 0 ? S.c[G.hint.i] : -1; L.g.forEach(q => gate(g, L, q, u, q[4] > S.n ? q[4] - S.n : 0, q[3] === hotC && !(q[4] > S.n), G.t, OPT.signs));
   const put = (im, x, y, s = 1) => { const w = im.cv.width / V.d, h = im.cv.height / V.d, p = im.pad / V.d, cx = x * u + w / 2 - p, cy = y * u + h / 2 - p; g.drawImage(im.cv, cx - w / 2 * s, cy - h / 2 * s, w * s, h * s); };
-  for (const o of G.outs) { const e = o.t * o.t * (3 - 2 * o.t), d = e * o.far, f = .3; g.save(); g.beginPath(); g.rect(-f * u, -f * u, (L.c + f * 2) * u, (L.r + f * 2) * u); g.clip(); put(o.img, o.x + (o.s === 1 ? d : o.s === 3 ? -d : 0), o.y + (o.s === 2 ? d : o.s === 0 ? -d : 0)); g.restore(); }
+  /* всё, что проходит ворота, обрезано внутри них, а сами ворота ложатся сверху */
+  const through = (j, f) => { const q = L.g[j], [x, y, a] = gateBox(L, q, u); g.save(); g.beginPath(); { const s = q[0], e = 9 * u; g.rect(s === 3 ? -SKIRT * u : -e, s === 0 ? -SKIRT * u : -e, (s === 3 ? SKIRT * u : e) + L.c * u + (s === 1 ? SKIRT * u : e), (s === 0 ? SKIRT * u : e) + L.r * u + (s === 2 ? SKIRT * u : e)); } g.clip(); f(); g.restore(); gate(g, L, q, u, 0, true, G.t, OPT.signs); };
+  for (const o of G.outs) { const d = o.v + (o.far - o.v) * o.t; through(o.j, () => put(o.img, o.x + SX[o.s] * d, o.y + SY[o.s] * d)); }
   const order = S.on.map((o, i) => i).filter(i => S.on[i] && i !== D?.i).sort((a, b) => G.px[a].y - G.px[b].y); if (D) order.push(D.i);
-  for (const i of order) { const q = G.px[i], x = q.x + (q.shake ? Math.sin(q.shake * 60) * q.shake * .2 : 0), im = pic(i); if (D?.i === i) { g.save(); g.shadowColor = 'rgba(4,5,24,.6)'; g.shadowBlur = u * .5 * V.d; g.shadowOffsetY = u * .2 * V.d; put(im, x, q.y, q.s); g.restore(); } else put(im, x, q.y, q.s); if (D?.i === i || G.hint?.i === i || G.tool === 'm') edge(g, im, x, q.y, D?.i === i ? q.s : 1, D?.i === i ? '#fff' : G.tool === 'm' ? 'rgba(255,255,255,.55)' : '#fff', D?.i === i ? 1 : .55 + .45 * Math.sin(G.t * 7)); }
+  const one = i => { const q = G.px[i], x = q.x + (q.shake ? Math.sin(q.shake * 60) * q.shake * .2 : 0), im = pic(i); if (D?.i === i) { g.save(); g.shadowColor = 'rgba(4,5,24,.6)'; g.shadowBlur = u * .5 * V.d; g.shadowOffsetY = u * .2 * V.d; put(im, x, q.y, q.s); g.restore(); } else put(im, x, q.y, q.s); if (D?.i === i || G.hint?.i === i || G.tool === 'm') edge(g, im, x, q.y, D?.i === i ? q.s : 1, D?.i === i ? '#fff' : G.tool === 'm' ? 'rgba(255,255,255,.55)' : '#fff', D?.i === i ? 1 : .55 + .45 * Math.sin(G.t * 7)); };
+  for (const i of order) D?.i === i && D.out ? through(D.out.j, () => one(i)) : one(i);
   if (G.hint && !D) hintDraw(g, u); for (const f of G.flash) { const [x, y, a] = gateBox(L, L.g[f.j], u), w = L.g[f.j][2] * u; g.save(); g.translate(x, y); g.rotate(a); g.globalCompositeOperation = 'lighter'; const k = g.createLinearGradient(0, -u * 1.4, 0, u * RIM); k.addColorStop(0, mix(COL[f.c], .2, 0)); k.addColorStop(1, mix(COL[f.c], .35, .75 * (1 - f.t))); g.fillStyle = k; g.fillRect(0, -u * 1.4, w, u * (1.4 + RIM)); g.restore(); }
   for (const b of G.bits) { const s = b.s * u * (1 - b.t / b.life * .6); g.save(); g.translate(b.x * u, b.y * u); g.rotate(b.r); g.globalAlpha = Math.min(1, (b.life - b.t) * 4); g.fillStyle = mix(COL[b.c], -.3); g.fillRect(-s / 2, -s / 2 + s * .2, s, s); g.fillStyle = mix(COL[b.c], .15); g.fillRect(-s / 2, -s / 2, s, s); g.restore(); }
   if (G.cold > 0) { g.setTransform(V.d, 0, 0, V.d, 0, 0); const k = g.createRadialGradient(innerWidth / 2, innerHeight / 2, Math.min(innerWidth, innerHeight) * .35, innerWidth / 2, innerHeight / 2, Math.max(innerWidth, innerHeight) * .62); k.addColorStop(0, 'rgba(150,220,255,0)'); k.addColorStop(1, `rgba(170,228,255,${.5 * Math.min(1, G.cold)})`); g.fillStyle = k; g.fillRect(0, 0, innerWidth, innerHeight); }
@@ -455,7 +502,15 @@ function kits() {
   page('Наборы', el('p', {textContent: 'Меняют только вид блоков. Кристаллы дают за уровни и звёзды.'}), el('div', {className: 'kits'}, ...KITS.map(([t, p], k) => { const c = el('canvas', {width: 420, height: 290}), g = c.getContext('2d'), u = 92, has = own.kits.includes(k); for (const [b, x, y] of [[{q: [[0, 0], [0, 1], [1, 1]], c: 0}, .55, .5], [{q: [[0, 0], [1, 0]], c: 1}, 1.6, .5], [{q: [[0, 0]], c: 2}, 2.6, 1.5]]) { const s = sprite(b, b.c, -1, 0, false, u, k, OPT.signs); g.drawImage(s.cv, x * u - s.pad, y * u - s.pad); }
     return el('div', {className: 'kit' + (own.kit === k ? ' on' : '')}, c, t, btn(own.kit === k ? 'Выбран' : has ? 'Выбрать' : 'Купить: ' + p, () => { if (!has) { own.gems -= p; own.kits.push(k); play('open'); } own.kit = k; kits(); }, has ? '' : 'hot', own.kit === k || !has && own.gems < p)); })));
 }
-function toggles() { return [['snd', 'Звуки', ''], ['mus', 'Музыка', ''], ['buzz', 'Вибрация', ''], ['signs', 'Значки на цветах', 'Если цвета трудно различать']].map(([k, t, d]) => { const s = el('button', {className: 'sw', role: 'switch', ariaLabel: t, ariaChecked: !!OPT[k], onclick: () => { OPT[k] = OPT[k] ? 0 : 1; s.ariaChecked = !!OPT[k]; save(); wake(); play('pick'); }}); return el('div', {className: 'set'}, el('span', {style: 'text-align:left'}, t, ...(d ? [el('small', {textContent: d})] : [])), s); }); }
+/* звук: выключатель и ползунок громкости */
+function slider(k, kv, t) {
+  const r = el('input', {type: 'range', min: 0, max: 100, step: 5, value: OPT[k] ? OPT[kv] : 0, ariaLabel: 'Громкость: ' + t}), p = el('output'), s = el('button', {className: 'sw', role: 'switch', ariaLabel: t});
+  const show = () => { r.value = OPT[k] ? OPT[kv] : 0; s.ariaChecked = !!OPT[k]; p.textContent = r.value + '%'; r.style.setProperty('--v', r.value + '%'); };
+  r.oninput = () => { OPT[k] = +r.value ? 1 : 0; if (+r.value) OPT[kv] = +r.value; show(); wake(); level(); }; r.onchange = () => { save(); if (k === 'snd') play('out', 2); };
+  s.onclick = () => { OPT[k] = OPT[k] ? 0 : 1; show(); save(); wake(); level(); play('pick'); }; show();
+  return el('div', {className: 'set vol'}, el('span', {textContent: t}), s, r, p);
+}
+function toggles() { return [slider('snd', 'sv', 'Звуки'), slider('mus', 'mv', 'Музыка'), ...[['buzz', 'Вибрация', ''], ['signs', 'Значки на цветах', 'Если цвета трудно различать']].map(([k, t, d]) => { const s = el('button', {className: 'sw', role: 'switch', ariaLabel: t, ariaChecked: !!OPT[k], onclick: () => { OPT[k] = OPT[k] ? 0 : 1; s.ariaChecked = !!OPT[k]; save(); wake(); play('pick'); }}); return el('div', {className: 'set'}, el('span', {style: 'text-align:left'}, t, ...(d ? [el('small', {textContent: d})] : [])), s); })]; }
 function hero() {
   const c = $('hero'), r = c.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2.5); if (!r.width) return; c.width = r.width * d; c.height = r.height * d; const g = c.getContext('2d'), L = HERO, S = begin(L), u = Math.min(c.width / (L.c + 1.7), c.height / (L.r + 1.9)); g.translate((c.width - L.c * u) / 2, (c.height - L.r * u) / 2 - u * .06); tray(g, L, u, skyOf(own.max)); L.g.forEach(q => gate(g, L, q, u, q[4], false, 0, OPT.signs)); L.b.map((b, i) => i).sort((a, b) => L.b[a].y - L.b[b].y).forEach(i => { const s = pic(i, L, S, u); g.drawImage(s.cv, L.b[i].x * u - s.pad, L.b[i].y * u - s.pad); });
 }

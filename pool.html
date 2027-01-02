@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Бильярд на двоих</title>
+<title>Бильярд</title>
 <meta name="claude:search" content="Браузерный бильярд «восьмёрка» на двоих: игра по сети через комнату с кодом или вдвоём на одном экране, плюс бот четырёх сложностей. Кии с характеристиками сила, прицел, вращение и время, столы, подкрутка, настройки шкалы силы и колеса прицела. Пул, 8-ball, billiards, two players.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Unbounded:wght@700;900&display=swap">
 <style>
@@ -90,10 +90,38 @@ input{background:var(--card);border:2px solid var(--line);border-radius:12px;pad
 </style>
 </head>
 <body>
+<!--intro-->
+<style>
+#intro{position:fixed;inset:0;z-index:9999;overflow:hidden;background:#1c4673;cursor:pointer;touch-action:none;transition:opacity .35s;user-select:none;-webkit-user-select:none}
+#intro.off{opacity:0}
+#intro img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:introPic 3s cubic-bezier(.2,.7,.3,1) both}
+#intro b{position:absolute;left:4vw;right:4vw;top:calc(6vh + env(safe-area-inset-top,0px));text-align:center;font:900 13.5vw/1 Unbounded,Rubik,sans-serif;color:#fff3d6;-webkit-text-stroke:.17em #10264a;paint-order:stroke fill;filter:drop-shadow(0 .07em 0 rgba(15,10,35,.5));animation:introName .6s .15s cubic-bezier(.2,1.5,.4,1) both}
+@media(orientation:landscape){#intro b{font-size:min(8vw,18vh)}#intro br{display:none}}
+@keyframes introPic{from{transform:scale(1.1)}}
+@keyframes introName{from{transform:scale(.7);opacity:0}}
+@media(prefers-reduced-motion:reduce){#intro img,#intro b{animation:none}}
+</style>
+<div id="intro" aria-hidden="true"><picture><source media="(orientation:portrait)" srcset="pool-tall.jpg"><img src="pool.jpg" alt="" draggable="false"></picture><b>Бильярд</b></div>
+<script>
+{
+  /* заставка: держится пару секунд, касание или клавиша пропускают. По ссылке друга заходим сразу */
+  const e = document.getElementById('intro'), im = e.querySelector('img'); let gone = false;
+  const key = k => { if (k.ctrlKey || k.metaKey || k.altKey) return; k.preventDefault(); k.stopImmediatePropagation(); if (k.type === 'keydown') bye(); };
+  const bye = () => { if (gone) return; gone = true; e.classList.add('off'); setTimeout(() => { e.remove(); removeEventListener('keydown', key, true); removeEventListener('keyup', key, true); }, 380); };
+  if (/[?&]room=/.test(location.search)) e.remove();
+  else {
+    addEventListener('keydown', key, true); addEventListener('keyup', key, true);
+    for (const t of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup']) e.addEventListener(t, v => v.stopPropagation());
+    e.addEventListener('click', v => { v.stopPropagation(); bye(); });
+    const soon = () => setTimeout(bye, 2400); im.onerror = bye; if (im.complete && im.naturalWidth) soon(); else im.onload = soon; setTimeout(bye, 6000);
+  }
+}
+</script>
+<!--/intro-->
 <section class="page" id="home">
   <div class="top"><button class="soft" id="exit">Все игры</button><span class="purse" data-purse></span></div>
   <canvas id="hero"></canvas>
-  <h1>Бильярд на двоих</h1>
+  <h1>Бильярд</h1>
   <label class="name">Твоё имя <input id="myname" maxlength="12" autocomplete="off"></label>
   <div class="col"><button id="bnet">Играть по сети</button><button id="bduo">Вдвоём на этом экране</button><button id="bbot">Против бота</button></div>
   <div class="col"><button class="soft" id="bcues">Кии</button><button class="soft" id="bset">Настройки</button><button class="soft" id="brules">Правила</button></div>
@@ -942,7 +970,7 @@ const net = (() => {
   function ready() { my?.update({...card(), ready: true}).catch(() => {}); }
   async function share() {
     const url = location.origin + location.pathname + '?room=' + code;
-    try { if (navigator.share && touch) await navigator.share({title: 'Бильярд на двоих', text: 'Сыграем в бильярд? Код: ' + code, url}); else { await navigator.clipboard.writeText(url); $('nt').textContent = 'Ссылка скопирована. Отправь её сопернику!'; } } catch (e) { if (e.name !== 'AbortError') $('nt').textContent = url; }
+    try { if (navigator.share && touch) await navigator.share({title: 'Бильярд', text: 'Сыграем в бильярд? Код: ' + code, url}); else { await navigator.clipboard.writeText(url); $('nt').textContent = 'Ссылка скопирована. Отправь её сопернику!'; } } catch (e) { if (e.name !== 'AbortError') $('nt').textContent = url; }
   }
 })();
 $('bnet').onclick = net.lobby;

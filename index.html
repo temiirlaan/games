@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Наши игры</title>
-<meta name="claude:search" content="Главный экран с выбором браузерных игр: четыре больших плаката, на которые можно нажать. «Пингвин с горки»: спуск по снежному склону, рыба, скины и боссы. «Зомби из рекламы»: отряд стреляет на пустынном шоссе по зомби и великанам. «Бильярд на двоих»: восьмёрка по сети или на одном экране. «Блоки на выход»: головоломка, где цветные блоки проводят через ворота их цвета. На плакатах видны рекорд, уровень и валюта каждой игры. Сборник мини-игр, игротека, mini games hub.">
+<meta name="claude:search" content="Главный экран с выбором браузерных игр: четыре больших плаката, на которые можно нажать. «Пингвиний забег»: гонка по снежным полосам, рыба, скины и боссы. «Отряд против зомби»: отряд стреляет на пустынном шоссе по зомби и великанам. «Бильярд»: восьмёрка по сети или на одном экране. «Цветные блоки»: головоломка, где цветные блоки проводят через ворота их цвета. На плакатах видны рекорд, уровень и валюта каждой игры. Сборник мини-игр, игротека, mini games hub.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&family=Russo+One&family=Dela+Gothic+One&family=Unbounded:wght@900&display=swap">
 <style>
 :root{color-scheme:light;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
@@ -18,10 +18,10 @@ a{position:relative;display:flex;flex-direction:column;justify-content:space-bet
 a::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 3px rgba(255,255,255,.28);pointer-events:none}
 @media(hover:hover){a:hover{transform:translateY(-4px)}}
 @media(prefers-reduced-motion:reduce){a{transition:none}}
-#penguin{background-image:url(penguin.jpg);background-position:52% 100%;color:#2b1f4d}
-#pool{background-image:url(pool.jpg);background-position:50% 50%}
-#blocks{background-image:url(blocks.jpg);background-position:50% 50%}
-#zombies{background-image:url(zombies.jpg);background-position:52% 30%}
+#penguin{background-image:url(penguin-tall.jpg);background-position:50% 45%;color:#2b1f4d}
+#pool{background-image:url(pool-tall.jpg);background-position:50% 55%}
+#blocks{background-image:url(blocks-tall.jpg);background-position:50% 55%}
+#zombies{background-image:url(zombies-tall.jpg);background-position:50% 55%}
 h2{margin:0;font-size:clamp(28px,3.1vw,44px);line-height:1.05}
 #penguin h2{font-weight:900;color:#fff;-webkit-text-stroke:.19em #2b1f4d;paint-order:stroke fill;filter:drop-shadow(0 4px 0 rgba(43,31,77,.4))}
 #zombies h2{font-family:"Russo One",Rubik,sans-serif;font-weight:400;color:#ffd04a;-webkit-text-stroke:.2em #3a1a08;paint-order:stroke fill;filter:drop-shadow(0 4px 0 rgba(30,12,4,.5))}
@@ -40,7 +40,7 @@ h2{margin:0;font-size:clamp(28px,3.1vw,44px);line-height:1.05}
 #blocks span{background:#2a2f74}
 a:active b{transform:translateY(3px)}
 a:focus-visible{outline:5px solid #fff;outline-offset:-8px}
-@media(max-width:1180px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1180px){main{grid-template-columns:repeat(2,minmax(0,1fr))}#penguin{background-image:url(penguin.jpg);background-position:72% 40%}#zombies{background-image:url(zombies.jpg);background-position:50% 50%}#pool{background-image:url(pool.jpg);background-position:50% 70%}#blocks{background-image:url(blocks.jpg);background-position:50% 50%}}
 @media(max-width:640px) and (orientation:portrait){main{grid-template-columns:none;grid-auto-rows:1fr}a{gap:60px;min-height:230px;padding:18px}}
 @media(max-height:480px){header{padding-bottom:10px}h1{font-size:24px}a{gap:20px;min-height:200px;padding:16px}}
 </style>
@@ -48,10 +48,10 @@ a:focus-visible{outline:5px solid #fff;outline-offset:-8px}
 <body>
 <header><h1>Наши игры</h1></header>
 <main>
-  <a id="penguin" href="penguin.html"><h2>Пингвин с горки</h2><div class="foot"><b>Играть</b><span id="fish">Рыба: 0</span></div></a>
-  <a id="zombies" href="zombies.html"><h2>Зомби из рекламы</h2><div class="foot"><b>Играть</b><span id="coins">Жетоны: 0</span></div></a>
-  <a id="pool" href="pool.html"><h2>Бильярд на двоих</h2><div class="foot"><b>Играть</b><span id="chips">Монеты: 300</span></div></a>
-  <a id="blocks" href="blocks.html"><h2>Блоки на выход</h2><div class="foot"><b>Играть</b><span id="gems">Кристаллы: 40</span></div></a>
+  <a id="penguin" href="penguin.html"><h2>Пингвиний забег</h2><div class="foot"><b>Играть</b><span id="fish">Рыба: 0</span></div></a>
+  <a id="zombies" href="zombies.html"><h2>Отряд против зомби</h2><div class="foot"><b>Играть</b><span id="coins">Жетоны: 0</span></div></a>
+  <a id="pool" href="pool.html"><h2>Бильярд</h2><div class="foot"><b>Играть</b><span id="chips">Монеты: 300</span></div></a>
+  <a id="blocks" href="blocks.html"><h2>Цветные блоки</h2><div class="foot"><b>Играть</b><span id="gems">Кристаллы: 40</span></div></a>
 </main>
 <script>
 {

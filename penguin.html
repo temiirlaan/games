@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Пингвин с горки</title>
+<title>Пингвиний забег</title>
 <meta name="claude:search" content="Браузерная 3D-игра: розовый плюшевый пингвин с бантиком скользит на животе по снежному склону на закате. Есть семь скинов: розовая пингвиниха, классический пингвин в красном шарфе, Гермиона, а за собранную рыбу можно купить Снейпа, Беллатрису, Волан-де-Морта и золотого в короне. Потерянную жизнь можно вернуть, подобрав сердечко на дороге. Дорога разделена на четыре полосы, как в Subway Surfers: свайп влево и вправо меняет полосу, вверх прыжок, вниз кувырок под балкой. Дорога огорожена полосатым забором. Каждые несколько сотен метров появляется босс, летающая голова, и у каждого свои атаки, небо и погода: простак, k-pop айдол, демон под луной и молниями, снежная королева, огненный дух, кибер-босс, звёздный император. Между боями за забором видна история пары: предложение, глэмпинг, свадьба, Египет, Стамбул и новый дом. Есть три жизни, трамплины и рекорд. Бесконечный раннер, endless runner, лоу-поли, Three.js.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&display=swap">
 <style>
@@ -79,6 +79,34 @@ body.race #pop{top:calc(150px + var(--t))}
 </style>
 </head>
 <body>
+<!--intro-->
+<style>
+#intro{position:fixed;inset:0;z-index:9999;overflow:hidden;background:#b47fd0;cursor:pointer;touch-action:none;transition:opacity .35s;user-select:none;-webkit-user-select:none}
+#intro.off{opacity:0}
+#intro img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:introPic 3s cubic-bezier(.2,.7,.3,1) both}
+#intro b{position:absolute;left:4vw;right:4vw;top:calc(6vh + env(safe-area-inset-top,0px));text-align:center;font:900 13vw/1 Rubik,sans-serif;color:#fff;-webkit-text-stroke:.18em #2b1f4d;paint-order:stroke fill;filter:drop-shadow(0 .07em 0 rgba(15,10,35,.5));animation:introName .6s .15s cubic-bezier(.2,1.5,.4,1) both}
+@media(orientation:landscape){#intro b{font-size:min(6vw,17vh);text-align:left}#intro br{display:none}}
+@keyframes introPic{from{transform:scale(1.1)}}
+@keyframes introName{from{transform:scale(.7);opacity:0}}
+@media(prefers-reduced-motion:reduce){#intro img,#intro b{animation:none}}
+</style>
+<div id="intro" aria-hidden="true"><picture><source media="(orientation:portrait)" srcset="penguin-tall.jpg"><img src="penguin.jpg" alt="" draggable="false"></picture><b>Пингвиний <br>забег</b></div>
+<script>
+{
+  /* заставка: держится пару секунд, касание или клавиша пропускают. По ссылке друга заходим сразу */
+  const e = document.getElementById('intro'), im = e.querySelector('img'); let gone = false;
+  const key = k => { if (k.ctrlKey || k.metaKey || k.altKey) return; k.preventDefault(); k.stopImmediatePropagation(); if (k.type === 'keydown') bye(); };
+  const bye = () => { if (gone) return; gone = true; e.classList.add('off'); setTimeout(() => { e.remove(); removeEventListener('keydown', key, true); removeEventListener('keyup', key, true); }, 380); };
+  if (/[?&]room=/.test(location.search)) e.remove();
+  else {
+    addEventListener('keydown', key, true); addEventListener('keyup', key, true);
+    for (const t of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup']) e.addEventListener(t, v => v.stopPropagation());
+    e.addEventListener('click', v => { v.stopPropagation(); bye(); });
+    const soon = () => setTimeout(bye, 2400); im.onerror = bye; if (im.complete && im.naturalWidth) soon(); else im.onload = soon; setTimeout(bye, 6000);
+  }
+}
+</script>
+<!--/intro-->
 <canvas id="c"></canvas>
 <div id="vig"></div>
 <div id="hud">
@@ -93,7 +121,7 @@ body.race #pop{top:calc(150px + var(--t))}
 <div id="pop" aria-live="polite"></div>
 <div id="race" hidden><div id="bar"><i id="dotfoe"></i><i id="dotme"></i></div><span id="gap"></span></div>
 <main id="menu">
-  <h1 id="title">Пингвин с горки</h1>
+  <h1 id="title">Пингвиний забег</h1>
   <p id="msg">Загружаю склон…</p>
   <div id="row"><button id="go" disabled>Поехали</button><button id="duo">Вдвоём</button><button id="full" aria-label="На весь экран" title="На весь экран" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     <div id="skins" role="group" aria-label="Скин пингвина">
@@ -2992,7 +3020,7 @@ const net = (() => {
   }
   async function share() {
     const url = location.origin + location.pathname + '?room=' + code;
-    try { if (navigator.share && phone) await navigator.share({title: 'Пингвин с горки', text: 'Погнали наперегонки! Код: ' + code, url}); else { await navigator.clipboard.writeText(url); $('lm').textContent = 'Ссылка скопирована. Отправь её другу!'; } }
+    try { if (navigator.share && phone) await navigator.share({title: 'Пингвиний забег', text: 'Погнали наперегонки! Код: ' + code, url}); else { await navigator.clipboard.writeText(url); $('lm').textContent = 'Ссылка скопирована. Отправь её другу!'; } }
     catch (e) { if (e.name !== 'AbortError') $('lm').textContent = url; }
   }
   return {
@@ -3018,7 +3046,7 @@ const net = (() => {
 /* ---------- Запуск ---------- */
 for (let z = 5; z > -130; z -= 5) for (const s of [-1, 1]) { put('tree', s * rnd(11, 26), z); put('post', s * FENCE, z); }
 cam.position.set(0, 3.6, 6.2);
-function home() { menu('Пингвин с горки', best ? `Собирай рыбу и готовься к боссу на 600 метрах. Рекорд: ${best}.` : 'Собирай рыбу и не врезайся. На 600 метрах ждёт босс.', 'Поехали'); }
+function home() { menu('Пингвиний забег', best ? `Собирай рыбу и готовься к боссу на 600 метрах. Рекорд: ${best}.` : 'Собирай рыбу и не врезайся. На 600 метрах ждёт босс.', 'Поехали'); }
 home();
 
 /* сцены, головы боссов и небо собираются заранее, пока открыто меню, чтобы не дёргаться на ходу */
